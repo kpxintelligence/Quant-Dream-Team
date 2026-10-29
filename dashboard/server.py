@@ -41,6 +41,7 @@ DASHBOARD_TOKEN_FILE = VT_HOME / ".dashboard_token"
 YIELD_TARGET_FILE = SIGNALS_DIR / "yield_vault_target.json"
 YIELD_LOG_FILE = SIGNALS_DIR / "yield_execution_log.jsonl"
 ALPHA_SIGNAL_FILE = SIGNALS_DIR / "alpha_rocket_signals.json"
+RISK_GOV_FILE = SIGNALS_DIR / "risk_governor.json"
 SKILL_FILE = VT_HOME / "skills" / "barbell-master-policy" / "SKILL.md"
 HALT_FILE = VT_HOME / "HALT_ALL_TRADING.lock"
 
@@ -131,6 +132,43 @@ class SkillUpdatePayload(BaseModel):
     content: str
 
 
+class RiskGovernorPayload(BaseModel):
+    risk_mode: str = "balanced"
+    daily_profit_target_pct: float = 1.5
+    daily_max_loss_pct: float = 1.5
+    on_target_reached: str = "house_money_trailing"
+    auto_breakeven_trigger_pct: float = 1.2
+    auto_breakeven_lock_pct: float = 0.25
+    principal_protection_house_money_only: bool = False
+    max_pyramiding_levels: int = 2
+    stake_multiplier: float = 1.0
+    port1_ratio_pct: int = 85
+    port2_ratio_pct: int = 15
+
+
+def _load_risk_gov() -> dict:
+    default_gov = {
+        "risk_mode": "balanced",
+        "daily_profit_target_pct": 1.5,
+        "daily_max_loss_pct": 1.5,
+        "current_daily_pnl_pct": 0.0,
+        "on_target_reached": "house_money_trailing",
+        "auto_breakeven_trigger_pct": 1.2,
+        "auto_breakeven_lock_pct": 0.25,
+        "principal_protection_house_money_only": False,
+        "max_pyramiding_levels": 2,
+        "stake_multiplier": 1.0,
+        "port1_ratio_pct": 85,
+        "port2_ratio_pct": 15,
+    }
+    if RISK_GOV_FILE.exists():
+        try:
+            default_gov.update(json.loads(RISK_GOV_FILE.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    return default_gov
+
+
 @app.get("/api/overview", dependencies=[Depends(verify_access)])
 def get_overview():
     secrets = _read_secrets()
@@ -192,6 +230,7 @@ def get_overview():
         "yield_config": yield_cfg,
         "yield_logs": logs,
         "alpha_signals": alpha_signals,
+        "risk_governor": _load_risk_gov(),
         "skill_content": skill_text,
     }
 
@@ -298,6 +337,22 @@ def update_skill(payload: SkillUpdatePayload):
     return {"status": "ok", "message": "บันทึกคัมภีร์กฎ Barbell Master Policy เรียบร้อยแล้ว!"}
 
 
+@app.post("/api/risk-governor", dependencies=[Depends(verify_access)])
+def update_risk_governor(payload: RiskGovernorPayload):
+    current = _load_risk_gov()
+    current.update(payload.dict())
+    current["updated_at"] = datetime.now(timezone.utc).isoformat()
+    RISK_GOV_FILE.write_text(json.dumps(current, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {
+        "status": "ok",
+        "message": (
+            f"🛡️ บันทึกระดับความเสี่ยง ({payload.risk_mode.upper()}) | "
+            f"เป้ากำไรวันนี้ +{payload.daily_profit_target_pct}% | "
+            f"ลิมิตขาดทุนสูงสุด -{payload.daily_max_loss_pct}% เรียบร้อยแล้ว!"
+        ),
+    }
+
+
 @app.post("/api/halt", dependencies=[Depends(verify_access)])
 def toggle_halt(enable: bool = True):
     if enable:
@@ -390,6 +445,71 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <div class="text-xs text-slate-400">4. สมองพัฒนาตัวเอง</div>
         <div class="text-base md:text-lg font-bold mt-1">🧬 Self-Evolving</div>
         <div id="stMem" class="text-xs text-sky-400 mt-2">บทเรียนสะสม: 0 ไฟล์</div>
+      </div>
+    </div>
+
+    <!-- Capital Protection & Daily Profit Target Governor Panel -->
+    <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/60 border border-indigo-500/30 rounded-2xl p-5 mt-6 shadow-xl">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            🛡️ ตั้งค่าระดับความเสี่ยง & เป้ากำไรรายวัน + กฎพิทักษ์เงินต้น (Capital Shield Governor)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            มนุษย์เป็นคนเลือกเกียร์ความเสี่ยงและเป้ากำไรรายวัน — บอทมีหน้าที่รักษาวินัย เลื่อน Stop Loss บังหน้าทุนอัตโนมัติ และสับเบรกเกอร์ทันทีเมื่อถึงเป้าหรือชนเพดาน
+          </p>
+        </div>
+        <span id="govBadge" class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-3 py-1.5 rounded-full font-semibold">
+          โหมดปัจจุบัน: สมดุล (BALANCED)
+        </span>
+      </div>
+
+      <!-- 4 Risk Mode Selector Buttons -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+        <button onclick="selectRiskPreset('conservative')" id="btnMode_conservative" class="risk-mode-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950 hover:border-emerald-500 transition">
+          <div class="font-bold text-emerald-400 text-sm">🐢 1. รักษาเงินต้น 100%</div>
+          <div class="text-xs text-slate-400 mt-1">พอร์ตเก็บค่าเช่า 95% : ซิ่ง 5% (ใช้เฉพาะดอกเบี้ยเทรด) | เป้า +0.5%/วัน | ห้ามลบเกิน -0.5%</div>
+        </button>
+        <button onclick="selectRiskPreset('balanced')" id="btnMode_balanced" class="risk-mode-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950 hover:border-sky-500 transition">
+          <div class="font-bold text-sky-400 text-sm">⚖️ 2. สมดุล (แนะนำ)</div>
+          <div class="text-xs text-slate-400 mt-1">พอร์ตเก็บค่าเช่า 85% : ซิ่ง 15% | เป้า +1.5%/วัน | ห้ามลบเกิน -1.5% | ทบไม้ 2 ชั้น</div>
+        </button>
+        <button onclick="selectRiskPreset('aggressive')" id="btnMode_aggressive" class="risk-mode-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950 hover:border-purple-500 transition">
+          <div class="font-bold text-purple-400 text-sm">🚀 3. ล่าแจ็กพอต</div>
+          <div class="text-xs text-slate-400 mt-1">พอร์ตเก็บค่าเช่า 75% : ซิ่ง 25% | เป้า +3.5%/วัน | ห้ามลบเกิน -3.0% | ทบไม้ 3 ชั้น</div>
+        </button>
+        <button onclick="selectRiskPreset('custom')" id="btnMode_custom" class="risk-mode-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950 hover:border-amber-500 transition">
+          <div class="font-bold text-amber-400 text-sm">🎛️ 4. กำหนดเองตามใจฉัน</div>
+          <div class="text-xs text-slate-400 mt-1">ระบุ % กำไรที่อยากได้วันนี้ และเพดานขาดทุนสูงสุดต่อวันด้วยตัวเอง</div>
+        </button>
+      </div>
+
+      <!-- Custom Sliders / Inputs -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3 mt-4 pt-4 border-t border-slate-800/80 text-sm">
+        <div>
+          <label class="block text-xs text-emerald-300 mb-1">🎯 เป้ากำไรที่ต้องการวันนี้ (%)</label>
+          <input id="govTargetPct" type="number" step="0.1" value="1.5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs text-red-300 mb-1">🛑 ลิมิตห้ามขาดทุนเกินวันนี้ (%)</label>
+          <input id="govMaxLossPct" type="number" step="0.1" value="1.5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs text-sky-300 mb-1">🛡️ บวกกี่ % ให้เลื่อน SL บังทุนทันที</label>
+          <input id="govBreakevenPct" type="number" step="0.1" value="1.2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-amber-300 mb-1">🏆 เมื่อถึงเป้ากำไรวันนี้แล้วให้ทำอย่างไร?</label>
+          <select id="govOnTarget" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs">
+            <option value="house_money_trailing">🔥 ล็อกกำไร 80% เก็บเข้าพอร์ต + เอาเศษกำไร 20% ไปรันต่อฟรี</option>
+            <option value="lock_and_rest">🔒 ล็อกกำไร 100% หยุดเปิดไม้ซิ่งใหม่วันนี้ทันที (พักผ่อน)</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button onclick="saveRiskGovernor()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 rounded-xl shadow-lg shadow-indigo-900/40 transition">
+            💾 บันทึกกฎความเสี่ยง & เป้ารายวัน
+          </button>
+        </div>
       </div>
     </div>
 
@@ -621,7 +741,104 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         `).join('');
 
         document.getElementById('skillContent').value = data.skill_content || '';
+
+        if (data.risk_governor) {
+          const rg = data.risk_governor;
+          currentRiskGov = rg;
+          document.getElementById('govTargetPct').value = rg.daily_profit_target_pct ?? 1.5;
+          document.getElementById('govMaxLossPct').value = rg.daily_max_loss_pct ?? 1.5;
+          document.getElementById('govBreakevenPct').value = rg.auto_breakeven_trigger_pct ?? 1.2;
+          document.getElementById('govOnTarget').value = rg.on_target_reached || 'house_money_trailing';
+          highlightRiskMode(rg.risk_mode || 'balanced');
+        }
       } catch (e) {}
+    }
+
+    let currentRiskGov = {
+      risk_mode: 'balanced',
+      port1_ratio_pct: 85,
+      port2_ratio_pct: 15,
+      max_pyramiding_levels: 2,
+      stake_multiplier: 1.0,
+      principal_protection_house_money_only: false
+    };
+
+    function highlightRiskMode(mode) {
+      currentRiskGov.risk_mode = mode;
+      const names = {
+        conservative: '🐢 รักษาเงินต้น 100% (CONSERVATIVE)',
+        balanced: '⚖️ สมดุล (BALANCED)',
+        aggressive: '🚀 ล่าแจ็กพอต (AGGRESSIVE)',
+        custom: '🎛️ กำหนดเอง (CUSTOM)'
+      };
+      document.getElementById('govBadge').textContent = 'โหมดปัจจุบัน: ' + (names[mode] || mode);
+      document.querySelectorAll('.risk-mode-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-950/40');
+      });
+      const activeBtn = document.getElementById('btnMode_' + mode);
+      if (activeBtn) {
+        activeBtn.classList.add('ring-2', 'ring-indigo-400', 'bg-indigo-950/40');
+      }
+    }
+
+    function selectRiskPreset(mode) {
+      highlightRiskMode(mode);
+      if (mode === 'conservative') {
+        document.getElementById('govTargetPct').value = 0.6;
+        document.getElementById('govMaxLossPct').value = 0.5;
+        document.getElementById('govBreakevenPct').value = 0.8;
+        document.getElementById('govOnTarget').value = 'lock_and_rest';
+        currentRiskGov = Object.assign(currentRiskGov, {
+          risk_mode: 'conservative',
+          port1_ratio_pct: 95,
+          port2_ratio_pct: 5,
+          max_pyramiding_levels: 1,
+          stake_multiplier: 0.5,
+          principal_protection_house_money_only: true
+        });
+      } else if (mode === 'balanced') {
+        document.getElementById('govTargetPct').value = 1.5;
+        document.getElementById('govMaxLossPct').value = 1.5;
+        document.getElementById('govBreakevenPct').value = 1.2;
+        document.getElementById('govOnTarget').value = 'house_money_trailing';
+        currentRiskGov = Object.assign(currentRiskGov, {
+          risk_mode: 'balanced',
+          port1_ratio_pct: 85,
+          port2_ratio_pct: 15,
+          max_pyramiding_levels: 2,
+          stake_multiplier: 1.0,
+          principal_protection_house_money_only: false
+        });
+      } else if (mode === 'aggressive') {
+        document.getElementById('govTargetPct').value = 3.5;
+        document.getElementById('govMaxLossPct').value = 3.0;
+        document.getElementById('govBreakevenPct').value = 1.5;
+        document.getElementById('govOnTarget').value = 'house_money_trailing';
+        currentRiskGov = Object.assign(currentRiskGov, {
+          risk_mode: 'aggressive',
+          port1_ratio_pct: 75,
+          port2_ratio_pct: 25,
+          max_pyramiding_levels: 3,
+          stake_multiplier: 1.5,
+          principal_protection_house_money_only: false
+        });
+      }
+    }
+
+    async function saveRiskGovernor() {
+      const payload = Object.assign({}, currentRiskGov, {
+        daily_profit_target_pct: parseFloat(document.getElementById('govTargetPct').value || '1.5'),
+        daily_max_loss_pct: parseFloat(document.getElementById('govMaxLossPct').value || '1.5'),
+        auto_breakeven_trigger_pct: parseFloat(document.getElementById('govBreakevenPct').value || '1.2'),
+        on_target_reached: document.getElementById('govOnTarget').value
+      });
+      const res = await apiFetch('/api/risk-governor', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      const out = await res.json();
+      showToast(out.message);
+      loadOverview();
     }
 
     async function loadFundingRates() {

@@ -96,11 +96,21 @@ def run_all_tests():
     # 6. ทดสอบระบบสแกนพอร์ต ETF สหรัฐฯ & ทองคำสด (SPY, QQQ, GLD, SGOV, TQQQ, VIX)
     etf_res = etf_barbell_engine. execute_alpaca_etf_rebalance(total_budget_usd=1000.0, dry_run=True)
     assert etf_res["status"] == "dry_run" and len(etf_res["orders"]) == 4
-    print(f"✅ [TEST 6/6] ระบบสแกนและคำนวณพอร์ต ETF สหรัฐฯ ทำงานสำเร็จ: {etf_res['message']}")
+    print(f"✅ [TEST 6/7] ระบบสแกนและคำนวณพอร์ต ETF สหรัฐฯ ทำงานสำเร็จ: {etf_res['message']}")
     print("   📊 สัดส่วน ETF แนะนำวันนี้:", etf_res["orders"])
 
+    # 7. ทดสอบระบบรายงานผลกำไร/ขาดทุนรายวัน 3D Interactive (Daily PnL Report)
+    res_rep = client.get("/api/daily-report?demo=true", headers=headers)
+    assert res_rep.status_code == 200
+    rep_data = res_rep.json()
+    assert "net_pnl_pct" in rep_data and "gross_profit_usd" in rep_data and "gross_loss_usd" in rep_data
+    print(
+        f"✅ [TEST 7/7] ระบบ 3D Daily PnL Report ทำงานสำเร็จ: กำไรรวม +${rep_data['gross_profit_usd']} "
+        f"| ขาดทุน ${rep_data['gross_loss_usd']} | กำไรสุทธิ +${rep_data['net_pnl_usd']} (+{rep_data['net_pnl_pct']}%)"
+    )
+
     print("============================================================")
-    print("🎉 ผลการทดสอบทั้งหมด: ผ่าน 100% (ALL 6 TEST SUITES PASSED!)")
+    print("🎉 ผลการทดสอบทั้งหมด: ผ่าน 100% (ALL 7 TEST SUITES PASSED!)")
     print("============================================================")
 
 

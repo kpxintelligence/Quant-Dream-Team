@@ -33,6 +33,8 @@ if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get install -y git curl jq python3 python3-venv python3-pip python3-dev build-essential libssl-dev libffi-dev
 fi
 
+python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), "Use Python 3.12 on PATH for the tested dependency locks"'
+
 mkdir -p "${VT_HOME}/tw-stock" "${VT_HOME}/skills" "${VT_HOME}/memory" "${SIGNALS_DIR}"
 
 # --- 2. ดึงและติดตั้ง Vibe-Trading จาก GitHub อัตโนมัติ ---
@@ -48,9 +50,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -e ".[keyring]"
-pip install fastapi uvicorn ccxt pydantic
+pip install -r "${REPO_ROOT}/requirements/dashboard.lock"
 deactivate
 
+if [ ! -f "${VT_DIR}/agent/.env" ]; then
 cat > "${VT_DIR}/agent/.env" <<EOF
 VIBE_TRADING_DATA_CACHE=1
 VIBE_TRADING_ENABLE_SHELL_TOOLS=1
@@ -60,7 +63,8 @@ VT_MEMORY_CONSOLIDATION=1
 VT_MEMORY_GC=1
 VT_MEMORY_DECAY=1
 EOF
-cp "${VT_DIR}/agent/.env" "${VT_HOME}/.env"
+fi
+if [ ! -f "${VT_HOME}/.env" ]; then cp "${VT_DIR}/agent/.env" "${VT_HOME}/.env"; fi
 chmod 600 "${VT_DIR}/agent/.env" "${VT_HOME}/.env"
 
 # --- 3. ดึงและติดตั้ง OpenSpace (Self-Evolving Skills Engine) ---
@@ -68,11 +72,16 @@ echo "🧬 [2/5] กำลังติดตั้ง OpenSpace..."
 if [ ! -d "${OS_DIR}" ]; then
     git clone https://github.com/HKUDS/OpenSpace.git "${OS_DIR}" || mkdir -p "${OS_DIR}"
 fi
-"${VT_DIR}/.venv/bin/pip" install openspace-ai 2>/dev/null || true
+if [ "${INSTALL_OPTIONAL_RESEARCH:-0}" = "1" ]; then
+    "${VT_DIR}/.venv/bin/pip" install openspace-ai || echo "WARNING: OpenSpace installation failed; core continues"
+fi
 
 # --- 4. ติดตั้งมือปืนพอร์ตที่ 1 (Delta-Neutral + TWAP Executor) ---
 echo "🛡️ [3/5] กำลังติดตั้งระบบมือปืนพอร์ตที่ 1 (Delta-Neutral + TWAP ซอยไม้ใหญ่)..."
 mkdir -p "${HB_DIR}"
+mkdir -p "${VT_HOME}/lib"
+cp -R "${REPO_ROOT}/quant_core" "${VT_HOME}/lib/"
+cp "${REPO_ROOT}/executors/job_worker.py" "${HB_DIR}/job_worker.py"
 cp "${REPO_ROOT}/executors/delta_neutral_executor.py" "${HB_DIR}/delta_neutral_executor.py"
 cp "${REPO_ROOT}/executors/etf_barbell_engine.py" "${HB_DIR}/etf_barbell_engine.py"
 cp "${REPO_ROOT}/executors/yield_auto_guard_daemon.py" "${HB_DIR}/yield_auto_guard_daemon.py"
@@ -84,7 +93,7 @@ echo "🚀 [4/5] กำลังติดตั้ง Freqtrade สำหรั�
 mkdir -p "${FT_DIR}/user_data/strategies"
 python3 -m venv "${FT_DIR}/.venv"
 "${FT_DIR}/.venv/bin/pip" install --upgrade pip
-"${FT_DIR}/.venv/bin/pip" install freqtrade ccxt pandas numpy
+"${FT_DIR}/.venv/bin/pip" install -r "${REPO_ROOT}/requirements/freqtrade.lock"
 
 cp "${REPO_ROOT}/strategies/AlphaRocketPyramiding.py" "${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
 
@@ -117,7 +126,9 @@ if [ ! -f "${FT_DIR}/user_data/config.json" ]; then
   ],
   "bot_name": "quant-dream-alpha-rocket",
   "initial_state": "running",
-  "force_entry_enable": true,
+  "force_entry_enable": false,
+  "entry_pricing": {"price_side":"same", "use_order_book":true, "order_book_top":1},
+  "exit_pricing": {"price_side":"other", "use_order_book":true, "order_book_top":1},
   "internals": {
     "process_throttle_secs": 5
   }
@@ -129,11 +140,17 @@ fi
 if [ ! -f "${SIGNALS_DIR}/alpha_rocket_signals.json" ]; then
     cat > "${SIGNALS_DIR}/alpha_rocket_signals.json" <<'SIGEOF'
 {
-  "BTC/USDT:USDT": {"bias": "long", "reason": "Initial default"},
-  "ETH/USDT:USDT": {"bias": "long", "reason": "Initial default"},
-  "SOL/USDT:USDT": {"bias": "long", "reason": "Initial default"}
+  "BTC/USDT:USDT": {"bias": "neutral", "reason": "Awaiting an explicit signal with expiry"},
+  "ETH/USDT:USDT": {"bias": "neutral", "reason": "Awaiting an explicit signal with expiry"},
+  "SOL/USDT:USDT": {"bias": "neutral", "reason": "Awaiting an explicit signal with expiry"}
 }
 SIGEOF
+fi
+
+if [ ! -f "${SIGNALS_DIR}/risk_governor.json" ]; then
+    cat > "${SIGNALS_DIR}/risk_governor.json" <<'RISKEOF'
+{"risk_mode":"balanced","daily_profit_target_pct":1.5,"daily_max_loss_pct":1.5,"on_target_reached":"lock_and_rest","auto_breakeven_trigger_pct":1.2,"auto_breakeven_lock_pct":0.25,"principal_protection_house_money_only":false,"max_pyramiding_levels":2,"stake_multiplier":1,"port1_ratio_pct":85,"port2_ratio_pct":15}
+RISKEOF
 fi
 
 # --- 6. ติดตั้งคัมภีร์ Skill (barbell-master-policy + security-audit) ---
@@ -161,6 +178,7 @@ else
 fi
 
 if command -v systemctl >/dev/null 2>&1; then
+    if [ ! -f /etc/systemd/system/quant-dream-dashboard.service ]; then
     sudo tee /etc/systemd/system/quant-dream-dashboard.service > /dev/null <<SVCEOF
 [Unit]
 Description=Quant Dream Team Master Command Center Dashboard
@@ -178,10 +196,12 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target
 SVCEOF
+    fi
     sudo systemctl daemon-reload
     sudo systemctl enable quant-dream-dashboard.service
     sudo systemctl restart quant-dream-dashboard.service
 
+    if [ ! -f /etc/systemd/system/quant-dream-freqtrade.service ]; then
     sudo tee /etc/systemd/system/quant-dream-freqtrade.service > /dev/null <<FTSVCEOF
 [Unit]
 Description=Quant Dream Team Port 2 Freqtrade Alpha-Rocket Engine
@@ -198,10 +218,12 @@ RestartSec=10
 [Install]
 WantedBy=multi-user.target
 FTSVCEOF
+    fi
     sudo systemctl daemon-reload
     sudo systemctl enable quant-dream-freqtrade.service
-    sudo systemctl restart quant-dream-freqtrade.service || true
+    sudo systemctl restart quant-dream-freqtrade.service
 
+    if [ ! -f /etc/systemd/system/quant-dream-yield-guard.service ]; then
     sudo tee /etc/systemd/system/quant-dream-yield-guard.service > /dev/null <<YGSVCEOF
 [Unit]
 Description=Quant Dream Team Port 1 24/7 Yield Auto-Guard & Cross-Exchange Arbitrage Daemon
@@ -218,13 +240,14 @@ RestartSec=10
 [Install]
 WantedBy=multi-user.target
 YGSVCEOF
+    fi
     sudo systemctl daemon-reload
     sudo systemctl enable quant-dream-yield-guard.service
-    sudo systemctl restart quant-dream-yield-guard.service || true
+    sudo systemctl restart quant-dream-yield-guard.service
 fi
 
-# --- 7.5 ดึง Git ของ Hummingbot ตัวเต็ม 100% (hummingbot/hummingbot + hummingbot/deploy + DeFi Gateway) ---
-echo "🐝 กำลังดึง Git ของ Hummingbot ตัวเต็ม 100% (Core + Controllers + Scripts + DeFi Gateway)..."
+# --- 7.5 ดึง Git ของ Hummingbot source repositories (hummingbot/hummingbot + hummingbot/deploy + DeFi Gateway) ---
+echo "🐝 กำลังดึง Git ของ Hummingbot source repositories (Core + Controllers + Scripts + DeFi Gateway)..."
 if [ ! -d "${HOME}/hummingbot" ]; then
     git clone --depth 1 https://github.com/hummingbot/hummingbot.git "${HOME}/hummingbot" || true
 else
@@ -239,13 +262,16 @@ fi
 
 # --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ x.ai/bot (Grok Bot ~/.grok/config.toml & JSON) ---
 mkdir -p "${HOME}/.grok"
+if [ ! -f "${HOME}/.grok/config.toml" ]; then
 cat > "${HOME}/.grok/config.toml" <<TOMLEOF
 [mcp_servers.vibe-trading]
 command = "${VT_DIR}/.venv/bin/vibe-trading-mcp"
 args = ["--enable-shell-tools"]
 env = { VIBE_TRADING_ENABLE_SHELL_TOOLS = "1", VIBE_TRADING_DATA_CACHE = "1", VIBE_TRADING_ALLOWED_WRITE_ROOTS = "${SIGNALS_DIR},${FT_DIR}/user_data/strategies,${HB_DIR},${HOME}/hummingbot/scripts,${HOME}/hummingbot/controllers", VT_MEMORY = "full", VT_MEMORY_CONSOLIDATION = "1", VT_MEMORY_GC = "1", VT_MEMORY_DECAY = "1" }
 TOMLEOF
+fi
 
+if [ ! -f "${VT_HOME}/grokbot_mcp_config.json" ]; then
 cat > "${VT_HOME}/grokbot_mcp_config.json" <<MCPEOF
 {
   "mcpServers": {
@@ -265,15 +291,16 @@ cat > "${VT_HOME}/grokbot_mcp_config.json" <<MCPEOF
   }
 }
 MCPEOF
+fi
 
-VPS_IP="$(curl -s ifconfig.me || echo 'YOUR_VPS_IP')"
+
 
 echo ""
 echo "============================================================"
 echo "🏆 ติดตั้ง QUANT DREAM TEAM ครบทั้งระบบเสร็จสมบูรณ์!"
 echo "============================================================"
 echo "🌐 เปิดหน้าเว็บ Master Dashboard (ดูจากคอมเครื่องอื่น หรือมือถือ iPhone/Android ได้เลย):"
-echo "   👉 http://${VPS_IP}:${DASHBOARD_PORT}"
+echo "   👉 http://127.0.0.1:${DASHBOARD_PORT} (remote access: SSH tunnel / configured Tailscale)"
 echo "   🔑 รหัสผ่านเข้าหน้าเว็บ (Dashboard PIN): ${DASHBOARD_PIN}"
 echo "   (หากต้องการดูรหัสผ่านนี้อีกครั้ง พิมพ์: cat ~/.vibe-trading/.dashboard_token)"
 echo ""

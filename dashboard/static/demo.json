@@ -6,7 +6,8 @@
       "has_yield_key": false,
       "has_alpha_key": false,
       "has_alpaca_key": false,
-      "ntfy_topic": ""
+      "ntfy_topic": "",
+      "alpaca_base_url": "https://paper-api.alpaca.markets"
     },
     "components": {
       "vibe_trading_installed": true,
@@ -54,7 +55,10 @@
         "bias": "neutral",
         "reason": "ตัวอย่างสัญญาณ · รอยืนยันแนวโน้ม"
       },
-      "SOL/USDT:USDT": { "bias": "long", "reason": "ตัวอย่างสัญญาณ · Breakout" }
+      "SOL/USDT:USDT": {
+        "bias": "long",
+        "reason": "ตัวอย่างสัญญาณ · Breakout"
+      }
     },
     "risk_governor": {
       "risk_mode": "balanced",
@@ -75,7 +79,9 @@
   "/api/daily-report": {
     "date": "2026-10-29",
     "is_demo": true,
-    "trade_sources": ["demo"],
+    "trade_sources": [
+      "demo"
+    ],
     "has_trade_data": true,
     "yield_income_is_estimate": false,
     "report_errors": [],
@@ -165,9 +171,21 @@
         }
       ],
       "alpha_etfs": [
-        { "symbol": "IBIT", "price": 38.67, "signal": "ตัวอย่าง · Watch" },
-        { "symbol": "TQQQ", "price": 71.3, "signal": "ตัวอย่าง · Neutral" },
-        { "symbol": "SOXL", "price": 34.81, "signal": "ตัวอย่าง · Watch" }
+        {
+          "symbol": "IBIT",
+          "price": 38.67,
+          "signal": "ตัวอย่าง · Watch"
+        },
+        {
+          "symbol": "TQQQ",
+          "price": 71.3,
+          "signal": "ตัวอย่าง · Neutral"
+        },
+        {
+          "symbol": "SOXL",
+          "price": 34.81,
+          "signal": "ตัวอย่าง · Watch"
+        }
       ]
     }
   },
@@ -193,5 +211,15 @@
         }
       ]
     }
+  },
+  "/api/jobs": {
+    "jobs": []
+  },
+  "/api/portfolio": {
+    "mode": "paper",
+    "scope": "alpha",
+    "history": [],
+    "latest": null,
+    "data_status": "unavailable"
   }
 }

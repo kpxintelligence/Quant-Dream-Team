@@ -1,5 +1,8 @@
 **ผลตรวจ Quant Dream Team — 29 ตุลาคม 2026**
 
+> Historical baseline: execution/accounting behavior described below has since been updated. See [implemented corrections and current verification](execution-safety.md) and the [current README](../README.md).
+
+
 ตรวจ working tree บน branch `codex/dashboard-redesign`, base commit `5d105f4` ซึ่งมีงาน dashboard ที่ยังไม่ commit อยู่ด้วย ขอบเขตหลักคือเส้นทางส่งคำสั่ง การหยุดฉุกเฉิน การคำนวณความเสี่ยง ข้อมูลตลาด และรายงาน ผลตรวจนี้ไม่ใช่การยืนยันระบบที่ deploy อยู่หรือผลการเชื่อมต่อบัญชี broker จริง
 
 ข้อสรุป: ควรแก้ความถูกต้องของ execution และ risk controls ก่อนเปิดใช้เงินจริง พบปัญหาที่ทำซ้ำได้ในการจำลองแบบ offline 8 กรณี โดย mock broker, ปิด network/process execution, ใช้ home ชั่วคราว และไม่อ่าน credentials ของผู้ใช้ รอบนี้ไม่ได้แก้ trading engine

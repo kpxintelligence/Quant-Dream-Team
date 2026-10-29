@@ -312,6 +312,7 @@
     );
     if (!state.dirty.has("keysForm")) {
       $("keyExchange").value = keys.exchange;
+      $("alpacaBase").value = keys.alpaca_base_url || "https://paper-api.alpaca.markets";
       $("ntfyTopic").value = keys.ntfy_topic || "";
     }
     for (const port of ["yield", "alpha", "alpaca"])
@@ -395,11 +396,11 @@
     $("metricYield").textContent = money(report.yield_income_usd);
     $("metricYieldNote").textContent = report.yield_income_is_estimate
       ? "ค่าประเมิน · ไม่ใช่ยอดรับจริง"
-      : "ข้อมูลตัวอย่าง";
+      : report.is_demo ? "ข้อมูลตัวอย่าง" : "ยังไม่มีรายการรับจริง · ไม่รวมใน P&L";
     $("metricNetNote").textContent = report.is_demo
       ? "ข้อมูลตัวอย่าง · รวม Funding"
       : available
-        ? "รวม Funding ที่ประเมินไว้"
+        ? "ผลจากรายการ Alpha ที่ปิดแล้ว"
         : "ยังไม่พบฐานข้อมูลรายการซื้อขาย";
     $("metricWins").textContent = total
       ? `รายการที่มีกำไร ${report.win_count} รายการ`
@@ -428,7 +429,7 @@
     $("reportSource").textContent = report.is_demo
       ? "ข้อมูลตัวอย่างเพื่อแสดงรูปแบบรายงาน · ไม่ใช่ผลการเทรดจริง"
       : available
-        ? `ข้อมูล ${sources.join(" + ")} · Funding เป็นค่าประเมิน ยังไม่ได้กระทบยอด`
+        ? `ข้อมูล ${sources.join(" + ")} · Alpha realized P&L · ${report.reference_capital_usd ? "ทุนอ้างอิง " + money(report.reference_capital_usd) : "ยังไม่มีทุนอ้างอิงสำหรับคำนวณ %"} · ไม่รวม Yield funding`
         : "ยังไม่มีฐานข้อมูลการซื้อขาย · ไม่แสดงผลสุทธิเป็นผลตอบแทนจริง";
     if (report.report_errors?.length)
       $("reportSource").textContent += " · อ่านข้อมูลบางส่วนไม่สำเร็จ";
@@ -454,7 +455,7 @@
     const minimum = Math.floor(Math.min(...values, 0) / magnitude) * magnitude;
     const y = (value) => 164 - ((value - minimum) / (maximum - minimum)) * 139;
     const columns = [profit, loss, funding, profit + loss + funding];
-    const labels = ["กำไรที่ปิดแล้ว", "ขาดทุนที่ปิดแล้ว", "Funding", "ผลสุทธิ"];
+    const labels = ["กำไรที่ปิดแล้ว", "ขาดทุนที่ปิดแล้ว", report.yield_income_usd == null ? "Funding —" : "Funding", "ผลสุทธิ"];
     const colors = ["#89a18a", "#c78c79", "#b1bea0", "#355e49"];
     const barX = compact ? [51, 134, 217, 300] : [80, 204, 328, 452],
       width = compact ? 43 : 59;
@@ -478,7 +479,7 @@
           i < 2
             ? `<line x1="${barX[i] + width}" x2="${barX[i + 1]}" y1="${y(end)}" y2="${y(end)}" stroke="#c4cdbb" stroke-width="1" stroke-dasharray="3 3"/>`
             : "";
-        return `${connector}<g class="chart-bar" tabindex="0" role="img" aria-label="${labels[i]} ${signedMoney(value)}"><title>${labels[i]}: ${signedMoney(value)} USD</title><rect x="${barX[i]}" y="${top}" width="${width}" height="${height}" rx="2" fill="${colors[i]}"/><text x="${barX[i] + width / 2}" y="${top - 9}" text-anchor="middle" font-size="12" fill="${i === 1 ? "#a4604d" : "#537447"}">${signedMoney(value)}</text><text x="${barX[i] + width / 2}" y="193" text-anchor="middle" font-size="12" fill="#626e57">${compact ? ["กำไร", "ขาดทุน", "Funding", "สุทธิ"][i] : labels[i]}</text></g>`;
+        return `${connector}<g class="chart-bar" tabindex="0" role="img" aria-label="${labels[i]} ${signedMoney(value)}"><title>${labels[i]}: ${signedMoney(value)} USD</title><rect x="${barX[i]}" y="${top}" width="${width}" height="${height}" rx="2" fill="${colors[i]}"/><text x="${barX[i] + width / 2}" y="${top - 9}" text-anchor="middle" font-size="12" fill="${i === 1 ? "#a4604d" : "#537447"}">${i === 2 && report.yield_income_usd == null ? "—" : signedMoney(value)}</text><text x="${barX[i] + width / 2}" y="193" text-anchor="middle" font-size="12" fill="#626e57">${compact ? ["กำไร", "ขาดทุน", "Funding", "สุทธิ"][i] : labels[i]}</text></g>`;
       })
       .join("");
     $("performanceChart").innerHTML =
@@ -510,7 +511,7 @@
         .map((rate) =>
           rate.error
             ? `<tr><td>${escape(rate.symbol)}</td><td colspan="4" class="negative">โหลดข้อมูลไม่สำเร็จ</td></tr>`
-            : `<tr><td>${asset(rate.symbol)}</td><td class="numeric">${money(rate.mark_price)}</td><td class="numeric ${rate.rate_8h_pct >= 0 ? "positive" : "negative"}">${rate.rate_8h_pct >= 0 ? "+" : ""}${number(rate.rate_8h_pct, 4)}%</td><td class="numeric">${pct(rate.apy_pct)}</td><td class="${detail ? "numeric" : ""}">${detail ? (rate.breakeven_days == null ? "—" : number(rate.breakeven_days, 1) + " วัน") : `<span class="direction ${rate.rate_8h_pct < 0 ? "negative" : ""}">${rate.rate_8h_pct >= 0 ? "บวก" : "ลบ"}</span>`}</td></tr>`,
+            : `<tr><td>${asset(rate.symbol)}</td><td class="numeric">${money(rate.mark_price)}</td><td class="numeric ${rate.rate_8h_pct >= 0 ? "positive" : "negative"}">${rate.rate_8h_pct == null ? "—" : (rate.rate_8h_pct >= 0 ? "+" : "") + number(rate.rate_8h_pct, 4) + "%"}</td><td class="numeric">${pct(rate.apy_pct)}</td><td class="${detail ? "numeric" : ""}">${detail ? (rate.breakeven_days == null ? "—" : number(rate.breakeven_days, 1) + " วัน") : `<span class="direction ${rate.rate_8h_pct < 0 ? "negative" : ""}">${rate.rate_8h_pct == null ? "ไม่ทราบช่วง" : rate.rate_8h_pct >= 0 ? "บวก" : "ลบ"}</span>`}</td></tr>`,
         )
         .join("") ||
       '<tr><td colspan="5" class="empty-cell">ยังไม่มีข้อมูลตลาด</td></tr>';
@@ -675,7 +676,7 @@
     )
       return;
     const symbol = $("ySymbol").value;
-    const out = await post("/api/yield-config", {
+    const out = await (runNow ? command : post)("/api/yield-config", {
       exchange: state.overview.keys_status.exchange,
       action: actionType,
       symbol_spot: symbol,
@@ -715,6 +716,9 @@
     const payload = {
       exchange: $("keyExchange").value,
       ntfy_topic: $("ntfyTopic").value,
+      yield_passphrase: $("yieldPassphrase").value,
+      alpha_passphrase: $("alphaPassphrase").value,
+      alpaca_base_url: $("alpacaBase").value,
     };
     for (const port of ["yield", "alpha", "alpaca"]) {
       payload[port + "_api_key"] = $(port + "Key").value;
@@ -725,6 +729,7 @@
       $(port + "Key").value = "";
       $(port + "Secret").value = "";
     }
+    $("yieldPassphrase").value = ""; $("alphaPassphrase").value = "";
     state.dirty.delete("keysForm");
     toast(out.message);
     await refresh();
@@ -755,6 +760,7 @@
     action(event.currentTarget, () => halt(false)),
   );
   function renderETF(data) {
+    $("etfLive").textContent = "ส่งไป Alpaca " + (state.overview?.keys_status.alpaca_base_url?.includes("paper") ? "Paper" : "Live");
     $("etfRegime").textContent =
       `${data.macro_regime} · VIX ${number(data.vix)}`;
     $("etfBody").innerHTML =
@@ -785,12 +791,12 @@
     if (
       !dryRun &&
       !(await confirmAction(
-        "ส่งคำสั่ง ETF ด้วยเงินจริง",
+        "ส่งคำสั่ง ETF ไปบัญชี " + (state.overview.keys_status.alpaca_base_url?.includes("paper") ? "Paper" : "Live"),
         `งบประมาณ ${money(budget)} USD ผ่านบัญชี Alpaca ที่ตั้งค่าไว้`,
       ))
     )
       return;
-    const out = await post("/api/etf-rebalance", {
+    const out = await command("/api/etf-rebalance", {
       total_budget_usd: budget,
       dry_run: dryRun,
     });
@@ -842,7 +848,7 @@
             const symbol = item.symbol.includes(":")
               ? item.symbol
               : item.symbol + ":USDT";
-            const out = await post("/api/cross-exchange-arb", {
+            const out = await command("/api/cross-exchange-arb", {
               long_exchange_id: item.long_exchange.toLowerCase(),
               short_exchange_id: item.short_exchange.toLowerCase(),
               symbol_perp: symbol,
@@ -859,21 +865,81 @@
   }
   $("guardRefresh").addEventListener("click", (event) =>
     action(event.currentTarget, async () => {
-      if (
-        !(await confirmAction(
-          "เรียก Auto-Guard",
-          "วงจร Auto-Guard อาจปรับพอร์ตตามการตั้งค่าของระบบที่มีอยู่",
-          "สแกน",
-        ))
-      )
-        return;
-      const out = await api("/api/yield-guard?refresh=true");
+      const out = await post("/api/yield-guard/refresh");
       renderGuard(out.data);
     }),
   );
   $("fundingRefresh").addEventListener("click", (event) =>
     action(event.currentTarget, loadFunding),
   );
+
+  const terminalJobs = new Set(["completed","dry_run","noop","failed","halted","blocked","partial"]);
+  let pendingCommands = {};
+  try { pendingCommands = JSON.parse(sessionStorage.getItem("quant_pending_commands") || "{}"); } catch (_) {}
+  function savePending() { try { sessionStorage.setItem("quant_pending_commands", JSON.stringify(pendingCommands)); } catch (_) {} }
+  async function command(path, payload) {
+    const key = path + JSON.stringify(payload);
+    const requestId = pendingCommands[key] || (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join(""));
+    pendingCommands[key] = requestId;
+    savePending();
+    const out = await post(path, {...payload, request_id: requestId});
+    if (terminalJobs.has(out.status)) { delete pendingCommands[key]; savePending(); }
+    await loadJobs();
+    return out;
+  }
+  async function loadJobs() {
+    try {
+      const out = await api("/api/jobs");
+      state.jobs = out.jobs || [];
+      for (const [key,id] of Object.entries(pendingCommands)) {
+        if (state.jobs.some(job => job.id === id && terminalJobs.has(job.status))) delete pendingCommands[key];
+      }
+      savePending();
+      $("jobList").innerHTML = state.jobs.map(job => {
+        const result = job.result || {};
+        const orders = job.orders?.length ? job.orders : result.orders || [];
+        const unresolved = !terminalJobs.has(job.status);
+        return `<div class="job-row"><strong>${escape(job.kind.toUpperCase())} · ${escape(job.status)}</strong><p>${escape(result.message || "รอผลยืนยันจาก worker / broker")}</p><p class="muted small">${escape(job.updated)} · <code>${escape(job.id)}</code></p>${orders.length ? `<details><summary>รายการคำสั่ง (${orders.length})</summary><ul>${orders.map(order => `<li>${escape(order.symbol)} · ${escape(order.side)} · ${escape(order.data?.status || order.status)} · Filled ${escape(order.data?.filled ?? order.filled_qty ?? "—")}</li>`).join("")}</ul></details>` : ""}${unresolved ? `<button class="button" data-reconcile="${escape(job.id)}" data-mutation>ตรวจสอบกับ broker / ยกเลิกงานที่ยังไม่เริ่ม</button>` : ""}</div>`;
+      }).join("") || '<p class="empty-cell">ยังไม่มีคำสั่งที่บันทึก</p>';
+      $("jobList").querySelectorAll("[data-reconcile]").forEach(button => button.addEventListener("click", () => action(button, async () => {
+        const out = await post(`/api/jobs/${encodeURIComponent(button.dataset.reconcile)}/reconcile`);
+        toast(out.message || out.status); await loadJobs();
+      })));
+      setMutations();
+    } catch (error) { $("jobList").textContent = "โหลดทะเบียนไม่ได้: " + error.message; }
+  }
+  $("jobsRefresh").addEventListener("click", event => action(event.currentTarget, loadJobs));
+  setInterval(() => { if (!preview && state.connected && !document.hidden && (Object.keys(pendingCommands).length || state.jobs?.some(job => !terminalJobs.has(job.status)))) loadJobs(); }, 5000);
+
+  async function loadPortfolio() {
+    try {
+      const data = await api(`/api/portfolio?mode=${$("reportMode").value}&scope=${$("portfolioScope").value}`);
+      state.portfolio = data;
+      renderPortfolio(data);
+    } catch (error) { $("equityChart").textContent = "ข้อมูลพอร์ตไม่พร้อม: " + error.message; $("positionBody").innerHTML = '<tr><td colspan="4" class="empty-cell">ข้อมูลไม่พร้อม</td></tr>'; }
+  }
+  function renderPortfolio(data) {
+      const history = (data.history || []).filter(point => Number.isFinite(point.equity_usd));
+      const last = data.latest;
+      $("portfolioSource").textContent = `${data.mode || $("reportMode").value} · ${data.data_status || "unavailable"} · ${last?.source || "ยังไม่มีข้อมูล"}${last ? " · " + last.updated_at : ""} · Drawdown คิดเฉพาะช่วงที่บันทึก${last?.net_exposure_usd != null ? " · Net exposure " + signedMoney(last.net_exposure_usd) : ""}`;
+      const rows = Array.isArray(last?.positions) ? last.positions : Object.entries(last?.positions || {}).map(([symbol,p]) => ({symbol,side:"long",notional_usd:p.value,unrealized_usd:null}));
+      $("positionBody").innerHTML = rows.map(p => `<tr><td>${escape(p.symbol)}</td><td>${escape(p.side)}</td><td class="numeric">${money(p.notional_usd)}</td><td class="numeric">${signedMoney(p.unrealized_usd)}</td></tr>`).join("") || '<tr><td colspan="4" class="empty-cell">ไม่มีสถานะที่บันทึกใน snapshot ล่าสุด</td></tr>';
+      if (history.length < 2) { $("equityChart").innerHTML = '<p class="empty-cell">ต้องมี snapshot อย่างน้อย 2 จุดจึงแสดงกราฟได้ · ไม่มีการเติมข้อมูลสมมติ</p>'; return; }
+      const values = history.map(p => p.equity_usd), min = Math.min(...values), max = Math.max(...values), span = max-min || 1;
+      let peak = values[0];
+      const drawdowns = values.map(value => { peak = Math.max(peak,value); return peak > 0 ? (value/peak-1)*100 : 0; });
+      const worst = Math.min(...drawdowns);
+      const start = Date.parse(history[0].updated_at), end = Date.parse(history.at(-1).updated_at);
+      const chartWidth = $("equityChart").clientWidth < 500 ? 380 : 720;
+      const right = chartWidth - 30;
+      const x = i => 70 + (Date.parse(history[i].updated_at)-start)/(end-start || 1)*(right-70);
+      const path = values.map((v,i) => `${i ? "L" : "M"}${x(i).toFixed(2)},${(95-(v-min)/span*65).toFixed(2)}`).join(" ");
+      const ddPath = drawdowns.map((v,i) => `${i ? "L" : "M"}${x(i).toFixed(2)},${(145+v/(worst || -1)*40).toFixed(2)}`).join(" ");
+      $("equityChart").innerHTML = `<svg viewBox="0 0 ${chartWidth} 220" role="img" aria-label="Equity ล่าสุด ${escape(money(values.at(-1)))} และ drawdown ต่ำสุด ${escape(pct(worst))}"><text x="0" y="35" fill="#355e49" font-size="11">${escape(money(max))}</text><text x="0" y="95" fill="#626e57" font-size="11">${escape(money(min))}</text><path d="${path}" fill="none" stroke="#355e49" stroke-width="2"/><line x1="70" x2="${right}" y1="145" y2="145" stroke="#d7dfcd"/><text x="0" y="148" font-size="11" fill="#626e57">0%</text><text x="0" y="187" font-size="11" fill="#9e5745">${escape(pct(worst))}</text><path d="${ddPath}" fill="none" stroke="#a4604d" stroke-width="2"/><text x="70" y="212" font-size="10" fill="#626e57">${escape(history[0].updated_at.slice(5,16).replace("T"," "))} UTC</text><text x="${right}" y="212" text-anchor="end" font-size="10" fill="#626e57">${escape(history.at(-1).updated_at.slice(5,16).replace("T"," "))} UTC</text></svg>`;
+  }
+  new ResizeObserver(() => { if (state.portfolio) renderPortfolio(state.portfolio); }).observe($("equityChart"));
+  $("portfolioScope").addEventListener("change", loadPortfolio);
+  $("reportMode").addEventListener("change", () => refresh());
 
   let chartLoader;
   let chartSymbol = null;
@@ -967,7 +1033,7 @@
   );
 
   async function refresh(includeFunding = false) {
-    if (state.busy) return;
+    if (state.busy) { state.refreshRequested = true; return; }
     state.busy = true;
     $("refreshButton").setAttribute("aria-busy", "true");
     try {
@@ -991,7 +1057,8 @@
         preview ? "preview" : data.halted ? "error" : "connected",
       );
       try {
-        renderReport(await api("/api/daily-report?demo=false"));
+        renderReport(await api("/api/daily-report?demo=false&mode=" + $("reportMode").value));
+        await Promise.all([loadPortfolio(),loadJobs()]);
       } catch (error) {
         $("metricNetNote").textContent =
           "รายงานโหลดไม่สำเร็จ · ข้อมูลอาจไม่ล่าสุด";
@@ -1014,6 +1081,7 @@
       throw error;
     } finally {
       state.busy = false;
+      if (state.refreshRequested) { state.refreshRequested = false; queueMicrotask(() => refresh().catch(() => {})); }
       $("refreshButton").removeAttribute("aria-busy");
     }
   }

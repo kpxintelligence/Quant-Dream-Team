@@ -1,246 +1,501 @@
 #!/usr/bin/env python3
-"""
-🏛️ US ETF Barbell & Capital Shield Engine (SPY, QQQ, GLD, SGOV, IBIT, TQQQ, SOXL)
----------------------------------------------------------------------------------
-ดูแลพอร์ต ETF สหรัฐฯ และทองคำแบบครบวงจร ทั้งโหมดวิเคราะห์สั่งการ และยิงออเดอร์อัตโนมัติผ่าน Alpaca API:
-  1. 🛡️ เกราะสลับสินทรัพย์พิทักษ์เงินต้น (Macro Regime Shield):
-     - เช็คเทรนด์ใหญ่ (SMA 50 / SMA 200) และดัชนีความกลัว (^VIX)
-     - สภาวะปกติ (Bull/Calm): ถือ SPY / QQQ + GLD (ทองคำ) + SGOV (พันธบัตรสหรัฐฯ กินดอก ~5%/ปี)
-     - สภาวะวิกฤต (Crash/High VIX): ย้ายเงินต้นหนีเข้า SGOV (พันธบัตรระยะสั้น ปลอดภัย 100%) + GLD ทันที!
-  2. 💰 เครื่องคำนวณค่าเช่า Covered Call อัตโนมัติ (Safe Strike Calculator):
-     - คำนวณราคา Strike ปลอดภัย (OTM +3.5% ถึง +5%, Delta ~0.20)
-     - กฎเหล็ก: ห้ามขาย Strike ต่ำกว่าต้นทุนเฉลี่ยของพอร์ต (Cost Basis Protection)
-  3. 🚀 ETF Alpha-Rocket (TQQQ / SOXL / IBIT Momentum Breakout):
-     - ดักจังหวะ Breakout พร้อมจุดตัดขาดทุนสั้น -2% และจุดเลื่อน Stop Loss บังหน้าทุน (+1.5%)
-"""
+"""ETF analysis and holdings-based Alpaca rebalance with persistent order IDs."""
+
+from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import os
 import re
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
-from pathlib import Path
 
+from delta_neutral_executor import VT_HOME
+from quant_core.crypto import secrets_values
+from quant_core.state import (
+    Journal,
+    SafetyError,
+    atomic_json,
+    file_lock,
+    halted,
+    number,
+    utc_now,
+)
+
+SIGNALS_DIR = VT_HOME / "signals"
+ETF_STATE_FILE = SIGNALS_DIR / "etf_portfolio_state.json"
+HALT_FILE = VT_HOME / "HALT_ALL_TRADING.lock"
 ALLOWED_ALPACA_BASES = {
     "https://paper-api.alpaca.markets",
     "https://api.alpaca.markets",
 }
-SAFE_YAHOO_SYMBOL_RE = re.compile(r"^[A-Za-z0-9^.%=-]{1,16}$")
-
-VT_HOME = Path.home() / ".vibe-trading"
-SIGNALS_DIR = VT_HOME / "signals"
-ETF_STATE_FILE = SIGNALS_DIR / "etf_portfolio_state.json"
-ETF_CONFIG_FILE = SIGNALS_DIR / "etf_config.json"
-SECRETS_FILE = VT_HOME / ".broker_secrets.env"
-HALT_FILE = VT_HOME / "HALT_ALL_TRADING.lock"
-
-if SECRETS_FILE.exists():
-    for line in SECRETS_FILE.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line.startswith("export ") and "=" in line:
-            k, v = line[len("export ") :].split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"'))
+MANAGED = {"SPY", "QQQ", "GLD", "SGOV", "TQQQ", "SOXL", "IBIT"}
+TERMINAL = {"filled", "canceled", "expired", "rejected", "replaced"}
 
 
-def fetch_yahoo_chart(symbol: str, range_str: str = "1y", interval: str = "1d") -> list[dict]:
-    """ดึงข้อมูลราคาย้อนหลังจาก Yahoo Finance โดยไม่ต้องใช้ API Key"""
-    if not SAFE_YAHOO_SYMBOL_RE.fullmatch(symbol):
-        raise ValueError(f"Invalid symbol: {symbol}")
-    if range_str not in ("1mo", "3mo", "6mo", "1y", "2y"):
-        range_str = "1y"
-    if interval not in ("1d", "1h", "1wk"):
-        interval = "1d"
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range={range_str}&interval={interval}"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    result = data["chart"]["result"][0]
+def fetch_yahoo_chart(symbol, range_str="1y", interval="1d"):
+    if (
+        not re.fullmatch(r"[A-Za-z0-9^.%=-]{1,16}", symbol)
+        or range_str not in {"1mo", "3mo", "6mo", "1y", "2y"}
+        or interval != "1d"
+    ):
+        raise SafetyError("Invalid market query")
+    request = urllib.request.Request(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range={range_str}&interval={interval}",
+        headers={"User-Agent": "QuantDreamTeam/1"},
+    )
+    with urllib.request.urlopen(request, timeout=8) as response:
+        result = json.load(response)["chart"]["result"][0]
     quotes = result["indicators"]["quote"][0]
-    closes = [c for c in (quotes.get("close") or []) if c is not None]
-    highs = [h for h in (quotes.get("high") or []) if h is not None]
-    vols = [v for v in (quotes.get("volume") or []) if v is not None]
-    return {"closes": closes, "highs": highs, "volumes": vols}
-
-
-def analyze_etf_barbell(cost_basis_map: dict = None) -> dict:
-    """สแกนพอร์ต ETF ทั้งฝั่งเกราะรักษาเงินต้น (SPY, QQQ, GLD, SGOV) และฝั่งซิ่ง (TQQQ, SOXL, IBIT)"""
-    cost_basis_map = cost_basis_map or {}
-    core_etfs = ["SPY", "QQQ", "GLD", "SGOV", "IBIT"]
-    alpha_etfs = ["TQQQ", "SOXL", "IBIT"]
-
-    vix_level = 18.0
-    try:
-        vix_data = fetch_yahoo_chart("%5EVIX", range_str="1mo", interval="1d")
-        if vix_data["closes"]:
-            vix_level = round(float(vix_data["closes"][-1]), 2)
-    except Exception:
-        pass
-
-    core_results = []
-    spy_above_sma200 = True
-
-    for sym in core_etfs:
-        try:
-            chart = fetch_yahoo_chart(sym, range_str="1y", interval="1d")
-            closes = chart["closes"]
-            if not closes:
-                continue
-            price = round(float(closes[-1]), 2)
-            sma50 = round(sum(closes[-50:]) / min(len(closes), 50), 2)
-            sma200 = round(sum(closes[-200:]) / min(len(closes), 200), 2)
-            trend_up = price >= sma200
-
-            if sym == "SPY":
-                spy_above_sma200 = trend_up
-
-            # คำนวณราคาขาย Covered Call ที่ปลอดภัย (สูงกว่าราคาปัจจุบัน ~4% และต้องสูงกว่าต้นทุนซื้อเสมอ!)
-            user_cost = float(cost_basis_map.get(sym, 0.0) or price)
-            safe_strike = round(max(price * 1.04, user_cost * 1.015), 0)
-            est_monthly_yield_pct = 0.42 if sym == "SGOV" else (1.2 if sym in ("SPY", "QQQ") else 1.8)
-
-            if sym == "SGOV":
-                action_verdict = "🏦 พักเงินกินดอกเบี้ยพันธบัตรสหรัฐฯ (~5.0%/ปี เงินต้นไม่แกว่ง)"
-            elif trend_up and vix_level < 28:
-                action_verdict = f"✅ ถือรับเทรนด์ขาขึ้น + ขาย Covered Call ที่ Strike ${safe_strike}"
-            else:
-                action_verdict = "🛡️ ตลาดเสี่ยง! สลับลดพอร์ตหุ้น ย้ายเงินต้นไปพักใน SGOV / GLD"
-
-            core_results.append(
-                {
-                    "symbol": sym,
-                    "price": price,
-                    "sma50": sma50,
-                    "sma200": sma200,
-                    "trend": "🟢 ขาขึ้น (เหนือ SMA200)" if trend_up else "🔴 ขาลง (ต่ำกว่า SMA200)",
-                    "safe_call_strike": safe_strike if sym != "SGOV" else None,
-                    "est_monthly_yield_pct": est_monthly_yield_pct,
-                    "verdict": action_verdict,
-                }
-            )
-        except Exception as e:
-            core_results.append({"symbol": sym, "error": str(e)})
-
-    # ประเมินโหมดเกราะพิทักษ์เงินต้นรวม (Macro Regime)
-    if spy_above_sma200 and vix_level < 22:
-        regime = "🟢 สภาวะปกติ (Growth & Income Mode)"
-        target_allocation = {"SPY_QQQ": 55, "GLD": 20, "SGOV_CASH_SHIELD": 15, "ALPHA_ETF": 10}
-    elif spy_above_sma200 and vix_level < 28:
-        regime = "🟡 สภาวะเฝ้าระวัง (Caution Shield Mode)"
-        target_allocation = {"SPY_QQQ": 35, "GLD": 25, "SGOV_CASH_SHIELD": 35, "ALPHA_ETF": 5}
-    else:
-        regime = "🚨 สภาวะหลบภัยพิทักษ์เงินต้น 100% (Fortress Bunker Mode)"
-        target_allocation = {"SPY_QQQ": 0, "GLD": 30, "SGOV_CASH_SHIELD": 70, "ALPHA_ETF": 0}
-
-    # สแกนฝั่ง ETF พอร์ตซิ่ง (TQQQ, SOXL, IBIT)
-    alpha_results = []
-    for sym in alpha_etfs:
-        try:
-            chart = fetch_yahoo_chart(sym, range_str="3mo", interval="1d")
-            closes = chart["closes"]
-            highs = chart["highs"]
-            if len(closes) < 22:
-                continue
-            price = round(float(closes[-1]), 2)
-            high20 = round(float(max(highs[-21:-1])), 2)
-            sma20 = round(sum(closes[-20:]) / 20, 2)
-            breakout = price > high20 and price > sma20 and vix_level < 26
-            stop_loss_price = round(price * 0.98, 2)  # -2% ตัดขาดทุนไว
-            breakeven_trigger = round(price * 1.015, 2)  # +1.5% เลื่อนบังทุน
-
-            alpha_results.append(
-                {
-                    "symbol": sym,
-                    "price": price,
-                    "high_20d": high20,
-                    "signal": "🚀 BREAKOUT (เปิดไม้ซิ่งได้)" if breakout else "⚪ WAIT (รอยืนเหนือ High 20 วัน)",
-                    "stop_loss_2pct": stop_loss_price,
-                    "breakeven_trigger": breakeven_trigger,
-                }
-            )
-        except Exception as e:
-            alpha_results.append({"symbol": sym, "error": str(e)})
-
-    report = {
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-        "vix": vix_level,
-        "macro_regime": regime,
-        "recommended_allocation_pct": target_allocation,
-        "core_etfs": core_results,
-        "alpha_etfs": alpha_results,
-    }
-    SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
-    ETF_STATE_FILE.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    return report
-
-
-def execute_alpaca_etf_rebalance(total_budget_usd: float = 1000.0, dry_run: bool = True) -> dict:
-    """
-    ยิงคำสั่งปรับสัดส่วนพอร์ต ETF อัตโนมัติผ่าน Alpaca API (หรือโหมดจำลอง Paper/Dry-Run)
-    ตามเกราะพิทักษ์เงินต้น (SPY, GLD, SGOV, TQQQ)
-    """
-    if HALT_FILE.exists() and not dry_run:
-        return {"status": "blocked", "message": "🚨 ระบบติดสถานะหยุดฉุกเฉิน (HALT)"}
-
-    state = analyze_etf_barbell()
-    alloc = state["recommended_allocation_pct"]
-    orders_plan = [
-        {"symbol": "SPY", "pct": alloc["SPY_QQQ"], "usd": round(total_budget_usd * alloc["SPY_QQQ"] / 100.0, 2)},
-        {"symbol": "GLD", "pct": alloc["GLD"], "usd": round(total_budget_usd * alloc["GLD"] / 100.0, 2)},
-        {"symbol": "SGOV", "pct": alloc["SGOV_CASH_SHIELD"], "usd": round(total_budget_usd * alloc["SGOV_CASH_SHIELD"] / 100.0, 2)},
-        {"symbol": "TQQQ", "pct": alloc["ALPHA_ETF"], "usd": round(total_budget_usd * alloc["ALPHA_ETF"] / 100.0, 2)},
+    rows = [
+        (stamp, close, high, volume)
+        for stamp, close, high, volume in zip(
+            result["timestamp"], quotes["close"], quotes["high"], quotes["volume"]
+        )
+        if all(value is not None for value in (stamp, close, high, volume))
     ]
+    if not rows or not -3600 <= time.time() - rows[-1][0] <= 5 * 86400:
+        raise SafetyError("Daily market data is unavailable or stale")
+    return {
+        "closes": [number(row[1], minimum=0.000001) for row in rows],
+        "highs": [number(row[2], minimum=0.000001) for row in rows],
+        "volumes": [number(row[3], minimum=0) for row in rows],
+        "updated_at": datetime.fromtimestamp(rows[-1][0], timezone.utc).isoformat(),
+    }
 
-    alpaca_key = os.getenv("ALPACA_API_KEY", "").strip()
-    alpaca_secret = os.getenv("ALPACA_API_SECRET", "").strip()
-    alpaca_base = os.getenv("ALPACA_BASE_URL", "https://paper-api.alpaca.markets").rstrip("/")
-    if alpaca_base not in ALLOWED_ALPACA_BASES:
-        alpaca_base = "https://paper-api.alpaca.markets"
 
-    if dry_run or not alpaca_key or not alpaca_secret:
-        return {
-            "status": "dry_run",
-            "regime": state["macro_regime"],
-            "orders": orders_plan,
-            "message": f"[โหมดจำลอง ETF] คำนวณสัดส่วนเกราะพิทักษ์ทุน ({state['macro_regime']}) สำหรับงบ ${total_budget_usd} เรียบร้อยแล้ว!",
-        }
-
-    executed = []
-    for item in orders_plan:
-        if item["usd"] < 5.0:
+def analyze_etf_barbell(cost_basis_map=None):
+    cost_basis_map = cost_basis_map or {}
+    quotes, errors = {}, {}
+    for symbol in ("%5EVIX", "SPY", "QQQ", "GLD", "SGOV", "IBIT", "TQQQ", "SOXL"):
+        try:
+            chart = fetch_yahoo_chart(symbol, range_str="1y")
+            if len(chart["closes"]) < (1 if symbol == "%5EVIX" else 200):
+                raise SafetyError("Insufficient history for SMA200")
+            quotes[symbol] = chart
+        except Exception as exc:
+            errors[symbol] = type(exc).__name__
+    vix = quotes.get("%5EVIX", {}).get("closes", [None])[-1]
+    core = []
+    for symbol in ("SPY", "QQQ", "GLD", "SGOV", "IBIT"):
+        if symbol not in quotes:
+            core.append({"symbol": symbol, "error": errors[symbol]})
             continue
-        payload = json.dumps(
+        chart = quotes[symbol]
+        price = chart["closes"][-1]
+        sma200, sma50 = (
+            sum(chart["closes"][-200:]) / 200,
+            sum(chart["closes"][-50:]) / 50,
+        )
+        core.append(
             {
-                "symbol": item["symbol"],
-                "notional": str(item["usd"]),
-                "side": "buy",
-                "type": "market",
-                "time_in_force": "day",
+                "symbol": symbol,
+                "price": price,
+                "sma50": sma50,
+                "sma200": sma200,
+                "trend": "เหนือ SMA200" if price >= sma200 else "ต่ำกว่า SMA200",
+                "safe_call_strike": None,
+                "est_monthly_yield_pct": None,
+                "updated_at": chart["updated_at"],
             }
-        ).encode("utf-8")
-        req = urllib.request.Request(
-            f"{alpaca_base}/v2/orders",
-            data=payload,
+        )
+    required = {"%5EVIX", "SPY", "GLD", "SGOV", "TQQQ"}
+    ready = required <= quotes.keys()
+    allocation = None
+    regime = "ข้อมูลตลาดไม่พร้อม — ระงับการปรับพอร์ต"
+    if ready:
+        spy = quotes["SPY"]["closes"]
+        above = spy[-1] >= sum(spy[-200:]) / 200
+        if above and vix < 22:
+            regime, allocation = (
+                "Growth & Income",
+                {"SPY_QQQ": 55, "GLD": 20, "SGOV_CASH_SHIELD": 15, "ALPHA_ETF": 10},
+            )
+        elif above and vix < 28:
+            regime, allocation = (
+                "Caution",
+                {"SPY_QQQ": 35, "GLD": 25, "SGOV_CASH_SHIELD": 35, "ALPHA_ETF": 5},
+            )
+        else:
+            regime, allocation = (
+                "Fortress",
+                {"SPY_QQQ": 0, "GLD": 30, "SGOV_CASH_SHIELD": 70, "ALPHA_ETF": 0},
+            )
+    alpha = []
+    for symbol in ("TQQQ", "SOXL", "IBIT"):
+        if symbol not in quotes or vix is None:
+            alpha.append({"symbol": symbol, "error": "Market data unavailable"})
+            continue
+        chart = quotes[symbol]
+        price = chart["closes"][-1]
+        high20, sma20 = max(chart["highs"][-21:-1]), sum(chart["closes"][-20:]) / 20
+        alpha.append(
+            {
+                "symbol": symbol,
+                "price": price,
+                "high_20d": high20,
+                "signal": "BREAKOUT"
+                if price > high20 and price > sma20 and vix < 26
+                else "WAIT",
+                "stop_loss_2pct": price * 0.98,
+                "breakeven_trigger": price * 1.015,
+            }
+        )
+    result = {
+        "updated_at": utc_now(),
+        "data_status": "fresh" if ready else "unavailable",
+        "vix": vix,
+        "macro_regime": regime,
+        "recommended_allocation_pct": allocation,
+        "core_etfs": core,
+        "alpha_etfs": alpha,
+        "errors": errors,
+        "source": "Yahoo Finance daily candles",
+    }
+    atomic_json(ETF_STATE_FILE, result)
+    return result
+
+
+class Alpaca:
+    def __init__(self):
+        saved = secrets_values(VT_HOME)
+        self.key = os.getenv("ALPACA_API_KEY", saved.get("ALPACA_API_KEY", ""))
+        self.secret = os.getenv("ALPACA_API_SECRET", saved.get("ALPACA_API_SECRET", ""))
+        self.base = os.getenv(
+            "ALPACA_BASE_URL",
+            saved.get("ALPACA_BASE_URL", "https://paper-api.alpaca.markets"),
+        ).rstrip("/")
+        if self.base not in ALLOWED_ALPACA_BASES:
+            raise SafetyError("Unsupported Alpaca endpoint")
+        self.mode = "paper" if "paper-api" in self.base else "live"
+        self.resource = (
+            "alpaca:" + self.mode + ":" + sha256(self.key.encode()).hexdigest()[:16]
+        )
+
+    def request(self, path, payload=None):
+        if not self.key or not self.secret:
+            raise SafetyError("Alpaca credentials are missing")
+        request = urllib.request.Request(
+            self.base + path,
+            data=json.dumps(payload).encode() if payload is not None else None,
             headers={
-                "APCA-API-KEY-ID": alpaca_key,
-                "APCA-API-SECRET-KEY": alpaca_secret,
+                "APCA-API-KEY-ID": self.key,
+                "APCA-API-SECRET-KEY": self.secret,
                 "Content-Type": "application/json",
             },
-            method="POST",
+            method="POST" if payload is not None else "GET",
         )
-        try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                res_data = json.loads(resp.read().decode("utf-8"))
-                executed.append({"symbol": item["symbol"], "usd": item["usd"], "order_id": res_data.get("id")})
-        except Exception as e:
-            executed.append({"symbol": item["symbol"], "usd": item["usd"], "error": str(e)})
+        with urllib.request.urlopen(request, timeout=8) as response:
+            return json.load(response)
 
-    return {
-        "status": "live_executed",
-        "regime": state["macro_regime"],
-        "orders": executed,
-        "message": f"✅ ส่งคำสั่งปรับพอร์ต ETF ผ่าน Alpaca ({state['macro_regime']}) เรียบร้อยแล้ว!",
+
+def holdings(client):
+    account = client.request("/v2/account")
+    if account.get("status") != "ACTIVE" or account.get("trading_blocked"):
+        raise SafetyError("Alpaca account cannot trade")
+    positions = {}
+    for position in client.request("/v2/positions"):
+        if position["symbol"] not in MANAGED:
+            continue
+        if position.get("side") != "long":
+            raise SafetyError("Managed ETF basket contains a short position")
+        positions[position["symbol"]] = {
+            "qty": number(position["qty"], minimum=0),
+            "value": number(position["market_value"], minimum=0),
+            "price": number(position["current_price"], minimum=0.000001),
+        }
+    if any(
+        order.get("symbol") in MANAGED
+        for order in client.request("/v2/orders?status=open&limit=500")
+    ):
+        raise SafetyError(
+            "Open ETF orders exist; wait for fills or reconcile before rebalancing"
+        )
+    return account, positions
+
+
+def record_snapshot(journal, client, account, positions):
+    journal.snapshot(
+        client.mode,
+        "etf",
+        {
+            "updated_at": utc_now(),
+            "equity_usd": number(account["equity"], minimum=0),
+            "cash_usd": number(account["cash"]),
+            "positions": positions,
+            "source": "Alpaca account",
+            "mode": client.mode,
+        },
+    )
+
+
+def rebalance_plan(alloc, budget, positions):
+    targets = {
+        "SPY": alloc["SPY_QQQ"],
+        "GLD": alloc["GLD"],
+        "SGOV": alloc["SGOV_CASH_SHIELD"],
+        "TQQQ": alloc["ALPHA_ETF"],
     }
+    plan = []
+    for symbol in sorted(MANAGED):
+        target = round(budget * targets.get(symbol, 0) / 100, 2)
+        owned = positions.get(symbol, {"qty": 0, "value": 0})
+        difference = target - owned["value"]
+        if abs(difference) < 5 and not (target == 0 and owned["qty"] > 0):
+            continue
+        order = {
+            "symbol": symbol,
+            "side": "buy" if difference > 0 else "sell",
+            "usd": round(abs(difference), 2),
+            "current_usd": owned["value"],
+            "target_usd": target,
+            "pct": targets.get(symbol, 0),
+        }
+        if difference < 0:
+            quantity = (
+                owned["qty"]
+                if target == 0
+                else min(owned["qty"], abs(difference) / owned["price"])
+            )
+            order["qty"] = str(int(quantity * 1e9) / 1e9)
+        plan.append(order)
+    return sorted(plan, key=lambda order: order["side"] != "sell")
+
+
+def submit_order(client, journal, job_id, item):
+    cid = (
+        "qdt-"
+        + sha256(f"{job_id}:{item['symbol']}:{item['side']}".encode()).hexdigest()[:32]
+    )
+    payload = {
+        "symbol": item["symbol"],
+        "side": item["side"],
+        "type": "market",
+        "time_in_force": "day",
+        "client_order_id": cid,
+    }
+    payload.update(
+        {"qty": item["qty"]}
+        if item["side"] == "sell"
+        else {"notional": str(item["usd"])}
+    )
+    journal.order(
+        job_id,
+        cid,
+        client.resource,
+        item["symbol"],
+        item["side"],
+        item["usd"],
+        "submitting",
+        {},
+    )
+    try:
+        order = client.request("/v2/orders", payload)
+    except urllib.error.HTTPError as exc:
+        if 400 <= exc.code < 500 and exc.code not in {408, 409, 429}:
+            order = {"id": None, "status": "rejected", "filled_qty": "0"}
+        else:
+            order = None
+    except Exception:
+        order = None
+    if order is None:
+        try:
+            order = client.request(
+                "/v2/orders:by_client_order_id?client_order_id="
+                + urllib.parse.quote(cid)
+            )
+        except Exception:
+            journal.order(
+                job_id,
+                cid,
+                client.resource,
+                item["symbol"],
+                item["side"],
+                item["usd"],
+                "unknown",
+                {},
+            )
+            raise SafetyError(
+                "Uncertain Alpaca response; reconcile by client_order_id before retrying"
+            )
+    for _ in range(3):
+        if order.get("status") in TERMINAL:
+            break
+        if not order.get("id"):
+            raise SafetyError("Missing Alpaca order identifier")
+        time.sleep(0.2)
+        order = client.request("/v2/orders/" + order["id"])
+    normalized = {
+        "id": order.get("id"),
+        "clientOrderId": cid,
+        "status": order.get("status"),
+        "filled": number(order.get("filled_qty", 0), minimum=0),
+        "average": float(order["filled_avg_price"])
+        if order.get("filled_avg_price")
+        else None,
+    }
+    journal.order(
+        job_id,
+        cid,
+        client.resource,
+        item["symbol"],
+        item["side"],
+        item["usd"],
+        "terminal" if order.get("status") in TERMINAL else "pending",
+        normalized,
+    )
+    return {
+        **item,
+        "order_id": order.get("id"),
+        "client_order_id": cid,
+        "status": order.get("status"),
+        "filled_qty": normalized["filled"],
+    }
+
+
+def execute_alpaca_etf_rebalance(
+    total_budget_usd=1000.0, dry_run=True, request_id=None
+):
+    journal = Journal(VT_HOME)
+    job = journal.create(
+        "etf", {"total_budget_usd": total_budget_usd, "dry_run": dry_run}, request_id
+    )
+    try:
+        with file_lock("job:" + job["id"], VT_HOME):
+            return _execute_rebalance(total_budget_usd, dry_run, job["id"])
+    except SafetyError:
+        current = journal.get(job["id"])
+        return current["result"] or {
+            "status": current["status"],
+            "job_id": job["id"],
+            "message": "Job is already being processed",
+        }
+
+
+def _execute_rebalance(total_budget_usd=1000.0, dry_run=True, request_id=None):
+    journal = Journal(VT_HOME)
+    job = journal.create(
+        "etf", {"total_budget_usd": total_budget_usd, "dry_run": dry_run}, request_id
+    )
+    job_id = job["id"]
+    if job["status"] != "queued":
+        return job["result"] or {
+            "status": job["status"],
+            "job_id": job_id,
+            "message": "Previously submitted job",
+        }
+    claimed = False
+    try:
+        budget = number(total_budget_usd, minimum=5)
+        if budget > 100000:
+            raise SafetyError("ETF target exceeds $100,000")
+        state = analyze_etf_barbell()
+        if state.get("data_status") != "fresh":
+            raise SafetyError("Market analysis unavailable; no orders submitted")
+        client = Alpaca()
+        with file_lock(client.resource, VT_HOME):
+            journal.claim(job_id, [client.resource])
+            claimed = True
+            if dry_run and (not client.key or not client.secret):
+                result = journal.finish(
+                    job_id,
+                    "dry_run",
+                    message="Hypothetical empty portfolio; no broker credentials or orders",
+                    plan_source="hypothetical_empty_portfolio",
+                    orders=rebalance_plan(
+                        state["recommended_allocation_pct"], budget, {}
+                    ),
+                    regime=state["macro_regime"],
+                )
+                journal.release(job_id)
+                return result
+            account, positions = holdings(client)
+            plan = rebalance_plan(
+                state["recommended_allocation_pct"], budget, positions
+            )
+            journal.context(
+                job_id,
+                {
+                    "resources": [client.resource],
+                    "positions": positions,
+                    "plan": plan,
+                    "account_mode": client.mode,
+                },
+            )
+            record_snapshot(journal, client, account, positions)
+            if dry_run:
+                result = journal.finish(
+                    job_id,
+                    "dry_run",
+                    message="Plan calculated from broker holdings; no orders sent",
+                    plan_source="broker_positions",
+                    account_mode=client.mode,
+                    orders=plan,
+                    regime=state["macro_regime"],
+                )
+                journal.release(job_id)
+                return result
+            if not client.request("/v2/clock").get("is_open"):
+                raise SafetyError(
+                    "Market is closed; no queued market orders will be submitted"
+                )
+            executed = []
+            status = "completed" if plan else "noop"
+            for item in plan:
+                if item["side"] == "buy":
+                    if halted(VT_HOME):
+                        status = "halted"
+                        break
+                    # Sale proceeds must be confirmed available, not anticipated.
+                    cash = number(client.request("/v2/account").get("cash"), minimum=0)
+                    if item["usd"] > cash:
+                        status = "partial" if executed else "blocked"
+                        break
+                outcome = submit_order(client, journal, job_id, item)
+                executed.append(outcome)
+                if outcome["status"] not in TERMINAL:
+                    return journal.finish(
+                        job_id,
+                        "awaiting_fills",
+                        message="Order accepted; wait for confirmed fills before another rebalance",
+                        orders=executed,
+                        account_mode=client.mode,
+                    )
+                if outcome["status"] != "filled" or outcome["filled_qty"] <= 0:
+                    status = (
+                        "partial"
+                        if any(order["filled_qty"] > 0 for order in executed)
+                        else "failed"
+                    )
+                    break
+            account, positions = holdings(client)
+            record_snapshot(journal, client, account, positions)
+            result = journal.finish(
+                job_id,
+                status,
+                message="Rebalance result recorded from broker order statuses",
+                orders=executed,
+                account_mode=client.mode,
+                regime=state["macro_regime"],
+                target_budget_usd=budget,
+            )
+            journal.release(job_id)
+            return result
+    except Exception as exc:
+        uncertain = claimed and bool(journal.orders(job_id))
+        result = journal.finish(
+            job_id,
+            "needs_reconciliation" if uncertain else "blocked",
+            message=str(exc)
+            if isinstance(exc, SafetyError)
+            else f"ETF operation stopped ({type(exc).__name__})",
+            orders=journal.orders(job_id),
+        )
+        if claimed and not uncertain:
+            journal.release(job_id)
+        return result
 
 
 if __name__ == "__main__":
-    out = analyze_etf_barbell()
-    print(json.dumps(out, indent=2, ensure_ascii=False))
+    print(json.dumps(analyze_etf_barbell(), ensure_ascii=False, indent=2))

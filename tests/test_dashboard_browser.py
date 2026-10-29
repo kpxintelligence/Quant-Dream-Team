@@ -135,7 +135,7 @@ def run(axe_path=None, screenshots=False):
 
             # A separate session exercises the real-data UI using an intercepted API.
             state = copy.deepcopy(fixture)
-            state["/api/daily-report"].update(is_demo=False, trade_sources=["paper"], yield_income_is_estimate=True)
+            state["/api/daily-report"].update(is_demo=False, trade_sources=["paper"], yield_income_usd=None, yield_income_is_estimate=False)
             posts, requests = [], []
             fault = {"risk": False}
 
@@ -180,7 +180,7 @@ def run(axe_path=None, screenshots=False):
             page.locator("#pinInput").fill("test-session")
             page.locator("#authForm button[type=submit]").click()
             expect(page.locator("#authDialog")).not_to_be_visible()
-            expect(page.locator("#metricYieldNote")).to_contain_text("ค่าประเมิน")
+            expect(page.locator("#metricYieldNote")).to_contain_text("ยังไม่มีรายการรับจริง")
             expect(page.locator("#reportSource")).to_contain_text("Paper trading")
             assert "/api/yield-guard" not in requests
             passed("Authentication recovery, explicit paper/estimate labels; no automatic guard cycle")
@@ -236,6 +236,7 @@ def run(axe_path=None, screenshots=False):
             page.locator("[data-view='etf']").click()
             page.locator("#etfRefresh").click()
             expect(page.locator("#etfBody tr")).to_have_count(4)
+            page.evaluate("Object.defineProperty(crypto, 'randomUUID', {value: undefined, configurable: true})")
             page.locator("#etfForm button[type=submit]").click()
             expect(page.locator("#etfResult")).to_contain_text("SPY")
             assert next(item[1] for item in reversed(posts) if item[0] == "/api/etf-rebalance")["dry_run"] is True
@@ -269,6 +270,42 @@ def run(axe_path=None, screenshots=False):
             expect(page.locator("#performanceChart")).to_contain_text("ยังไม่มีรายการ")
             assert not errors, errors
             passed("Missing trading data does not appear as 100% wins or real profit; zero JS errors")
+
+            state["/api/portfolio"]={"mode":"paper","scope":"alpha","data_status":"fresh","history":[{"updated_at":"2026-10-29T10:00:00+00:00","equity_usd":1000},{"updated_at":"2026-10-29T11:00:00+00:00","equity_usd":980}],"latest":{"updated_at":"2026-10-29T11:00:00+00:00","equity_usd":980,"source":"TEST ledger","positions":[{"symbol":"BTC/USDT","side":"long","notional_usd":200,"unrealized_usd":-20}]}}
+            page.locator("#refreshButton").click()
+            expect(page.locator("#equityChart svg")).to_be_visible()
+            assert page.locator("#equityChart svg").bounding_box()["height"] > 100
+            expect(page.locator("#equityChart svg")).to_have_attribute("aria-label","Equity ล่าสุด $980.00 และ drawdown ต่ำสุด -2.00%")
+            expect(page.locator("#positionBody")).to_contain_text("BTC/USDT")
+            page.locator("#reportMode").select_option("live")
+            page.wait_for_function("document.getElementById('refreshButton').getAttribute('aria-busy') !== 'true'")
+            passed("Observed equity/drawdown and positions render with an explicit report mode")
+
+            state["/api/jobs"]={"jobs":[{"id":"test-unresolved-123","kind":"delta","status":"needs_reconciliation","updated":"2026-10-29T10:00:00Z","result":{"message":"Broker outcome unknown","orders":[{"symbol":"BTC/USDT","side":"buy","status":"unknown"}]}}]}
+            page.locator("[data-view='activity']").click()
+            page.locator("#jobsRefresh").click()
+            expect(page.locator("#jobList")).to_contain_text("needs_reconciliation")
+            page.locator("[data-reconcile]").click()
+            page.wait_for_timeout(100)
+            assert any(item[0]=="/api/jobs/test-unresolved-123/reconcile" for item in posts)
+            passed("Unresolved execution is visible and reconciliation uses its exact job ID")
+
+            page.locator("[data-view='etf']").click()
+            page.evaluate("Object.defineProperty(crypto, 'randomUUID', {value: undefined, configurable: true})")
+            page.locator("#etfForm button[type=submit]").click()
+            expect(page.locator("#etfResult")).to_contain_text("SPY")
+            etf_requests=[item[1] for item in posts if item[0]=="/api/etf-rebalance"]
+            assert etf_requests[-1]["request_id"]==etf_requests[0]["request_id"]
+            assert len(etf_requests[-1]["request_id"])>=8
+            passed("Repeated unresolved ETF submission reuses the idempotency key")
+            if screenshots:
+                page.locator("[data-view='overview']").click()
+                page.locator("#toast").evaluate("element => element.hidden = true")
+                page.locator(".portfolio-panel").screenshot(path=str(ROOT/"docs/images/execution-dashboard-desktop.png"))
+                page.set_viewport_size({"width":390,"height":844})
+                expect(page.locator("#equityChart svg")).to_have_attribute("viewBox", "0 0 380 220")
+                page.locator(".portfolio-panel").screenshot(path=str(ROOT/"docs/images/execution-dashboard-mobile.png"))
+            assert not errors, errors
             context.close()
 
             context = browser.new_context()

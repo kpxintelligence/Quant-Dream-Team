@@ -1,5 +1,8 @@
 # Portfolio workspace redesign
 
+> Historical baseline: execution/accounting behavior described below has since been updated. See [implemented corrections and current verification](execution-safety.md) and the [current README](../README.md).
+
+
 วันที่ตรวจ: 29 ตุลาคม 2026 · Branch: `codex/dashboard-redesign`
 
 ## ทิศทางการออกแบบ

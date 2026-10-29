@@ -4,7 +4,7 @@
 
 Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเก็บ Funding / วิเคราะห์ ETF ออกจากการเทรดตามแนวโน้ม แล้วใช้ dashboard และไฟล์นโยบายร่วมกันควบคุมระบบ สัดส่วนเริ่มต้น 85/15 เป็นนโยบายที่ตั้งไว้ ไม่ใช่การแบ่งเงินระหว่างบัญชีให้อัตโนมัติ
 
-> **สถานะปัจจุบัน:** เหมาะสำหรับศึกษา ทดลองหน้าเว็บ และทดสอบ Dry-run / Paper พบข้อผิดพลาดใน execution, HALT, daily P&L และ ETF rebalance ที่ยังต้องแก้ก่อนใช้เงินจริง ดู [ข้อจำกัดและงานที่ต้องแก้](#known-limitations) คำอธิบายนี้ไม่ได้รับประกันผลตอบแทนหรือการรักษาเงินต้น และการติดตั้งสำเร็จไม่ได้ยืนยันว่าเชื่อมต่อ broker หรือจับคู่คำสั่งสำเร็จ
+> **สถานะปัจจุบัน:** เหมาะสำหรับศึกษา ทดลองหน้าเว็บ และทดสอบ Dry-run / Paper แก้ execution lifecycle, HALT, accounting และ ETF rebalance พร้อมชุดทดสอบแบบแยกจาก broker แล้ว แต่ยังไม่ได้ทดสอบส่งคำสั่ง live หรือ full VPS deployment ดู [ข้อจำกัดและงานที่ต้องแก้](#known-limitations) คำอธิบายนี้ไม่ได้รับประกันผลตอบแทนหรือการรักษาเงินต้น และการติดตั้งสำเร็จไม่ได้ยืนยันว่าเชื่อมต่อ broker หรือจับคู่คำสั่งสำเร็จ
 
 ![หน้า dashboard — ข้อมูลพอร์ตตัวอย่าง](docs/images/dashboard-desktop.png)
 
@@ -72,13 +72,13 @@ flowchart TD
 
 ### เครื่องสำหรับทดลอง
 
-- Python 3.11 ขึ้นไป, Git และ browser รุ่นปัจจุบัน
+- Python 3.12 ที่ใช้ทดสอบ dependency locks, Git และ browser รุ่นปัจจุบัน
 - Preview ใช้ Python standard library; Dashboard backend ใช้ dependencies ใน [dashboard/requirements.txt](dashboard/requirements.txt)
 - กราฟ TradingView ต้องใช้อินเทอร์เน็ตและโหลด script/iframe ภายนอก แม้ข้อมูลพอร์ตในหน้า Preview จะเป็นตัวอย่าง
 
 ### เครื่องสำหรับติดตั้งชุดเต็ม
 
-ใช้ Linux ที่มี `systemd` และ `apt-get` เช่น Ubuntu 24.04 พร้อมบัญชีผู้ใช้ปกติที่ใช้ `sudo` ได้ installer ใช้ `python3` จาก PATH ตลอด จึงต้องตรวจเวอร์ชันก่อน โดย [Freqtrade ระบุ Python 3.11 ขึ้นไป](https://www.freqtrade.io/en/stable/installation/#requirements)
+ใช้ Linux ที่มี `systemd` และ `apt-get` เช่น Ubuntu 24.04 พร้อมบัญชีผู้ใช้ปกติที่ใช้ `sudo` ได้ installer ใช้ `python3` จาก PATH ตลอด จึงตรวจให้เป็น Python 3.12 ตาม dependency lock ก่อน แม้ [Freqtrade upstream ระบุ Python 3.11 ขึ้นไป](https://www.freqtrade.io/en/stable/installation/#requirements)
 
 ```bash
 python3 --version
@@ -93,7 +93,7 @@ sudo apt-get update
 sudo apt-get install -y git curl python3 python3-venv python3-pip python3-dev build-essential libssl-dev libffi-dev gh
 ```
 
-Ubuntu รุ่นที่ `python3` ยังต่ำกว่า 3.11 ต้องจัดเตรียม Python ให้ตรง requirement ก่อน ไม่ควรถือว่าการมีคำสั่ง `python3` เพียงอย่างเดียวพอแล้ว
+Ubuntu รุ่นที่ `python3` ไม่ใช่ 3.12 ต้องจัดเตรียม Python ให้ตรง requirement ก่อน ไม่ควรถือว่าการมีคำสั่ง `python3` เพียงอย่างเดียวพอแล้ว
 
 macOS ใช้ Preview และ backend ในเครื่องได้ แต่ installer ไม่สร้าง `launchd` service และ hardening script ออกแบบสำหรับ Linux; Windows ให้ใช้ Linux VM/WSL ที่รองรับบริการที่ต้องใช้ การติดตั้ง Freqtrade บน ARM64 มีเงื่อนไขเพิ่มเติมตามคู่มือ upstream จึงไม่ถือว่า full stack ผ่านการทดสอบทุกแพลตฟอร์มแล้ว
 
@@ -136,8 +136,8 @@ Preview อ่าน `dashboard/static/demo.json`, ไม่ import trading back
 ### 3.2 Dashboard backend — อ่าน/เขียน state จริงของเครื่อง
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r dashboard/requirements.txt
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements/dashboard.lock
 DASHBOARD_HOST=127.0.0.1 .venv/bin/python dashboard/server.py
 ```
 
@@ -171,15 +171,15 @@ bash install.sh
 
 1. ติดตั้งแพ็กเกจพื้นฐานผ่าน apt และสร้าง `~/.vibe-trading/signals`, `skills`, `memory`
 2. Clone/pull Vibe-Trading ไป `~/Vibe-Trading`, สร้าง `.venv`, ติดตั้ง `[keyring]` และ FastAPI/Uvicorn/CCXT/Pydantic
-3. เขียน `.env` ของ Vibe-Trading เปิด shell tools และกำหนด allowed write roots
-4. Clone OpenSpace และพยายามติดตั้ง `openspace-ai`; ส่วนนี้อาจล้มเหลวแล้ว installer ทำต่อได้
-5. คัดลอก executor ทั้ง 4 ตัวไป `~/yield-executor`
+3. สร้าง `.env` ถ้ายังไม่มี โดยเปิด shell tools/allowed write roots; ไม่เขียนทับ `.env` เดิม
+4. Clone OpenSpace; ติดตั้ง Python package เฉพาะเมื่อกำหนด `INSTALL_OPTIONAL_RESEARCH=1` และแจ้งเตือนถ้าติดตั้งไม่สำเร็จ
+5. คัดลอก executors และ job worker ไป `~/yield-executor`, shared core ไป `~/.vibe-trading/lib/quant_core`
 6. สร้าง `~/freqtrade-alpha/.venv`, ติดตั้ง Freqtrade/Pandas/NumPy/CCXT และคัดลอก strategy
 7. หากไม่มี Freqtrade config จะสร้างแบบ `dry_run: true`, wallet จำลอง 1,000 USDT, stake 100 USDT, สูงสุด 3 trades, futures/isolated และ BTC/ETH/SOL
-8. หากไม่มีไฟล์ Alpha signals จะสร้าง bias `long` เริ่มต้นสำหรับทั้ง 3 คู่ ค่านี้เป็นค่า seed ของ installer ไม่ใช่ผลวิเคราะห์จาก AI
+8. Seed Alpha เป็น `neutral`, สร้าง risk policy ถ้ายังไม่มี และปิด force entry ใน Freqtrade config ใหม่
 9. คัดลอก policy/security-audit skill และ Dashboard HTML/CSS/JS ไป runtime directory; สร้าง PIN ถ้ายังไม่มี
-10. สร้างและเริ่ม systemd services ทั้ง 3 ตัว; clone Hummingbot และ hummingbot/deploy เพื่อเตรียมต่อยอด
-11. เขียน MCP config ที่ `~/.grok/config.toml` และ `~/.vibe-trading/grokbot_mcp_config.json`
+10. สร้าง systemd unit เฉพาะที่ยังไม่มีแล้ว enable/restart ทั้ง 3 ตัว; clone Hummingbot และ hummingbot/deploy เพื่อเตรียมต่อยอด
+11. สร้าง MCP config เฉพาะเมื่อยังไม่มี ที่ `~/.grok/config.toml` และ `~/.vibe-trading/grokbot_mcp_config.json`
 
 Freqtrade กับ Guard เริ่มทำงานหลังติดตั้งใหม่ โดย Freqtrade เริ่มจาก Paper/Dry-run และ Guard ใช้ค่า `dry_run` ใน Yield config หรือ default `true` เมื่อไม่มีไฟล์ **ไม่มี global switch ตัวเดียวที่เปลี่ยนทุก engine เป็น Paper/Live พร้อมกัน**
 
@@ -193,9 +193,9 @@ sudo systemctl status quant-dream-yield-guard --no-pager
 sudo journalctl -u quant-dream-freqtrade -n 80 --no-pager
 ```
 
-ทั้ง 3 ตัวควรเป็น `active` และ log ไม่มีการวน restart จาก config/dependency error installer ติดตั้ง dependencies แบบไม่ pin version และบางคำสั่งอนุญาตให้ล้มเหลวแล้วทำต่อ จึงต้องตรวจผลจริง ไม่ใช้ข้อความท้าย installer เป็นหลักฐานว่าทุกส่วนพร้อม
+ทั้ง 3 ตัวควรเป็น `active` และ log ไม่มีการวน restart จาก config/dependency error dependencies ของ core/Freqtrade pin ไว้ใน `requirements/*.lock`; external research repositories ยังอ้าง upstream และ optional package แยกจาก core จึงต้องตรวจผลจริง ไม่ใช้ข้อความท้าย installer เป็นหลักฐานว่าทุกส่วนพร้อม
 
-Dashboard default bind `127.0.0.1:8800` แม้ข้อความท้าย installer จะแสดง Public IP ก็ไม่ได้เปิดผ่าน Public IP อัตโนมัติ ตรวจจาก `sudo ss -ltnp | grep ':8800'` ได้
+Dashboard default bind `127.0.0.1:8800` ตรวจจาก `sudo ss -ltnp | grep ':8800'` ได้
 
 ### 4.4 เปิดผ่าน Tailscale จากมือถือหรือคอมอื่น
 
@@ -221,267 +221,236 @@ sudo systemctl status quant-dream-dashboard --no-pager
 
 ### 5.1 ตั้งค่าผ่าน Dashboard
 
-เมนู **การเชื่อมต่อ & กฎ** รับคีย์ Yield, Alpha, Alpaca และชื่อ topic ของ ntfy แล้วบันทึกที่ `~/.vibe-trading/.broker_secrets.env` ด้วย permission `0600` ค่า Alpha ที่เว้นว่างอาจใช้คีย์ Yield แทน backend ยังพยายาม sync ชื่อ exchange/key/secret ลง `~/freqtrade-alpha/user_data/config.json` หากไฟล์นี้มีอยู่
+เมนู **การเชื่อมต่อ & กฎ** บันทึกคีย์ Yield แยกตาม exchange ใน `~/.vibe-trading/exchange_credentials.json` เช่นเลือก Binance บันทึก แล้วเลือก OKX บันทึกอีกครั้ง จะเก็บไว้ทั้งสองกระดาน Cross-exchange เลือกคีย์ตามชื่อกระดานของแต่ละขา ไม่ใช้คีย์ Alpha แทน ช่อง API passphrase จำเป็นสำหรับ OKX/Bitget/KuCoin
 
-ช่องคีย์ที่เว้นว่างหมายถึงคงค่าเดิม ไม่ใช่ลบคีย์ การบันทึกคีย์ไม่เปลี่ยน `dry_run` ของ Freqtrade และไม่ยืนยันว่า broker ยอมรับคีย์นั้นแล้ว ให้ใช้คีย์ของ Paper account ในช่วงทดสอบ และจำกัดสิทธิ์คีย์เฉพาะที่จำเป็น ไม่ให้สิทธิ์ถอนเงิน
+Alpha ใช้บัญชี/คีย์แยกจาก Yield ต้องกรอก key และ secret ครบคู่ เมื่อตั้ง Alpha backend จะ sync ชื่อ exchange, key, secret และ password ไป Freqtrade config ที่มีอยู่ โดยไม่เปลี่ยน `dry_run` การเปลี่ยนคีย์มีผลกับ Freqtrade หลัง restart ในช่วง maintenance; Yield/ETF อ่านคีย์ใหม่เมื่อเริ่มงาน แต่ไม่ override environment ที่ผู้ดูแลตั้งไว้
 
-บางโมดูลอ่านไฟล์ secrets ตอน import และใช้ `os.environ.setdefault` จึงอาจคงคีย์เก่าใน process หลังบันทึกค่าใหม่ ต้อง restart process ที่เกี่ยวข้องในช่วงที่ไม่มีงาน execution ค้าง และตรวจ config ก่อน restart
+Alpaca มีตัวเลือก **Paper / Live endpoint** แยกจากปุ่ม Dry-run ในหน้า ETF ต้องตรวจ endpoint และบัญชีให้ตรงกัน คีย์ Alpaca/ntfy และค่าเดิมใน secrets file จะถูกเก็บไว้เมื่อแก้คีย์ของกระดานอื่น ช่องว่างหมายถึงคงค่าเดิม ไฟล์ credentials เขียนแบบ atomic และ permission `0600` การบันทึกไม่ใช่การทดสอบ auth กับ broker
 
-### 5.2 ทางเลือก: terminal wizard
+ใช้คีย์ที่ไม่มีสิทธิ์ถอนเงิน และบัญชีย่อยเฉพาะ engine ระบบล็อก execution ตาม exchange + API-key fingerprint; ถ้าใช้หลายคีย์ของบัญชีเดียวกัน หรือมีบอท/คนส่งคำสั่งนอกระบบ ล็อกนี้ไม่ครอบคลุมงานเหล่านั้น ไม่ควรให้ Alpha กับ Yield จัดการ holdings ชุดเดียวกัน
+
+### 5.2 Terminal wizard
 
 ```bash
 bash setup-keys.sh
 ```
 
-เลือกโหมด `1` เพื่อเริ่ม Dry-run wizard รับคีย์ Crypto, เขียน secrets และ Yield config เท่านั้น ไม่ตั้ง Alpaca/ntfy และไม่ sync Freqtrade config แบบ endpoint ของ dashboard อีกทั้งเขียน secrets file ใหม่ทั้งไฟล์ หากเคยตั้ง Alpaca/ntfy ไว้ ค่านั้นอาจหาย จึงควรเลือกวิธีตั้งค่าหลักเพียงวิธีเดียว
+รับคีย์แบบซ่อน ไม่ส่ง secret ผ่าน command-line arguments, เก็บ credentials ของ exchange อื่นและ Alpaca/ntfy เดิมไว้, sync Alpha config เมื่อกรอกครบ และตั้ง Yield mode จากคำตอบ `1 = Dry-run`, `2 = Live` ไม่มีการส่ง order ใน wizard หากยังมี account hold ต้อง reconcile งานเดิมก่อนเปลี่ยนคีย์
 
-### 5.3 ตัวแปรที่แต่ละระบบใช้
+### 5.3 ตัวแปรและค่าตั้ง
 
-| ตัวแปร | ผู้ใช้ค่า / ความหมาย |
+| ค่า | ความหมาย |
 | --- | --- |
-| `BROKER_EXCHANGE` | exchange ที่บันทึกใน secrets; Yield execution อ่าน exchange จาก target config เป็นหลัก |
-| `YIELD_API_KEY`, `YIELD_API_SECRET` | Spot/Perp ของ Yield และฝั่ง Long ใน Cross-exchange |
-| `ALPHA_API_KEY`, `ALPHA_API_SECRET` | ส่งต่อเข้า Freqtrade config ผ่าน dashboard; เป็นคีย์ฝั่ง Short ของ Cross-exchange ด้วย |
-| `ALPACA_API_KEY`, `ALPACA_API_SECRET` | คีย์สำหรับส่งคำสั่ง ETF |
-| `ALPACA_BASE_URL` | default `https://paper-api.alpaca.markets`; รองรับ live endpoint `https://api.alpaca.markets` ด้วย แต่ UI ไม่ได้มีตัวเลือก URL นี้ |
-| `NTFY_TOPIC` | ปลายทางส่งแจ้งเตือน/รายงานที่ `ntfy.sh`; เว้นว่างจะไม่ส่ง |
-| `DASHBOARD_HOST`, `DASHBOARD_PORT` | default `127.0.0.1` และ `8800` |
-| `DASHBOARD_ACCESS_KEY` | override PIN จาก environment ของ dashboard process |
-| `DASHBOARD_PREVIEW_PORT` | เปลี่ยนพอร์ตเฉพาะ Preview |
-| `DASHBOARD_ALLOW_UNAUTH_TEST` | ช่องทางทดสอบเฉพาะเมื่อไม่มี token; ห้ามตั้งบนบริการที่ใช้งานจริง |
+| `exchange_credentials.json` | map ชื่อ exchange → `api_key`, `api_secret`, `password`; ใช้กับ Yield/Cross |
+| `BROKER_EXCHANGE`, `YIELD_API_KEY`, `YIELD_API_SECRET` | legacy fallback เฉพาะ exchange ที่ตรงชื่อเท่านั้น; แนะนำให้บันทึกผ่านฟอร์มใหม่ |
+| `ALPHA_API_KEY`, `ALPHA_API_SECRET`, `ALPHA_PASSPHRASE` | แยกสำหรับ Freqtrade; ไม่มี fallback ไป Yield |
+| `ALPACA_API_KEY`, `ALPACA_API_SECRET` | credentials ของบัญชี Alpaca |
+| `ALPACA_BASE_URL` | default `https://paper-api.alpaca.markets`; Live คือ `https://api.alpaca.markets` |
+| `NTFY_TOPIC` | ส่งแจ้งเตือนเมื่อมีการเรียกใช้; ว่างคือไม่ส่ง |
+| `QUANT_STATE_DIR` | override state directory; ใช้ temp directory ในการทดสอบ ไม่ย้าย Freqtrade installation path |
+| `DASHBOARD_HOST`, `DASHBOARD_PORT` | default `127.0.0.1:8800` |
+| `DASHBOARD_ACCESS_KEY` | override PIN ของ backend |
+| `DASHBOARD_PREVIEW_PORT` | พอร์ตของ static preview |
+| `DASHBOARD_ALLOW_UNAUTH_TEST` | สำหรับ isolated tests เท่านั้น; ไม่ตั้งบนบริการใช้งานจริง |
 
-`ALPACA_BASE_URL` ไม่ได้ถูกเก็บโดยแบบฟอร์ม keys ปัจจุบัน และการบันทึกฟอร์มจะเขียน secrets ใหม่ จึงควรกำหนด URL นี้ใน environment ของ process ที่รัน ETF ให้ชัดเจน
+### 5.4 Preview, Dry-run, Paper และ Live
 
-### 5.4 Preview, Dry-run, Paper, Live ต่างกันอย่างไร
-
-| โหมด | ส่ง order API หรือไม่ | ข้อมูล/ผลที่เห็น |
+| โหมด | ส่ง order หรือไม่ | ผลที่เห็น |
 | --- | --- | --- |
-| Dashboard Preview | ไม่ส่ง และไม่เรียก backend API | ข้อมูลพอร์ตสมมติ + กราฟราคาสาธารณะ |
-| Yield/Cross `dry_run=true` | ไม่ส่งคำสั่งซื้อขาย แต่ยัง fetch ราคาได้ | แผนแบ่งไม้และ log จำลอง |
-| Freqtrade `dry_run=true` | ใช้ระบบเทรดจำลองของ Freqtrade | ข้อมูลตลาดกับ wallet/order จำลอง |
-| ETF `dry_run=true` | ไม่ส่งคำสั่ง Alpaca | วิเคราะห์ตลาดและคืนแผนสัดส่วน |
-| ETF `dry_run=false` + Alpaca Paper endpoint | ส่ง order API จริงไปบัญชี Paper | คำสั่ง/ผลจำลองที่ broker Paper ดูแล |
-| Live | ส่งคำสั่งไป broker/account จริงตาม engine config | มีผลต่อเงินและสถานะจริง |
+| Dashboard Preview | ไม่เรียก trading API | fixtures ที่ติดป้ายตัวอย่าง + TradingView public widget |
+| Yield/Cross Dry-run | ไม่ส่ง order/ไม่อ่าน private holdings | ตรวจ market metadata/quote และแผนเปิด; แผนปิดไม่มี qty สมมติแทน holdings |
+| Freqtrade Dry-run | engine จำลอง order/wallet | ใช้ข้อมูลตลาดจริงกับบัญชีจำลอง |
+| ETF Dry-run มีคีย์ | อ่านบัญชี/holdings แต่ไม่ส่ง order | target-current plan |
+| ETF Dry-run ไม่มีคีย์ | ไม่ส่ง order | hypothetical empty portfolio ที่ระบุชัดใน `plan_source` |
+| ETF ส่งไป Paper | เรียก Alpaca order API | ต้องรอ broker Paper ยืนยันสถานะ/fill |
+| Live | ส่ง order ตาม config ของ engine | มีผลกับบัญชีจริง; ไม่มี global Paper/Live switch ครอบทุก engine |
 
-หาก ETF ไม่มีคีย์ ระบบจะคืน `dry_run` แม้ request ระบุ `false`; ชื่อสถานะ `live_executed` ในโค้ด ETF ก็ไม่ได้พิสูจน์ว่าเป็นบัญชีเงินจริง เพราะใช้ Paper endpoint ได้ ต้องดูทั้ง flag, endpoint, account และ order status ประกอบกัน
-
-รายการ exchange ใน allowlist (`binance`, `okx`, `bybit`, `bitget`, `gate`, `kucoin`, `hyperliquid`) เป็นเพียงชื่อที่โค้ดยอมรับ ไม่ใช่การรับรองว่ารองรับ auth, passphrase, contract size และชนิดตลาดครบทุกกระดาน
+ETF `dry_run=false` แต่ไม่มีคีย์จะเป็น `blocked` ไม่เปลี่ยนเป็น Dry-run แบบเงียบ Allowlist crypto คือ Binance, OKX, Bybit, Bitget, Gate และ KuCoin; ต้องเป็น Spot USDT / linear USDT perpetual ที่ adapter ให้ข้อมูลครบ รายชื่อนี้ไม่ได้ยืนยันว่าทดสอบ live ครบทุกกระดาน
 
 <a id="bot-core"></a>
 ## 6. Core: บอทแต่ละตัวทำงานอย่างไร
 
-### 6.1 Yield Vault — Spot + Perpetual TWAP
+### 6.1 Shared execution core และทะเบียนคำสั่ง
 
-ไฟล์: [executors/delta_neutral_executor.py](executors/delta_neutral_executor.py) ฟังก์ชันหลัก `execute_twap_delta_neutral(...)`
+ไฟล์ [quant_core/state.py](quant_core/state.py), [quant_core/crypto.py](quant_core/crypto.py) และ [executors/job_worker.py](executors/job_worker.py) ทำให้ execution ทั้ง Yield, Cross และ ETF ใช้แนวทางเดียวกัน:
 
-**แนวคิด:** ถือ Spot ฝั่งซื้อและ Perpetual ฝั่ง Short ของสินทรัพย์เดียวกัน เพื่อให้ความไวต่อราคาของสองขาหักล้างกันโดยประมาณ และรับ/จ่าย Funding ของ Perp ผลสุทธิยังขึ้นกับส่วนต่างราคา ค่าธรรมเนียม slippage การจับคู่จริง และ margin ของแต่ละขา
+1. Dashboard รับ `request_id` และสร้าง job พร้อม payload ที่เปลี่ยนไม่ได้ใน `execution.sqlite` ก่อนเปิด worker
+2. คีย์เดิม + payload เดิมคืนงานเดิม; คีย์เดิม + payload ต่างกันถูกปฏิเสธ Browser เก็บคีย์ของคำสั่งที่ยังไม่รู้ผลใน sessionStorage เพื่อ retry โดยไม่ซื้อซ้ำ
+3. worker ล็อก job และ account resource; บันทึก account hold ลง SQLite จึงยังล็อกอยู่แม้ process ตาย
+4. ก่อนส่ง order บันทึก intent และสร้าง `clientOrderId` จาก job/leg แบบ deterministic
+5. ติดตาม fill, pending, rejection และ quantity จริง การได้ HTTP success/order ID ยังไม่ใช่ `completed`
+6. หากผลไม่แน่นอน ให้ `needs_reconciliation` หรือ `awaiting_fills` และคง hold ไม่ resend โดยเดา
+7. เมื่องานและยอดถือกระทบกันได้ จึงปล่อย account hold งานเก่าไม่ถูก replay อัตโนมัติหลัง restart
 
-**Input:** `exchange`, `action`, `symbol_spot`, `symbol_perp`, `total_notional_usdt`, `twap_slices`, `interval_sec`, `dry_run` จาก `yield_vault_target.json` หรือ arguments ของฟังก์ชัน
+| สถานะ | ความหมาย |
+| --- | --- |
+| `queued` / `running` | รับงาน/กำลังทำ ยังไม่ยืนยัน fill |
+| `dry_run` | แผนจำลอง ไม่มี order |
+| `completed` | งานที่ส่งสำเร็จตามการตรวจ order/positions ของ engine |
+| `noop` | ไม่มีจำนวนที่ต้องปรับ |
+| `partial` | ทำบางส่วน หรือ reconcile งานเก่าแล้ว; ส่วนที่ยังไม่ส่งไม่ได้ถูก replay |
+| `failed` | คำสั่งล้มเหลวโดยทราบผล เช่น rejected |
+| `blocked` / `halted` | ติด validation/risk/account hold หรือหยุดก่อนเพิ่มความเสี่ยงถัดไป |
+| `awaiting_fills` | Alpaca ยังไม่ยืนยัน terminal status; ไม่ส่งแผนต่อ |
+| `needs_reconciliation` | ผล broker/สองขาไม่ชัดเจน ต้องตรวจสอบก่อน |
 
-ลำดับทำงาน:
+หน้าทะเบียนคำสั่งแสดงเหตุผลและ order timeline ปุ่มตรวจสอบเรียก broker แบบอ่านสถานะ ไม่มีคำสั่งซื้อขายเพิ่ม ถ้ายอดยังไม่สมดุล/มี pending/เปลี่ยนบัญชี จะไม่ปลด hold การแก้ต้องตรวจ broker และซ่อมสถานะอย่างมีแผน ไม่ลบ SQLite หรือ hold เพื่อข้ามความผิดพลาด
 
-1. ตรวจ action, allowlist ของ exchange และวงเงินมากกว่า 0 ไม่เกิน `max_notional_cap_usdt` ซึ่ง default 5,000 USDT ต่อการเรียก
-2. ถ้า HALT ทำงาน จะบล็อกการเปิดเงินจริง แต่ยังอนุญาตเส้นทางปิดสถานะ
-3. สร้าง CCXT client สองตัวด้วยคีย์ Yield: ตัวหนึ่ง Spot อีกตัวเลือก `defaultType: swap`
-4. จำกัดจำนวนไม้ 1–50 และช่วงพัก 0–300 วินาทีใน executor; API รับช่วงพัก 1–300 วินาที
-5. แบ่ง `slice_usdt = total_notional_usdt / slices` แล้วอ่านราคา Spot ทุกไม้ คำนวณ `qty = round(slice_usdt / price, 6)`
-6. Dry-run บันทึกแผนเท่านั้น; Live พยายามตั้ง leverage ของ Perp เป็น 1 แล้วส่งคำสั่งตามตาราง
-7. ถ้าขาแรกส่งสำเร็จและขาที่สองเกิด exception จะพยายามส่งคำสั่งกลับทิศของ Spot แล้วหยุดไม้ถัดไป
-8. บันทึก JSONL และอาจส่ง ntfy จากนั้นพักก่อนทำไม้ต่อไป
+### 6.2 Yield Vault — Spot + Perpetual TWAP
 
-| action | ขาที่ 1 | ขาที่ 2 |
+Entry point: [delta_neutral_executor.py](executors/delta_neutral_executor.py), `execute_twap_delta_neutral(...)` ส่งต่อ shared crypto core
+
+**หลักการ:** Long Spot + Short Perpetual ของสินทรัพย์เดียวกันเพื่อหักล้างความไวต่อราคาโดยประมาณ และรับ/จ่าย Funding ของ Perp ผลจริงขึ้นกับ basis, fees, slippage, margin และการจับคู่ ไม่มีการรับประกัน delta เป็นศูนย์ตลอดเวลา
+
+Input สำคัญ: exchange, symbols, `action`, `total_notional_usdt`, slices 1–50, interval 0–300 วินาที, dry-run และ cap default 5,000 USDT ตรวจดังนี้:
+
+- Market ต้อง active, base asset ตรงกัน, perp เป็น linear/USDT; อ่าน `contractSize`, precision และ minimum amount/cost จาก CCXT
+- Quote ต้องมี timestamp อายุไม่เกิน 120 วินาที; refresh ก่อนแต่ละ slice
+- Live ตรวจ holdings และ pending orders ก่อนส่ง ถ้าพอร์ตมีฝั่งตรงข้าม/hedge ไม่สมดุลจะบล็อก
+- การเปิดตรวจ existing derivative exposure ทั้ง account รวม order ใหม่ไม่เกิน cap ของแต่ละกระดาน และต้องตั้ง leverage 1 สำเร็จ; cap นี้ไม่ใช่เพดานรวมทุก engine/ทุกบัญชี
+- การปิดใช้ short position ที่เหลือจริง แล้วตรวจว่า Spot มีพอ ไม่ใช้ budget หารราคาปัจจุบัน
+- ขาแรกใช้ market order; poll สถานะ ถ้ายังค้างพยายาม cancel และยืนยัน terminal ก่อนถือว่าได้ fill เท่าใด
+- Hedge จากจำนวน base ที่ fill จริง รวม fee ที่หักเป็น base ของ Spot; convert base เป็นจำนวน contracts ของขา Perp
+- ถ้าขาสอง fill ไม่ครบ ชดเชยเฉพาะ residual ของขาแรกและตรวจ fill ของการชดเชยด้วย ถ้าข้อมูล fee/fill ไม่ครบให้หยุดรอ reconcile
+- Timeout หลังส่งจะค้น order ด้วย client ID ก่อน ไม่มี blind retry การหาไม่เจอไม่ได้แปลว่า broker ไม่รับ
+- เปรียบเทียบ holdings หลังจบกับก่อนเริ่มและ fills ที่บันทึก แล้วคืนผลพร้อม remaining base
+
+| Action | ขาแรก | ขาที่สอง |
 | --- | --- | --- |
-| `open` | Market Buy Spot | Market Sell Perp |
-| `close` | Market Sell Spot | Market Buy Perp พร้อม `reduceOnly` |
+| Open | Buy Spot | Sell Perp |
+| Close | Sell Spot ตามจำนวนที่ hedge | Buy Perp `reduceOnly` |
 
-ตัวอย่างการแบ่งงาน: งบ 1,000 USDT, 5 slices ทำให้แต่ละขาของแต่ละ slice ใช้ notional ประมาณ 200 USDT ค่านี้ไม่ใช่งบเงินสดรวมที่รับประกันว่าครอบคลุมทั้ง Spot, futures margin และ fees
+HALT ระหว่างสองขาไม่ขัดขวาง hedge/compensation ที่จำเป็น แต่หยุด slice ที่จะเพิ่มความเสี่ยงต่อไป ข้อมูล uncertain คง hold ไว้ การส่งสองขาไม่ใช่ atomic transaction ของ exchange
 
-การรันไฟล์ตรง ๆ จะอ่าน target file และสร้างไฟล์ตัวอย่าง Dry-run หากไม่มีไฟล์ แต่หากมี config เดิมจะใช้ค่านั้นทันที จึงไม่มี `--dry-run` ที่เพิ่มท้ายคำสั่งเพื่อ override ได้
-
-```bash
-"$HOME/Vibe-Trading/.venv/bin/python" "$HOME/yield-executor/delta_neutral_executor.py"
-```
-
-**Output:** `~/.vibe-trading/signals/yield_execution_log.jsonl` เช่น `DRY_RUN_OPEN_SLICE`, `LIVE_OPEN_FILLED`, `BLOCKED_BY_RISK_CAP` ปัจจุบันคำว่า `FILLED` อาศัยการส่ง order ได้ ไม่ได้ยืนยัน filled quantity ของ broker ครบ และ `close` ยังใช้ budget/ราคาปัจจุบันแทนจำนวนที่ถือจริง นี่คือข้อบกพร่องที่ต้องแก้ ไม่ใช่คุณสมบัติการปิดพอร์ตที่เชื่อถือได้แล้ว
-
-### 6.2 Yield Auto-Guard — เฝ้า Funding และสั่ง unwind
-
-ไฟล์: [executors/yield_auto_guard_daemon.py](executors/yield_auto_guard_daemon.py) ฟังก์ชันหลัก `run_guard_cycle(...)`
-
-service ทำงานหนึ่งรอบแล้วพัก **900 วินาที** ดังนั้นช่วงห่างจริงคือเวลาประมวลผลบวก 15 นาที ลำดับในหนึ่งรอบ:
-
-1. อ่าน `yield_guard_state.json` เพื่อดึงจำนวนรอบ Funding ติดลบ และ flag `auto_unwind_enabled`
-2. อ่านคู่เทรด/exchange/budget/mode จาก `yield_vault_target.json` ถ้าไม่มีใช้ค่าเริ่มต้น BTC/Binance/1,000 USDT/Dry-run
-3. ดึง Funding ของคู่ active จาก exchange แล้วแปลง ratio เป็นเปอร์เซ็นต์
-4. หาก Funding ติดลบ เพิ่ม `negative_funding_streak`; ถ้าไม่ติดลบรีเซ็ตเป็น 0
-5. หาก auto-unwind เปิดอยู่ และติดลบ **ตั้งแต่ 3 รอบตรวจ** หรือ rate **≤ -0.025%** จะเรียก Yield executor ด้วย `action="close"` โดยใช้ `dry_run` จาก target config
-6. สแกน Funding ข้าม exchange และคืนรายการ DeFi แล้วเขียน state ล่าสุด
-
-**3 รอบหมายถึงรอบตรวจ ไม่ใช่ 3 รอบจ่าย Funding หรือ 24 ชั่วโมง** ถ้าเรียกตรวจเองถี่ ๆ ก็เพิ่มตัวนับได้เร็วขึ้น และค่าที่นับอาจเป็น Funding quote เดิมซ้ำกัน โค้ดไม่ได้เช็ค timestamp ว่าเป็น funding settlement คนละครั้ง
-
-`--once` ทำเพียงหนึ่งรอบแล้วจบ แต่รอบนั้นยังสามารถสั่งปิดพอร์ตได้ตาม config จึงไม่ใช่โหมดอ่านอย่างเดียว:
+CLI อ่าน target file ที่มีอยู่จริง จึงต้องตรวจ mode ก่อนใช้:
 
 ```bash
-"$HOME/Vibe-Trading/.venv/bin/python" "$HOME/yield-executor/yield_auto_guard_daemon.py" --once
+"$HOME/Vibe-Trading/.venv/bin/python" "$HOME/yield-executor/delta_neutral_executor.py" --request-id manual-yield-20261029-001
 ```
 
-**Output:** `yield_guard_state.json` มี active pair, exchange, funding rate, negative streak, guard status, cross-exchange candidates และ DeFi list ปัจจุบัน `daemon_running: true` เป็นค่าที่ฟังก์ชันเขียน ไม่ใช่การตรวจสุขภาพ process จริง
+ผลหลักอยู่ใน `execution.sqlite`; JSONL ใช้ดูเหตุการณ์เพิ่มเติม Snapshot หลังจบเป็น holdings และ exposure ของคู่ที่งานนั้นตรวจล่าสุด ไม่ใช่ equity หรือยอดรวมบัญชีทั้งหมด
 
-ข้อจำกัดสำคัญ: เมื่อ funding fetch ล้มเหลว โค้ดยังใช้ +0.01% และอาจรีเซ็ต streak; เมื่อ unwind จบไม่ได้ตรวจยอดคงเหลือหรือทำเครื่องหมาย position ว่าปิดแล้ว จึงต้องแก้ก่อนใช้ guard กับเงินจริง
+### 6.3 Yield Auto-Guard — เฝ้า Funding และสั่ง unwind
 
-### 6.3 Cross-exchange Funding Arbitrage — Long/Short คนละกระดาน
+[Yield guard](executors/yield_auto_guard_daemon.py) ตรวจแล้วพัก 900 วินาที อ่าน target และ state เดิม มี cycle lock กันทำซ้อน
 
-มีสองส่วนแยกกัน:
+- ต้องมี funding rate และ timestamp อายุไม่เกิน 30 นาที ถ้าดึงไม่ได้จะแสดง unavailable, เก็บ streak เดิม และไม่ trade ไม่มี fallback +0.01%
+- เพิ่ม streak เฉพาะ `fundingTimestamp` ที่เปลี่ยนจากรอบก่อน; การ refresh quote เดิมไม่เพิ่มตัวนับ นี่เป็นการสังเกตคนละ funding period ไม่ใช่หลักฐานว่าจ่าย funding จริงครบ 3 ครั้ง
+- เมื่อ rate ติดลบ 3 period หรืออัตราที่ normalize เป็น 8 ชั่วโมง ≤ -0.025% และเปิด auto-unwind จะสร้าง close job โดยใช้ mode ของ target
+- เกณฑ์ -0.025% ใช้ได้ต่อเมื่อมี interval จาก broker; ไม่สมมติทุกตลาดเป็น 8 ชั่วโมง
+- บันทึก unwind intent ก่อนเรียก executor และเก็บ job ID เพื่อไม่สั่งปิดซ้ำเมื่อผลยังไม่แน่นอน `position_closed` จะเป็นจริงเมื่อ outcome ยืนยันว่าเหลือศูนย์เท่านั้น
+- `/api/yield-guard` อ่าน state อย่างเดียว ส่วนปุ่ม refresh เรียก `POST /api/yield-guard/refresh` แบบ `allow_execution=false`
+- ไม่มี DeFi provider ที่ตรวจสอบแล้ว จึงคืน list ว่าง ไม่แสดง pool สมมติเป็น live
 
-- **Scanner** อยู่ใน Auto-Guard: ดึง Funding ของ BTC/ETH/SOL จาก Binance, OKX และ Bybit เลือก rate ต่ำสุดเป็นฝั่ง Long และสูงสุดเป็นฝั่ง Short
-- **Executor** อยู่ใน [cross_exchange_arb_executor.py](executors/cross_exchange_arb_executor.py): รับคู่กระดานและคำสั่งจากผู้ใช้/API แล้วส่ง order ไม่มีการเปิดตามทุกโอกาสที่ scanner พบโดยอัตโนมัติ
+อ่านตลาดหนึ่งครั้งโดยไม่ให้ปิดพอร์ต:
 
-สูตรที่ scanner ใช้:
+```bash
+"$HOME/Vibe-Trading/.venv/bin/python" "$HOME/yield-executor/yield_auto_guard_daemon.py" --once --observe-only
+```
+
+ตัด `--observe-only` ออกจะอนุญาต unwind ตาม config; `--once` เพียงอย่างเดียวไม่ใช่โหมดอ่านอย่างเดียว State timestamp ไม่ใช่ heartbeat ยืนยัน process ให้ตรวจ `systemctl`/journal ด้วย
+
+### 6.4 Cross-exchange Funding Arbitrage
+
+Scanner ใน Guard ดู BTC/ETH/SOL บน Binance/OKX/Bybit เลือก Long ที่ rate/hour ต่ำ และ Short ที่สูง เฉพาะกระดานที่รายงาน interval:
 
 ```text
-spread_8h_pct = highest_rate_pct - lowest_rate_pct
-annualized_spread_pct = spread_8h_pct × 3 × 365
+hourly_rate_pct = rate_pct / funding_interval_hours
+annualized_spread_pct = (highest_hourly - lowest_hourly) × 24 × 365
 ```
 
-นี่คือการ extrapolate rate ปัจจุบันโดยสมมติ 3 รอบต่อวัน ไม่ใช่ผลตอบแทนทบต้นหรือผลสุทธิหลังค่าใช้จ่าย ยังไม่ normalize funding interval ของแต่ละตลาดและไม่หักค่าธรรมเนียม/slippage
+เป็นการประมาณจาก quote ปัจจุบันก่อน fees/slippage ไม่ใช่ APY ทบต้นที่ได้รับจริง ไม่มี interval หรือ quote ไม่สดจะไม่ใช้กระดานนั้นในการจัดอันดับ
 
-Executor ตรวจเพดานวงเงินและ HALT, แบ่งไม้ TWAP, คำนวณ qty จากราคาฝั่ง Short แล้วส่ง Long buy → Short sell สำหรับเปิด; สำหรับปิดใช้ Long sell และ Short buy แบบ reduce-only ถ้าขาที่สองเกิด error จะพยายามย้อนขาแรก
+[Cross executor](executors/cross_exchange_arb_executor.py) ใช้ shared core: เปิด Long swap → Short swap, ปิดจาก positions จริงด้วย reduce-only, match contract units, ตรวจ fills และ holds เหมือน Yield ใช้ credentials ของ exchange แต่ละชื่อ ไม่มีการเปิดทุกโอกาสที่ scanner พบอัตโนมัติ บัญชีแต่ละกระดานต้องมี margin พร้อมก่อนเริ่ม ไม่มีการโอนเงินข้ามบัญชีให้
 
-**การผูกคีย์ปัจจุบัน:** ฝั่ง Long ใช้ `YIELD_*`, ฝั่ง Short ใช้ `ALPHA_*` หรือ fallback ไป Yield ไม่ได้เลือกคีย์ตามชื่อ exchange อัตโนมัติ การตั้งคีย์ Freqtrade จึงเกี่ยวพันกับคีย์ฝั่ง Short ของโมดูลนี้ ต้องแก้การแยก credentials ก่อนใช้งานหลาย exchange จริง
+### 6.5 Alpha Rocket — Freqtrade strategy
 
-**Output:** บันทึกลง Yield execution log เดียวกันและคืน status ให้ API ข้อจำกัดเรื่อง partial fill, timeout, contract size และจำนวนตอนปิดคล้าย Yield executor การส่งสอง order ต่อกันและ rollback ไม่ใช่ transaction แบบ atomic ที่ exchange รับประกัน
+[AlphaRocketPyramiding](strategies/AlphaRocketPyramiding.py) ใช้ interface v3, timeframe 15m, Long/Short และ position adjustment; Freqtrade ดูแล market feed, wallet, orders และ persistence รุ่นที่ล็อกและทดสอบ import/model คือ **2026.9**
 
-### 6.4 Alpha Rocket — กลยุทธ์ที่รันภายใน Freqtrade
-
-ไฟล์: [strategies/AlphaRocketPyramiding.py](strategies/AlphaRocketPyramiding.py) คลาส `AlphaRocketPyramiding` ใช้ Freqtrade interface version 3, timeframe **15 นาที**, เปิดได้ทั้ง Long/Short และเปิด position adjustment
-
-Freqtrade ดูแลการดึงแท่งราคา order lifecycle, wallet และ persistence ส่วน strategy นี้ส่งกฎเข้าออกผ่าน callbacks รอบ process ใน config เริ่มต้นตั้งไว้ 5 วินาที แต่ไม่ได้เปลี่ยน timeframe ของสัญญาณให้เป็น 5 วินาที
-
-**A. อ่าน bias ภายนอก**
-
-Strategy อ่าน `alpha_rocket_signals.json` โดย key ต้องเป็น symbol รูปแบบ futures เช่น `BTC/USDT:USDT` ตัวอย่างตั้งให้รอทั้งหมด:
+**สัญญาณ:** อ่าน bias รายคู่จาก JSON ต้องมี `valid_until` ที่ยังไม่หมดอายุ ค่าเก่าไม่มี expiry จะไม่อนุญาต entry ผ่าน signal API ตั้งอายุ default 120 นาที (ปรับ 1–1440 นาทีได้) installer seed `neutral` จึงไม่เริ่มเข้าไม้จาก bias ที่สมมติไว้
 
 ```json
 {
-  "BTC/USDT:USDT": {"bias": "neutral", "reason": "รอผลวิเคราะห์"},
-  "ETH/USDT:USDT": {"bias": "neutral", "reason": "รอผลวิเคราะห์"},
-  "SOL/USDT:USDT": {"bias": "neutral", "reason": "รอผลวิเคราะห์"}
+  "BTC/USDT:USDT": {
+    "bias": "neutral",
+    "reason": "รอผลวิเคราะห์",
+    "updated_at": "2026-10-29T00:00:00+00:00",
+    "valid_until": "2026-10-29T02:00:00+00:00"
+  }
 }
 ```
 
-รองรับ `long`, `short`, `neutral`; หาก strategy ไม่พบคู่จะใช้ neutral ส่วน `reason` ใช้อธิบาย ไม่ได้เป็นเงื่อนไขคณิตศาสตร์ ตัว strategy ไม่เรียก LLM และไม่มีระบบหมดอายุสัญญาณในปัจจุบัน
+**Indicators:** EMA20/50, ค่าเฉลี่ย volume20 และ high/low20 ที่ shift 1 เพื่อไม่รวมแท่งปัจจุบันในขอบ breakout
 
-**B. คำนวณ indicators และจุดเข้า**
-
-| รายการ | กฎในโค้ด |
+| เหตุการณ์ | เงื่อนไข |
 | --- | --- |
-| Indicators | EMA20, EMA50, ค่าเฉลี่ย volume 20 แท่ง และ high/low สูงสุด/ต่ำสุดย้อนหลัง 20 แท่งโดย shift 1 |
-| เข้า Long | close > previous high20, EMA20 > EMA50, volume > 1.5 × volume MA20 และ bias = long |
-| เข้า Short | close < previous low20, EMA20 < EMA50, volume > 1.5 × volume MA20 และ bias = short |
-| Exit signal Long | close < EMA50 |
-| Exit signal Short | close > EMA50 |
+| Long | close > previous high20, EMA20 > EMA50, volume > mean20 × 1.5, bias Long |
+| Short | close < previous low20, EMA20 < EMA50, volume > mean20 × 1.5, bias Short |
+| Exit Long / Short | close หลุด EMA50 ลง / กลับขึ้นเหนือ EMA50 ตามลำดับ |
+| เพิ่มไม้ | กำไร ≥ 3%, 6%, 10% ตาม successful entry count 1/2/3; ไม่เกิน configured levels และไม่มี open orders |
+| Time stop | ถือ ≥ 6 ชั่วโมงและกำไรไม่ถึง trigger; request exit โดยไม่รับประกันราคาปิด |
 
-เมื่อมี entry signal จะตรวจ HALT, daily loss และ daily profit policy ใน `confirm_trade_entry` ก่อนเปิด trade ใหม่ Entry order ตั้งเป็น limit; exit/stoploss ตั้งเป็น market และขอใช้ `stoploss_on_exchange` ซึ่งยังขึ้นกับความสามารถของ exchange/config จริง
+ก่อน initial entry, custom stake และ **ทุกการเพิ่มไม้** ใช้ risk gate เดียวกัน: HALT, policy ใช้ได้, ทุนอ้างอิงใช้ได้, quote ของทุก open trade สด, daily loss/profit lock ไม่ทำงาน หากข้อใดอ่านไม่ได้จะไม่เพิ่มความเสี่ยง Exit/stop ไม่ถูกบล็อกด้วย gate นี้
 
-**C. คำนวณขนาดไม้แรก**
+ขนาดเพิ่มไม้ตั้งต้น `stake_amount / successful_entries × 0.5` แล้วผ่าน multiplier, profit budget และ min/max stake เช่นเดียวกับ initial entry ถ้าจำนวนที่ยอมให้ต่ำกว่า minimum จะไม่ฝืนเพิ่มเป็นขั้นต่ำ
 
-`custom_stake_amount` นำ proposed stake คูณ `stake_multiplier` หาก daily P&L แตะครึ่งหนึ่งของเพดานขาดทุนจะลด multiplier เหลือครึ่ง และถ้าถึงเป้ากำไรในโหมด `house_money_trailing` จะคูณลดอีก 0.25 ก่อนปรับให้ไม่ต่ำกว่า minimum stake และไม่เกิน maximum stake ตามเส้นทางที่โค้ดรองรับ
+Stoploss เริ่ม -2%, custom stop ใช้โหมด policy และเมื่อผ่าน trigger เรียก `stoploss_from_open(lock_profit, current_profit, is_short, leverage)` ของ Freqtrade เพื่อแปลงจากระดับกำไรเทียบราคาเข้าเป็น stop เทียบราคาปัจจุบัน ค่า default trigger 1.2%, lock 0.25%; support และ fill ของ stop-on-exchange ขึ้นกับตลาด ไม่มีการรับประกันรักษาเงินต้น
 
-คำว่า house money ใน implementation นี้หมายถึงลดขนาดไม้ ไม่ได้แยกกำไรออกจากเงินต้นหรือโอนกำไร 80% ไปบัญชีอื่น
+### 6.6 US ETF Barbell และ Alpaca rebalance
 
-**D. เพิ่มไม้เมื่อกำไรวิ่งไปตามทาง (Pyramiding)**
+[ETF engine](executors/etf_barbell_engine.py) ดึง Yahoo daily candles ของ VIX, SPY, QQQ, GLD, SGOV, TQQQ, SOXL, IBIT พร้อม timestamp ต้องมี ≥200 แท่งสำหรับ SMA200 และแท่งล่าสุดไม่เกิน 5 วัน เพื่อรองรับวันหยุดสุดสัปดาห์ ข้อมูลนี้ไม่ใช่ราคา executable แบบ realtime
 
-| จำนวน entry ที่สำเร็จแล้ว | current profit ที่เริ่มเพิ่ม | stake ที่ขอเพิ่ม |
+ถ้าข้อมูลหลักไม่ครบ/เก่า allocation เป็น `null` และบล็อก rebalance ไม่มี VIX=18 หรือ SPY trend บวกแทนข้อมูลที่หาย:
+
+| Regime | เงื่อนไข | SPY / GLD / SGOV / TQQQ |
 | --- | --- | --- |
-| 1 | ≥ 3% | 0.5 × (`trade.stake_amount / 1`) |
-| 2 | ≥ 6% | 0.5 × (`trade.stake_amount / 2`) |
-| 3 | ≥ 10% | 0.5 × (`trade.stake_amount / 3`) |
+| Growth & Income | SPY ≥ SMA200 และ VIX <22 | 55 / 20 / 15 / 10% |
+| Caution | SPY ≥ SMA200 และ VIX <28 | 35 / 25 / 35 / 5% |
+| Fortress | เงื่อนไขอื่นเมื่อข้อมูลพร้อม | 0 / 30 / 70 / 0% |
 
-strategy มีเพดาน Freqtrade `max_entry_position_adjustment=3`; governor default `max_pyramiding_levels=2` จึงอนุญาตสองครั้งแรกตามการเช็ค count ในโค้ด จำนวนเงินที่ใช้เพิ่มยังมาจาก wallet ไม่ใช่การเบิกเฉพาะกำไรลอยตัว และ callback นี้ยังไม่มี HALT/daily-loss gate ของตัวเอง
+ชื่อ bucket `SPY_QQQ` ใน JSON ใช้ SPY ตอนส่ง order และ `ALPHA_ETF` ใช้ TQQQ เท่านั้น รายการ breakout SOXL/IBIT เป็นข้อมูลประกอบ ไม่ได้ถูกซื้อเพราะแสดง signal และไม่มีการสร้างราคา covered call/yield โดยไม่มี options provider
 
-**E. Stop loss, trailing และ time stop**
+Rebalance ใช้ **งบเป้าหมายของ managed basket** ไม่ใช่เงินซื้อเพิ่ม: targetUSD − currentMarketValue ของ SPY/QQQ/GLD/SGOV/TQQQ/SOXL/IBIT ขายส่วนเกินก่อนแล้วซื้อส่วนขาด และขาย managed asset ที่ target=0; สินทรัพย์นอกชุดไม่ถูกปรับ
 
-- ค่า `stoploss` ตั้งต้น -2%; custom stoploss เลือก base -1.2% สำหรับ conservative, -1.8% balanced และ -2.5% สำหรับ mode อื่น
-- หลัง current profit ≥ `auto_breakeven_trigger_pct` ฟังก์ชันคืน `max(base_sl, -(current_profit - lock_profit))` โดยแปลงเปอร์เซ็นต์ governor เป็น ratio ก่อน นี่เป็นค่าที่ส่งให้ Freqtrade ไม่ใช่หลักฐานว่าราคาหยุดถูกวางที่ +0.25% ของทุนแล้ว ต้องตรวจ semantics ของ callback โดยเฉพาะ Short/leverage
-- เปิด trailing stop ด้วย positive 1.2%, offset 2.0% และ trailing เฉพาะหลังถึง offset
-- `custom_exit` ขอออกเมื่อถือเกิน `time_stop_hours` (default 6 ชั่วโมง) และ current profit ยังต่ำกว่า breakeven trigger ค่า time stop อ่านจากไฟล์ governor แต่ไม่มีช่องใน payload ของ UI ปัจจุบัน
+- ต้อง account ACTIVE ไม่มี trading block และไม่มี managed open orders
+- เปิดตลาดจึงส่ง market orders; ไม่ฝาก order ใหม่ค้างรอเปิดตลาด
+- Sell ใช้ qty ที่ถือจริง; Buy ใช้ notional delta; ส่วนต่างต่ำกว่า $5 ไม่ปรับ ยกเว้นขายออกจาก target=0
+- ก่อน Buy ตรวจ cash ที่ broker ยืนยันหลังขายและ HALT; ไม่ใช้ proceeds ที่คาดว่าจะได้
+- เก็บ client ID, ตรวจสถานะ broker และจำนวน filled; pending หยุดแผนและล็อกไว้, rejected ทั้งหมดเป็น failed
+- กด rebalance อีกครั้งเมื่อ holdings ตรง target จะ noop แทนซื้อทั้งงบซ้ำ
+- Snapshot Alpaca เป็น equity/cash/managed holdings จาก account API; equity นี้อาจรวมสินทรัพย์นอก managed basket
 
-### 6.5 ETF Barbell — วิเคราะห์ regime และส่งแผนซื้อไป Alpaca
+### 6.7 รายงานและกราฟ
 
-ไฟล์: [executors/etf_barbell_engine.py](executors/etf_barbell_engine.py) แยก `analyze_etf_barbell(...)` กับ `execute_alpaca_etf_rebalance(...)`
+รายงานประจำวันเลือก **Paper หรือ Live เพียง ledger เดียว** ใช้ closed trades ที่ close_date อยู่ในวัน UTC เดียวกัน รวม `close_profit_abs` ของ Freqtrade ซึ่งมี fee/funding ที่ Freqtradeบันทึกอยู่แล้ว ไม่บวกเปอร์เซ็นต์รายไม้ ไม่เติม Funding แบบคงที่ และไม่รวมรายรับ Yield ที่ยังไม่มี ledger
 
-**ขั้นวิเคราะห์:** อ่านข้อมูลรายวันจาก Yahoo Finance ของ SPY, QQQ, GLD, SGOV, IBIT และ VIX คำนวณ SMA50/SMA200 แล้วใช้ SPY เทียบ SMA200 และ VIX เลือก target allocation ดังนี้:
+`net_pnl_pct = realized_today_usd / reference_capital_usd × 100` ทุน Paper มาจาก `dry_run_wallet` ของ mode ที่ active; Live ต้องตั้ง `available_capital` ใน Freqtrade config หากดู mode อื่นที่ไม่มีทุนอ้างอิง จะยังแสดง USD จริงแต่ไม่แสดง % แทนด้วยค่าที่เดา
 
-| เงื่อนไข | Regime | SPY/QQQ | GLD | SGOV/Cash | Alpha ETF |
-| --- | --- | ---: | ---: | ---: | ---: |
-| SPY ≥ SMA200 และ VIX < 22 | Growth & Income | 55% | 20% | 15% | 10% |
-| SPY ≥ SMA200 และ 22 ≤ VIX < 28 | Caution | 35% | 25% | 35% | 5% |
-| เงื่อนไขอื่น | Fortress | 0% | 30% | 70% | 0% |
-
-ถ้าประวัติราคามีไม่ถึง 200 จุด โค้ดเฉลี่ยตามจำนวนที่มี จึงไม่ได้รับรองว่าค่าในช่อง SMA200 ใช้ครบ 200 วันเสมอ
-
-ส่วน Alpha ETF ตรวจ TQQQ, SOXL, IBIT: close ต้องสูงกว่า high20 และ SMA20 พร้อม VIX < 26 จึงแสดง breakout และคำนวณราคา stop -2%, breakeven trigger +1.5% เป็นข้อมูลแนะนำ **ไม่ได้ส่ง stop-loss orders ของ ETF ตามค่าที่แสดงให้โดยอัตโนมัติ**
-
-ส่วน Covered Call คำนวณ strike จาก `max(price × 1.04, cost_basis × 1.015)` แล้วปัดราคา หากไม่ส่ง cost basis จะใช้ราคาปัจจุบัน ไม่มีการอ่าน options chain, delta, premium หรือส่งคำสั่งขาย option ผลตอบแทนรายเดือนที่แสดงก็เป็นค่าประมาณที่กำหนดไว้ในโค้ด
-
-**ขั้น execution:** รับ budget แล้วแปลง allocation เป็น notional ของ SPY, GLD, SGOV, TQQQ (bucket SPY/QQQ ซื้อ SPY ตัวเดียว และ Alpha bucket ซื้อ TQQQ ตัวเดียว ไม่ได้เลือกจาก breakout scanner) จากนั้น:
-
-1. ถ้า HALT และไม่ใช่ Dry-run จะปฏิเสธ
-2. ถ้า Dry-run หรือไม่มี Alpaca keys จะคืน plan
-3. หากส่งจริง จะ POST `/v2/orders` ทีละรายการเป็น market buy, time-in-force day และข้ามรายการต่ำกว่า $5
-4. บันทึก order ID หรือ error ของแต่ละรายการใน response
-
-ชื่อฟังก์ชันว่า rebalance แต่ปัจจุบันยังไม่อ่าน holdings, ไม่คำนวณส่วนต่างจาก target และไม่มี sell จึงควรเข้าใจเป็น **ซื้อเพิ่มตามสัดส่วน** การเปลี่ยนเป็น Fortress ไม่ได้ขายหุ้นเดิมออกให้อัตโนมัติ และ status รวมยังอาจบอก `live_executed` แม้ทุก order error
-
-การเรียกไฟล์ `etf_barbell_engine.py` ตรง ๆ รัน analysis เท่านั้น; การส่ง Alpaca orders ต้องเรียก execution function หรือ endpoint ที่เกี่ยวข้อง
-
-### 6.6 Dashboard, รายงาน และการแจ้งเตือน
-
-หน้าเว็บมี 7 เมนู: ภาพรวม, Yield Vault, Alpha Rocket, US ETF, ควบคุมความเสี่ยง, บันทึกการทำงาน และการเชื่อมต่อ & กฎ
-
-- Backend ส่ง HTML/static และป้องกันทุก business API ด้วย header `X-Dashboard-Key`; เปรียบเทียบ token ด้วย `hmac.compare_digest`
-- ใส่ PIN ผิด 5 ครั้งต่อ IP ภายในช่วง 15 นาทีจะถูกปฏิเสธชั่วคราว ตัวนับเก็บในหน่วยความจำ process
-- Frontend เก็บ PIN เฉพาะ browser session ของแท็บ รีเฟรช overview/report ทุก 60 วินาทีเมื่อเชื่อมต่อและแท็บแสดงอยู่ โดยรักษาฟอร์มที่ยังไม่บันทึก
-- Funding table ดึง Binance public data ของ BTC/ETH/SOL/BNB; ค่า annualized ใช้ rate × 3 × 365 และค่าประมาณคืนทุนใช้ค่าคอมมิชชันสมมติ 0.14% ไม่ได้ตรวจ fee tier จริง
-- รายงานรายวันอ่าน trade ที่ปิดในวันที่ UTC ปัจจุบันจาก SQLite ของ Freqtrade ปัจจุบันอาจรวม live และ dry-run ถ้าพบทั้งสองฐาน และบวก Funding ประมาณ 0.045% ของ Yield notional ต่อวัน
-- Frontend ติดป้ายแหล่งข้อมูลและค่าประมาณแล้ว แต่ backend ยังไม่ใช่บัญชี NAV/equity ที่ reconcile กับ broker ครบ จึงไม่มี equity curve ย้อนหลังจากเงินจริงให้สร้างได้อย่างถูกต้อง
-- ป้าย installed ของเครื่องมืออิงการพบ directory/file ไม่ใช่ heartbeat หรือ health check ของ process
-- ntfy ใช้ส่งเหตุการณ์ execution/risk และรายงานที่ผู้ใช้กดส่ง ไม่มี service ตั้งเวลาส่ง daily report อัตโนมัติ ชื่อ topic ไม่ใช่ระบบยืนยันตัวผู้รับแบบเต็มรูปแบบ
-
-รายละเอียด frontend และผลทดสอบอยู่ใน [Dashboard redesign](docs/dashboard-redesign.md)
+กราฟ equity/drawdown ใช้ snapshots ที่เริ่มเก็บหลังอัปเดตนี้เท่านั้น: Alpha เป็นทุนอ้างอิง + closed P&L ทั้งหมด + partial realized + marked open P&L (strategy ledger ไม่ใช่ broker account equity), ETF เป็นบัญชี Alpaca, Yield/Cross แสดง last checked positions/exposure โดยไม่สมมติ equity เลือก mode และ scope ให้ตรงกัน ข้อมูลเก่าแสดง stale; ไม่มี ≥2 equity snapshots จะแสดงเหตุผลแทนเส้นสมมติ
 
 <a id="risk-governor"></a>
 ## 7. Risk Governor และ HALT
 
-Risk Governor ไม่ใช่ process แยก แต่เป็นไฟล์ `~/.vibe-trading/signals/risk_governor.json` ที่ dashboard เขียนและ strategy อ่าน
+Policy เก็บใน `risk_governor.json` ส่วน runtime แยก `alpha_risk_paper.json` / `alpha_risk_live.json` จึงไม่เขียนทับการเปลี่ยน policy จาก dashboard
 
-| ค่า | Default | ผลใน implementation ปัจจุบัน |
-| --- | ---: | --- |
-| `risk_mode` | `balanced` | เลือก base custom stoploss; preset หน้าเว็บเปลี่ยนหลายค่าร่วมกัน |
-| `daily_profit_target_pct` | 1.5 | ใช้กับ policy เมื่อถึงเป้ารายวัน |
-| `daily_max_loss_pct` | 1.5 | บล็อก initial entries เมื่อ P&L ต่ำกว่า/เท่ากับค่าติดลบของ limit |
-| `on_target_reached` | `house_money_trailing` | ลด stake เหลือ 0.25 เท่าเมื่อถึงเป้า; ถ้า `lock_and_rest` จะบล็อก initial entries |
-| `auto_breakeven_trigger_pct` | 1.2 | เงื่อนไข custom stoploss และ time stop |
-| `auto_breakeven_lock_pct` | 0.25 | ค่าที่ใช้ในสูตร custom stoploss |
-| `max_pyramiding_levels` | 2 | จำกัดเงื่อนไขเพิ่มไม้ของ strategy |
-| `stake_multiplier` | 1.0 | คูณ proposed stake ของ initial entry |
-| `port1_ratio_pct` / `port2_ratio_pct` | 85 / 15 | นโยบายแสดงผล ยังไม่ย้ายเงินจริงระหว่างบัญชี |
-| `principal_protection_house_money_only` | false | มี field เก็บไว้ แต่ยังไม่บังคับแยกเงินต้น/กำไรใน execution |
-| `time_stop_hours` | 6.0 ใน strategy | ถือครบเวลาพร้อมกำไรไม่ถึง trigger จะขอ exit; ต้องตั้งในไฟล์เอง |
+**Risk budget ของ Alpha:** realized ของ trades ที่ปิดวันนี้ + open P&L เฉพาะฝั่งติดลบ (รวม partial realized ที่ติดลบแบบระมัดระวัง) หารทุนอ้างอิง กำไรที่ยังไม่ปิดไม่ถูกใช้ขยายงบ สูตรนี้นับ open losses ที่ถือข้ามวันด้วย จึงเป็นเกณฑ์หยุดความเสี่ยงแบบระมัดระวัง ไม่ใช่ equity change ตั้งแต่เที่ยงคืน เงินฝาก/ถอนของบัญชีไม่ได้ถูกนำมาคิดเป็นผลตอบแทน
 
-Preset หน้าเว็บปัจจุบัน:
+| ค่า | ผล |
+| --- | --- |
+| `daily_max_loss_pct` | เมื่อแตะ limit จะ latch lock การเปิด/เพิ่มไม้จนขึ้นวัน UTC ใหม่ |
+| `daily_profit_target_pct`, `on_target_reached` | `lock_and_rest` latch lock; `house_money_trailing` ลด stake multiplier เหลือ 0.25 เท่าเมื่อผ่านเป้า |
+| `stake_multiplier` | ใช้ทั้ง initial entry และ adjustment; ลดอีกครึ่งเมื่อ loss ถึงครึ่ง limit |
+| `principal_protection_house_money_only` | จำกัด stake ใหม่ด้วย realized profit budget หัก open losses และ stake ที่ผูกอยู่; ไม่ใช่การแยกเงินในธนาคารหรือรับประกันเงินต้น |
+| `max_pyramiding_levels` | สูงสุดตามโค้ด 3 ระดับ และไม่เกินค่าที่ตั้ง |
+| `auto_breakeven_trigger_pct`, `auto_breakeven_lock_pct` | trigger ต้องสูงกว่า lock; แปลง stop ด้วย Freqtrade helper |
+| `port1_ratio_pct`, `port2_ratio_pct` | ต้องรวม 100%; เป็นสัดส่วน policy ไม่ใช่คำสั่งโอนเงิน |
+| `time_stop_hours` | default 6 ใน strategy; ตั้งใน policy file ได้ |
 
-| Preset | เป้ารายวัน | Limit ขาดทุน | Trigger | Port 1/2 | เพิ่มไม้สูงสุด | Stake multiplier |
-| --- | ---: | ---: | ---: | --- | ---: | ---: |
-| Conservative | 0.6% | 0.5% | 0.8% | 95/5 | 1 | 0.5 |
-| Balanced | 1.5% | 1.5% | 1.2% | 85/15 | 2 | 1.0 |
-| Aggressive | 3.5% | 3.0% | 1.5% | 75/25 | 3 | 1.5 |
+Preset หน้าเว็บ: Conservative 95/5, daily target/loss 0.6%/0.5%; Balanced 85/15, 1.5%/1.5%; Aggressive 75/25, 3.5%/3.0% ต้องกดบันทึกจึงมีผล ค่าเป้าหมายเป็นเงื่อนไขควบคุม ไม่ใช่ผลตอบแทนคาดการณ์
 
-Preset ต้องกดบันทึกจึงมีผล ค่าเป้าหมายเป็นเงื่อนไขควบคุม ไม่ใช่คาดการณ์ผลตอบแทน ส่วน daily P&L ปัจจุบันคำนวณจากผลรวมเปอร์เซ็นต์ของ closed trades ไม่ใช่ account return ถ่วงน้ำหนัก ต้องแก้สูตรนี้ก่อนอาศัย loss limit ป้องกันเงินจริง
+**HALT** เขียน lock เพื่อบล็อกการเปิดและเพิ่มสถานะ, ไม่ `pkill` worker/Freqtrade และไม่เปลี่ยน config Live เป็น Dry-run กลางงาน Yield/Cross จัดการ hedge/compensation ของขาที่เริ่มแล้วก่อนหยุด slice ต่อไป, Alpha ยัง exit/stop ได้, ETF ยังขายลดพอร์ตได้แต่ไม่ซื้อเพิ่ม ปลด HALT ไม่ล้าง daily lock หรือ unresolved account hold
 
-**ปุ่ม HALT ทำอะไร:** เขียน `HALT_ALL_TRADING.lock`, ตั้ง Yield target เป็น Dry-run ถ้ามีไฟล์ และเรียก `pkill` กับ Yield executor/Freqtrade การปลด HALT ลบ lock file แต่ไม่ได้เปลี่ยน Yield กลับเป็น Live ให้อัตโนมัติ
-
-HALT ปัจจุบันไม่ใช่การ cancel/close ทุก order กับ broker และไม่ได้รับรองว่า position หมดแล้ว systemd ตั้ง `Restart=always` จึงอาจเปิด Freqtrade process กลับมา ขณะที่ callback เพิ่มไม้ยังขาด HALT gate การดูแลสถานะค้างต้องตรวจจาก broker ประกอบ หลีกเลี่ยงการตีความข้อความ “หยุดแล้ว” เป็น “ปิดทุกสถานะแล้ว”
+HALT ไม่ได้ cancel ทุก open order หรือปิดทุก position ที่ broker ตรวจสถานะจริงและทะเบียนคำสั่งเสมอเมื่อต้อง maintenance
 
 <a id="ai-integration"></a>
 ## 8. AI / MCP / Policy เชื่อมกันอย่างไร
@@ -511,7 +480,7 @@ test -x "$HOME/Vibe-Trading/.venv/bin/vibe-trading-mcp"
 | Alpha Hunter | วิเคราะห์ bias และเหตุผลรายคู่ | `alpha_rocket_signals.json` |
 | Risk & Evolution | ทบทวน log, policy และข้อจำกัด | ข้อเสนอปรับ risk/skill ที่ตรวจสอบได้ |
 
-[barbell-master-policy](skills/barbell-master-policy/SKILL.md) เป็นข้อความกำกับ AI ไม่ใช่กฎทุกข้อที่ runtime enforce แล้ว เช่นกำหนดให้คืนค่าธรรมเนียมภายใน 5 วัน, แยกกำไร 80/20 หรือพัฒนาตัวเองตอนเที่ยงคืน ยังไม่มี implementation ครบใน engine ส่วน policy ที่บอก Funding ติดลบ 3 รอบเท่ากับ 24 ชั่วโมงไม่ตรงกับ Guard ที่ตรวจทุก 15 นาที
+[barbell-master-policy](skills/barbell-master-policy/SKILL.md) เป็นข้อความกำกับ AI ไม่ใช่กฎทุกข้อที่ runtime enforce แล้ว เช่นกำหนดให้คืนค่าธรรมเนียมภายใน 5 วัน, แยกกำไร 80/20 หรือพัฒนาตัวเองตอนเที่ยงคืน ยังไม่มี implementation ครบใน engine Guard นับ fundingTimestamp ที่แตกต่างกัน ไม่รับรองว่ารอบจ่ายของทุกตลาดเท่ากับ 8 ชั่วโมง
 
 OpenSpace ถูกเตรียมเป็น dependency แต่ไม่มีโค้ดใน repo นี้ที่เรียก evolution API ตามเวลา Hummingbot ถูก clone source ไว้แต่ executor ที่ใช้งานใน repo เป็น CCXT Python โดยตรง ไม่ได้เรียก Hummingbot controller/Gateway จำนวน tools/strategies, ค่าใช้บริการ AI และความสามารถของ client ต้องตรวจจาก upstream/บัญชีที่ใช้ ไม่รับรองว่าใช้งาน LLM ได้ฟรีหรือมีจำนวน tools คงที่
 
@@ -536,7 +505,11 @@ Quant-Dream-Team/
 │   ├── delta_neutral_executor.py
 │   ├── cross_exchange_arb_executor.py
 │   ├── yield_auto_guard_daemon.py
+│   ├── job_worker.py
 │   └── etf_barbell_engine.py
+├── quant_core/                    # journal, locks, crypto execution, accounting
+├── requirements/                  # pinned dependency locks
+├── .github/workflows/tests.yml
 ├── strategies/AlphaRocketPyramiding.py
 ├── skills/
 │   ├── barbell-master-policy/
@@ -553,16 +526,20 @@ Quant-Dream-Team/
 | `~/freqtrade-alpha/.venv` | Python environment ของ Freqtrade |
 | `~/freqtrade-alpha/user_data/config.json` | ค่ารัน Freqtrade และ exchange credentials |
 | `~/freqtrade-alpha/user_data/strategies/` | strategy ที่ถูกคัดลอกไปใช้งานจริง |
-| `~/yield-executor/` | executor runtime ทั้ง 4 ไฟล์ |
+| `~/yield-executor/` | executor runtime และ job worker |
 | `~/quant-dashboard/` | Dashboard runtime: server, HTML, static assets |
 | `~/.vibe-trading/.dashboard_token` | PIN ที่ backend สร้าง/installer เตรียม |
-| `~/.vibe-trading/.broker_secrets.env` | broker keys และ ntfy settings |
+| `~/.vibe-trading/.broker_secrets.env` | Alpha/Alpaca/legacy broker keys และ ntfy |
+| `~/.vibe-trading/exchange_credentials.json` | Yield/Cross credentials แยก exchange |
+| `~/.vibe-trading/lib/quant_core/` | shared runtime package |
+| `~/.vibe-trading/execution.sqlite` | immutable jobs, order intents/fills, holds และ snapshots |
+| `~/.vibe-trading/signals/alpha_risk_{paper,live}.json` | runtime risk locks และ P&L; policy แยกไฟล์ |
 | `~/.vibe-trading/HALT_ALL_TRADING.lock` | สถานะหยุดฉุกเฉิน |
 | `~/.vibe-trading/signals/yield_vault_target.json` | งาน/ค่าตั้งต้นของ Yield |
 | `~/.vibe-trading/signals/yield_execution_log.jsonl` | log ของ Yield และ Cross-exchange |
 | `~/.vibe-trading/signals/yield_guard_state.json` | ผล Guard รอบล่าสุด |
 | `~/.vibe-trading/signals/alpha_rocket_signals.json` | bias ให้ Freqtrade |
-| `~/.vibe-trading/signals/risk_governor.json` | policy และตัวเลขความเสี่ยง |
+| `~/.vibe-trading/signals/risk_governor.json` | policy (runtime แยกไฟล์ตาม mode) |
 | `~/.vibe-trading/signals/etf_portfolio_state.json` | ผลวิเคราะห์ ETF ล่าสุด ไม่ใช่ holdings จาก broker |
 | `~/.vibe-trading/skills/`, `memory/` | policy/skill และ memory files สำหรับเครื่องมือภายนอก |
 | `~/OpenSpace`, `~/hummingbot`, `~/hummingbot-deploy` | dependencies/source สำหรับต่อยอด |
@@ -573,23 +550,26 @@ Quant-Dream-Team/
 
 ทุก endpoint ในตารางต้องมี `X-Dashboard-Key` ส่วน `/` และ `/static/*` เป็นหน้า shell/assets ที่ไม่ต้องใส่ PIN
 
-| Method / Endpoint | หน้าที่ | ผลข้างเคียงสำคัญ |
-| --- | --- | --- |
-| GET `/api/overview` | config, masked keys, installed flags, log ล่าสุด | ไม่ตรวจ broker connection หรือ process heartbeat |
-| GET `/api/funding-rates` | Funding table จาก Binance | เรียก public market API |
-| POST `/api/keys` | บันทึก keys/topic | เขียน secrets และพยายามแก้ Freqtrade config |
-| POST `/api/yield-config` | บันทึก Yield target | `run_now=true` เปิด subprocess หากพบ executor |
-| POST `/api/alpha-signals` | เขียน bias | มีผลต่อการพิจารณาสัญญาณรอบถัดไป |
-| POST `/api/risk-governor` | เขียน policy | strategy อ่านค่าเมื่อ callback ทำงาน |
-| POST `/api/skill` | แก้ policy Markdown | ไม่ได้เปลี่ยน Python strategy โดยตรง |
-| GET `/api/etf-barbell` | วิเคราะห์ ETF | fetch ตลาดและเขียน ETF state |
-| GET `/api/yield-guard` | อ่าน Guard state | ถ้า `refresh=true` หรือยังไม่มี state จะรัน guard ซึ่งอาจ unwind ได้ |
-| POST `/api/cross-exchange-arb` | เรียก Cross executor | ส่ง order ได้เมื่อไม่ใช่ Dry-run; งานทำใน request |
-| POST `/api/etf-rebalance` | สร้างแผน/ส่ง Alpaca orders | ขึ้นกับ dry_run, keys และ Alpaca endpoint |
-| POST `/api/halt?enable=true` | เปิด HALT | เขียนไฟล์/แก้ Yield mode/หยุด process ตามชื่อ |
-| POST `/api/halt?enable=false` | ปลด HALT | ไม่ย้อนค่า dry_run ของ Yield กลับให้อัตโนมัติ |
-| GET `/api/daily-report?demo=false` | รายงานวันที่ UTC ปัจจุบัน | อ่าน SQLite และคำนวณ Funding ประมาณ |
-| POST `/api/daily-report/notify` | ส่งรายงาน | ส่ง ntfy หากตั้ง topic |
+| Method / Endpoint | หน้าที่ / ผลข้างเคียง |
+| --- | --- |
+| GET `/api/overview` | config, masked keys, install flags; ไม่ใช่ broker health |
+| GET `/api/funding-rates` | public funding quotes ที่ผ่าน freshness check |
+| POST `/api/keys` | atomic credentials ตาม exchange และ Alpha sync; ไม่ส่ง order |
+| POST `/api/yield-config` | บันทึก target; `run_now=true` ต้องมี request_id แล้วส่ง immutable job |
+| POST `/api/cross-exchange-arb`, `/api/etf-rebalance` | ต้องมี request_id; คืน queued/job_id หรือผลเดิม |
+| GET `/api/jobs` | งานล่าสุดและผล execution |
+| POST `/api/jobs/{job_id}/reconcile` | อ่าน broker ตรวจงานเก่า ไม่ส่ง order; queued ถูกยกเลิก |
+| GET `/api/portfolio?mode=paper&scope=alpha` | recorded snapshots; scope alpha/etf/yield, mode paper/live |
+| POST `/api/alpha-signals` | bias พร้อม expiry; valid_for_minutes default 120 |
+| POST `/api/risk-governor` | validate และ atomic policy update |
+| POST `/api/halt?enable=true` | graceful HALT; false ปลดเฉพาะ HALT |
+| GET `/api/yield-guard` | อ่าน cached state อย่างเดียว |
+| POST `/api/yield-guard/refresh` | observe-only scan ไม่มี unwind |
+| GET `/api/etf-barbell` | public analysis; ไม่ส่ง order |
+| GET `/api/daily-report?mode=paper` | realized Alpha ledger ของ mode เดียว; demo=true เป็นตัวอย่าง |
+| POST `/api/daily-report/notify` | ส่งรายงานไป ntfy เมื่อผู้ใช้สั่ง |
+| POST `/api/skill` | บันทึก policy text ไม่ execute ข้อความนั้น |
+
 
 `GET /api/yield-guard` มีผลข้างเคียงด้าน execution ในโค้ดปัจจุบัน จึงไม่ควรนำไปใช้เป็น health check ที่ poll อัตโนมัติโดยเข้าใจว่าอ่านอย่างเดียว
 
@@ -616,7 +596,7 @@ sudo journalctl -u quant-dream-yield-guard -n 100 --no-pager
 sudo systemctl stop quant-dream-yield-guard quant-dream-freqtrade quant-dream-dashboard
 ```
 
-การหยุด service ไม่เท่ากับปิดสถานะที่ exchange หากกด HALT แล้ว process กลับมาเพราะ Restart policy ต้องตรวจด้วย `systemctl` ไม่ใช้การฆ่า process ซ้ำเป็นวิธีจัดการถาวร
+การหยุด service ไม่เท่ากับปิดสถานะที่ exchange HALT ใหม่ไม่ฆ่า process; หาก maintenance ต้องหยุด service ให้ใช้ `systemctl` หลังตรวจงานค้าง
 
 ### อัปเดตโค้ด
 
@@ -625,15 +605,20 @@ sudo systemctl stop quant-dream-yield-guard quant-dream-freqtrade quant-dream-da
 3. ทดสอบใน environment แยกก่อนคัดลอก runtime และบันทึก dependency versions ที่ผ่านทดสอบ
 4. คัดลอกเฉพาะส่วนที่ต้องอัปเดต แล้ว restart service ที่เกี่ยวข้องหลังตรวจ mode/config
 
-ตัวอย่างอัปเดต **เฉพาะ dashboard** จาก root ของ repo ใน maintenance window:
+ตัวอย่างอัปเดต **core และ dashboard รุ่นนี้** จาก root ของ repo ใน maintenance window:
 
 ```bash
+mkdir -p "$HOME/.vibe-trading/lib"
+cp -R quant_core "$HOME/.vibe-trading/lib/"
+cp executors/*.py "$HOME/yield-executor/"
+cp strategies/AlphaRocketPyramiding.py "$HOME/freqtrade-alpha/user_data/strategies/"
+"$HOME/Vibe-Trading/.venv/bin/pip" install -r requirements/dashboard.lock
 cp dashboard/server.py dashboard/index.html "$HOME/quant-dashboard/"
 cp -R dashboard/static "$HOME/quant-dashboard/"
-sudo systemctl restart quant-dream-dashboard
+sudo systemctl restart quant-dream-dashboard quant-dream-yield-guard quant-dream-freqtrade
 ```
 
-ไม่ควรรัน installer ซ้ำเป็นค่าเริ่มต้นสำหรับทุก update เพราะอาจเขียนทับ policy/MCP และ service ที่ harden ให้ bind Tailscale ไว้แล้ว หากจำเป็นต้องติดตั้งใหม่ต้องตรวจ/ทำ hardening ซ้ำหลังติดตั้ง
+ไม่ควรรัน installer ซ้ำเป็นค่าเริ่มต้นสำหรับทุก update เพราะยัง pull research dependencies และคัดลอก skill files; รุ่นนี้คง .env/MCP/service ที่มีอยู่แล้ว แต่ควรตรวจ unit/drop-in, config และ mode ก่อน restart
 
 ### ข้อมูลที่ควรสำรอง
 
@@ -651,65 +636,61 @@ sudo systemctl restart quant-dream-dashboard
 | เห็น “ไม่มีข้อมูล” ในรายงาน | ตรวจฐาน SQLite และ closed trades; อย่าตีความ fixture/estimate เป็นยอดบัญชีจริง |
 | บันทึก Yield แล้วไม่มี execution | ตรวจ `run_now`, path `~/yield-executor/delta_neutral_executor.py`, Python env และ log; response บันทึกสำเร็จไม่ใช่ order filled |
 | Freqtrade restart วน | ดู journal: Python/dependency version, config schema, exchange futures support, pair symbols, strategy import; config ที่ installer สร้างอาจต้องปรับตาม Freqtrade version |
-| Freqtrade ไม่เข้า order | ตรวจ bias, breakout/volume, HALT, loss gate, wallet และ order status; installer seed long ไม่ได้ข้ามเงื่อนไขกราฟ |
-| OKX/กระดานอื่น auth ไม่ผ่าน | ตรวจ auth fields ที่ exchange ต้องการ; UI ปัจจุบันไม่มี passphrase และไม่ได้รับรองทุก exchange |
-| เปลี่ยนคีย์แล้ว process ยังใช้ค่าเก่า | modules อาจอ่านคีย์ตอน import; restart ใน maintenance window หลังตรวจงานค้าง/โหมด |
-| Funding/ETF fetch error | ดูข้อความ error และอายุข้อมูล; fallback บางจุดยังแสดงค่าปกติ ต้องแก้ตาม known limitations |
+| Freqtrade ไม่เข้า order | ตรวจ bias, breakout/volume, HALT, loss gate, wallet และ order status; ต้องมีสัญญาณไม่หมดอายุ, policy/ทุนอ้างอิงครบ และ quotes สด; ค่า seed เป็น neutral |
+| OKX/กระดานอื่น auth ไม่ผ่าน | ตรวจ auth fields ที่ exchange ต้องการ; กรอก passphrase แยกตาม exchange; รายชื่อ allowlist ไม่ใช่ผลทดสอบ live |
+| เปลี่ยนคีย์แล้ว process ยังใช้ค่าเก่า | ตรวจ environment override; Yield/ETF อ่านใหม่รายงาน ส่วน Alpha ต้อง restart Freqtrade หลังตรวจงานค้าง/โหมด |
+| Funding/ETF fetch error | ดูข้อความ error และอายุข้อมูล; ระบบแสดง unavailable/stale และหยุด execution ที่ต้องใช้ข้อมูลนั้น |
 | ntfy ไม่ส่ง | ตรวจ topic และ network; API แจ้งว่าไม่ได้ตั้ง topic ไม่ได้แปลว่าส่งถึงมือถือแล้ว |
 | ไม่มี AI ทำงานทุก 4/8 ชั่วโมง | repo ไม่มี scheduler ของ AI เหล่านั้น ต้องตั้ง runtime/client ภายนอกเอง |
 
 <a id="testing"></a>
 ## 11. การทดสอบ
 
-ใช้ชุดทดสอบ dashboard ที่แยก state และ mock การกระทำภายนอก:
+Unit/API tests ใช้ temporary state และ broker fakes; runner บล็อก external network ไม่อ่าน credentials ของผู้ใช้:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r dashboard/requirements.txt
-.venv/bin/python -m pip install httpx playwright
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements/test.lock
+.venv/bin/python tests/test_system.py
 .venv/bin/python -m playwright install chromium
-.venv/bin/python -m unittest discover -s tests -p test_dashboard.py -v
 .venv/bin/python tests/test_dashboard_browser.py
 ```
 
-- `test_dashboard.py`: API authentication, report source labels/empty state, config validation, HALT และ notifications โดยใช้ temporary home และ mock process/network ที่เกี่ยวข้อง
-- `test_dashboard_browser.py`: เปิด local preview server, intercept API fixtures และแทน TradingView ด้วย test widget เพื่อตรวจ navigation, forms, error states, confirmations, layout และ chart loading behavior
-- `--screenshots`: ให้ browser tests เขียนภาพใน `docs/images/`
-- `--axe /absolute/path/to/axe.min.js`: เพิ่ม automated accessibility checks เมื่อมี axe-core ในเครื่อง
+- `test_execution.py`: partial fills, compensation rejection, accepted-then-timeout, deduplication, persistent holds, reconciliation, contract size, actual-position close, HALT ระหว่างขา และ multi-exchange credentials
+- `test_engines.py`: ETF holdings-based delta/repeated noop/pending/reject, market failure, funding streak, shared Alpha risk gate, cash-weighted P&L และ state corruption
+- `test_dashboard.py`: authentication, mode separation, atomic settings, immutable payloads, passphrase, no-trade GET และ ledger history
+- `test_dashboard_browser.py`: local fixtures; TradingView ถูก stub, ตรวจ responsive layouts, request IDs, order timeline, snapshots/empty state, error/confirmation; `--screenshots` บันทึกภาพ, `--axe /absolute/path/axe.min.js` เพิ่ม accessibility checks
 
-Syntax check ที่ไม่เริ่ม trading services:
+ตรวจ compatibility กับ Freqtrade จริงใน venv แยก โดยใช้ SQLite in-memory และราคา mock:
+
+```bash
+python3.12 -m venv .venv-freqtrade
+.venv-freqtrade/bin/pip install -r requirements/freqtrade.lock
+.venv-freqtrade/bin/python tests/smoke_freqtrade.py
+```
+
+ไม่มีการรัน `freqtrade trade` หรือส่งคำสั่ง broker ใน smoke test ส่วน `tests/test_system.py` ถูกแทนที่จากชุดเก่าที่เคยแตะ home/process จริงแล้ว CI รัน unit/browser และ Freqtrade compatibility แยก jobs
 
 ```bash
 bash -n install.sh harden-security.sh setup-keys.sh
-python3 -m py_compile dashboard/server.py dashboard/preview.py executors/*.py strategies/*.py
+python3 -m py_compile dashboard/server.py dashboard/preview.py quant_core/*.py executors/*.py strategies/*.py
 git diff --check
 ```
 
-**อย่ารัน `tests/test_system.py` บนเครื่องที่มีบอท/บัญชีใช้งานอยู่:** ชุดเดิม import backend กับ home จริง เขียน risk config เรียก HALT/`pkill`, ดึงข้อมูลภายนอก และเรียก Guard ที่อาจอ่าน target config จริง ให้ใช้ VM/container ทิ้งได้ที่ไม่มี credentials/process จริงหากต้องทดสอบไฟล์นี้
-
-ผลทดสอบ frontend/API ไม่ได้ยืนยันกำไรของ strategy หรือความถูกต้องของ exchange execution ต้องมีการทดสอบ partial fills, timeout หลัง broker รับคำสั่ง, duplicate requests, restart recovery และการ reconcile positions เพิ่มเติมก่อนใช้เงินจริง ผลตรวจและขอบเขตที่ทดสอบไว้ดูใน [รายงานตรวจโครงการ](docs/project-review-2026-10-29.md)
-
 <a id="known-limitations"></a>
-## 12. ข้อจำกัดและงานที่ต้องแก้
+## 12. สถานะการแก้และข้อจำกัดที่เหลือ
 
-รายการต่อไปนี้เป็นข้อบกพร่องที่พบจากโค้ด/การจำลอง ไม่ใช่ฟีเจอร์ที่แก้เสร็จแล้ว:
+ปัญหา P1/P2 ที่พบใน [รายงานตรวจเดิม](docs/project-review-2026-10-29.md) ถูกปรับตาม [บันทึกการแก้ไข](docs/execution-safety.md): actual fills/holdings, graceful HALT, shared risk gate, USD accounting, fail-closed market data, ETF rebalance delta, durable jobs/locks, exchange-specific credentials และ pinned test environments
 
-| ลำดับ | ประเด็น | งานที่ควรทำ |
-| --- | --- | --- |
-| P1 | ปิด Yield/Cross จาก budget ÷ current price แทนยอดที่ถือ | บันทึก fills และปิดจาก remaining positions จริง |
-| P1 | คิดว่าคำสั่งสำเร็จทันทีที่ได้ order object | ตรวจสถานะ/จำนวนจริง, reconcile สองขา และแก้ timeout/rollback |
-| P1 | Alpha position adjustment ข้าม HALT/daily loss gate | ใช้ risk gate ก่อนทุกคำสั่งที่เพิ่ม exposure |
-| P1 | Daily P&L เป็นผลรวมเปอร์เซ็นต์ราย trade | คำนวณจาก equity/มูลค่าเงินจริง พร้อม fees/funding และแยก unrealized |
-| P1 | Market data failure กลายเป็นค่า default ที่ดูปกติ | แสดง unavailable/stale และบล็อกการเพิ่มความเสี่ยง |
-| P1 | ETF rebalance ซื้อเพิ่มอย่างเดียว และ status สำเร็จทั้งที่ error | คำนวณ delta จาก holdings และรายงานผลตาม order lifecycle |
-| P2 | ไม่มี idempotency/job lock และใช้ config กลางเขียนทับกัน | queue งานด้วย immutable payload, job ID และ per-account lock |
-| P2 | รายงานรวม live/paper และ Funding ประมาณ | แยก ledger/source และใช้ธุรกรรม Funding ที่เกิดจริง |
-| P2 | DeFi scanner คืน static fallback list ทุกครั้ง | ต่อ data provider จริงหรือระบุ demo/remove จาก live metrics |
-| P2 | Multi-exchange auth/precision/contract size ยังไม่ครบ | แยก credentials ต่อ exchange และทดสอบ adapter แต่ละตลาด |
-| P2 | Dependencies ไม่ pin และ optional install อาจ fail เงียบ | lock versions, ตรวจ health และเพิ่ม failure-path CI |
+ข้อจำกัดที่ยังต้องทดสอบกับสภาพแวดล้อมใช้งาน:
 
-ตัวอย่างที่ทำซ้ำได้ในการตรวจ: เปิด 10 หน่วยแต่ปิดเหลือ 5 เมื่อราคาขึ้นสองเท่า; กำไร $1 และขาดทุน $100 กลับคำนวณเปอร์เซ็นต์รวมเป็น 0%; และ ETF order ถูกปฏิเสธครบแต่ response รวมยังระบุ `live_executed` ดูหลักฐานและตำแหน่งโค้ดใน [รายงานฉบับเต็ม](docs/project-review-2026-10-29.md)
+1. ทดสอบ live adapter แต่ละ exchange/account mode, fee currency, precision, min notional, order lookup retention และ reduce-only semantics; mocks กับการโหลด Freqtrade จริงไม่ทดแทน broker Paper/UAT
+2. หาก order อยู่เกินช่วง lookup 100 รายการ, fee หาย, account เปลี่ยน, มี manual trade หรือสถานะสองขาไม่สมดุล ระบบคง hold; ไม่มีคำสั่ง repair/ปลดล็อกแบบเดาสุ่ม
+3. Account lock ผูก API key ไม่สามารถกันการใช้คีย์อีกตัวของบัญชีเดียวกันหรือ bot นอกระบบ; cap เป็นรายกระดานของ crypto job ไม่ใช่รวมทั้งองค์กร
+4. ไม่ดึงธุรกรรมรับ Funding ของ Yield; ไม่แสดง fixed interest เป็นกำไรจริง รายงาน % ใช้ทุนอ้างอิง ไม่ใช่ account return ที่ปรับเงินฝาก/ถอน
+5. ETF daily feed มี freshness ceiling 5 วัน และ tolerance rebalance $5; ต้องทดสอบ fractionability, settled cash, holidays และ order fills ใน Alpaca Paper ก่อน
+6. Equity history เริ่มจาก snapshots ที่บันทึกหลังอัปเดต ไม่มีการ backfill เส้นสมมติ; Yield snapshot ครอบคู่ล่าสุดที่ตรวจ ไม่ใช่รวมทุกคู่ทุกบัญชี
+7. ยังไม่ได้ทดสอบติดตั้ง full stack บน VPS หรือ end-to-end ของ external AI/MCP/OpenSpace/Hummingbot; installer ไม่ได้สร้าง AI scheduler
+8. Backtest callbacks ที่ต้องใช้ fresh ticker/runtime policy ต้องจัด data provider ให้เหมาะกับช่วง historical; ยังไม่อ้างผลกำไรหรือ validation จาก backtest
 
-แนวทางต่อยอด dashboard หลังแก้ข้อมูลต้นทาง: equity/drawdown จากพอร์ตจริง, holdings พร้อม net exposure ของสองขา, order timeline, data freshness และ health ของ service การทำกราฟเหล่านี้ควรอ่าน ledger/positions จริงแทนการสร้างเส้นจากตัวเลขสมมติ
-
-เอกสารนี้อธิบาย implementation ที่ตรวจเมื่อ **29 ตุลาคม 2026** การติดตั้ง full stack บน VPS และการส่งคำสั่ง broker จริงไม่ได้ถูกทดสอบในรอบเขียนคู่มือนี้
+เอกสารปรับตาม source เมื่อ **29 ตุลาคม 2026** การเปลี่ยนเป็น private ควบคุมการเข้าถึง repository แต่ไม่ได้ปิด public dashboard หรือเพิกถอนสำเนาที่ผู้อื่นเคย clone

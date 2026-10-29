@@ -1912,3 +1912,16 @@ dialog label {
 main:focus-visible {
   outline: none;
 }
+
+/* Recorded account data and durable execution states. */
+.portfolio-panel, .jobs-panel { margin-bottom: 22px; }
+.portfolio-panel .panel-footnote { padding-top: 0; }
+.equity-chart { padding: 0 22px 15px; min-height: 100px; }
+.equity-chart svg { display: block; width: 100%; height: auto; max-height: 260px; stroke: none; font-family: var(--font); }
+.inline-mode { display: flex; align-items: center; gap: 12px; }
+.inline-mode select { width: auto; }
+.job-row { padding: 18px 24px; border-top: 1px solid var(--border, #e0e5db); }
+.job-row p { margin: 6px 0; overflow-wrap: anywhere; }
+.job-row code { font-size: 11px; overflow-wrap: anywhere; }
+.job-row summary { cursor: pointer; margin: 8px 0; }
+.job-row li { font-size: 13px; margin: 5px 0; overflow-wrap: anywhere; }

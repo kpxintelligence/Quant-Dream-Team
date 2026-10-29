@@ -2,6 +2,7 @@
 .env
 *.env
 .broker_secrets.env
+.dashboard_token
 *secret*
 *credentials*
 *.key

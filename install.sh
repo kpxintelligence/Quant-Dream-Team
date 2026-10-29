@@ -105,6 +105,14 @@ mkdir -p "${DB_DIR}"
 cp "${REPO_ROOT}/dashboard/server.py" "${DB_DIR}/server.py"
 chmod +x "${DB_DIR}/server.py"
 
+if [ ! -f "${VT_HOME}/.dashboard_token" ]; then
+    DASHBOARD_PIN="$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
+    echo "${DASHBOARD_PIN}" > "${VT_HOME}/.dashboard_token"
+    chmod 600 "${VT_HOME}/.dashboard_token"
+else
+    DASHBOARD_PIN="$(cat "${VT_HOME}/.dashboard_token")"
+fi
+
 if command -v systemctl >/dev/null 2>&1; then
     sudo tee /etc/systemd/system/quant-dream-dashboard.service > /dev/null <<SVCEOF
 [Unit]
@@ -155,8 +163,10 @@ echo ""
 echo "============================================================"
 echo "🏆 ติดตั้ง QUANT DREAM TEAM ครบทั้งระบบเสร็จสมบูรณ์!"
 echo "============================================================"
-echo "🌐 เปิดหน้าเว็บ Master Dashboard (ศูนย์ควบคุมรวมทั้งระบบ ภาษาไทย):"
+echo "🌐 เปิดหน้าเว็บ Master Dashboard (ดูจากคอมเครื่องอื่น หรือมือถือ iPhone/Android ได้เลย):"
 echo "   👉 http://${VPS_IP}:${DASHBOARD_PORT}"
+echo "   🔑 รหัสผ่านเข้าหน้าเว็บ (Dashboard PIN): ${DASHBOARD_PIN}"
+echo "   (หากต้องการดูรหัสผ่านนี้อีกครั้ง พิมพ์: cat ~/.vibe-trading/.dashboard_token)"
 echo ""
 echo "1. 🔬 Vibe-Trading (วิจัย + Alpha 478 ตัว) : ${VT_DIR}"
 echo "2. 🛡️ Yield TWAP Executor (พอร์ตเก็บค่าเช่า) : ${HB_DIR}/delta_neutral_executor.py"

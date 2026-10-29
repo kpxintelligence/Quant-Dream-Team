@@ -2,13 +2,14 @@
 """
 🏆 Quant Dream Team — Master Command Center Dashboard (Port 8800)
 -----------------------------------------------------------------
-ศูนย์บัญชาการรวมทั้ง 4 ระบบไว้ในหน้าเว็บเดียว (ภาษาไทย ใช้งานง่าย ไม่ต้องใช้จอดำ):
+ศูนย์บัญชาการรวมทั้ง 4 ระบบไว้ในหน้าเว็บเดียว (รองรับทั้งคอมและจอมือถือ + มีรหัสล็อกปลอดภัย):
   1. ตู้เซฟกรอก API Key โบรกเกอร์ (Binance / OKX) แยกพอร์ตที่ 1 และพอร์ตที่ 2
   2. แผงควบคุมพอร์ตที่ 1 (Yield-Vault): เช็ค Funding Rate สด + คำนวณ % ต่อปี + สั่งซอยไม้ TWAP
   3. แผงควบคุมพอร์ตที่ 2 (Alpha-Rocket): จัดการสัญญาณ Freqtrade Pyramiding + ดูสถานะ
   4. แผงสมอง AI (Self-Evolving Skill & Memory): ดูและแก้ไขกฎที่ Grokbot พัฒนาตัวเอง
   5. ปุ่มหยุดฉุกเฉินทั้งระบบ (Global Kill Switch)
 """
+import hmac
 import json
 import os
 import subprocess
@@ -18,7 +19,7 @@ from typing import Optional
 
 import ccxt
 import uvicorn
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -31,6 +32,7 @@ HB_DIR = HOME / "yield-executor"
 VT_HOME = HOME / ".vibe-trading"
 SIGNALS_DIR = VT_HOME / "signals"
 SECRETS_FILE = VT_HOME / ".broker_secrets.env"
+DASHBOARD_TOKEN_FILE = VT_HOME / ".dashboard_token"
 YIELD_TARGET_FILE = SIGNALS_DIR / "yield_vault_target.json"
 YIELD_LOG_FILE = SIGNALS_DIR / "yield_execution_log.jsonl"
 ALPHA_SIGNAL_FILE = SIGNALS_DIR / "alpha_rocket_signals.json"
@@ -38,6 +40,25 @@ SKILL_FILE = VT_HOME / "skills" / "barbell-master-policy" / "SKILL.md"
 HALT_FILE = VT_HOME / "HALT_ALL_TRADING.lock"
 
 SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _get_expected_token() -> str:
+    env_tok = os.getenv("DASHBOARD_ACCESS_KEY", "").strip()
+    if env_tok:
+        return env_tok
+    if DASHBOARD_TOKEN_FILE.exists():
+        return DASHBOARD_TOKEN_FILE.read_text(encoding="utf-8").strip()
+    return ""
+
+
+def verify_access(x_dashboard_key: Optional[str] = Header(default=None)):
+    expected = _get_expected_token()
+    if not expected:
+        return True
+    provided = (x_dashboard_key or "").strip()
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="รหัสผ่านเข้า Dashboard ไม่ถูกต้อง กรุณาใส่รหัสผ่านที่มุมขวาบน")
+    return True
 
 
 def _read_secrets() -> dict:
@@ -90,11 +111,10 @@ class SkillUpdatePayload(BaseModel):
     content: str
 
 
-@app.get("/api/overview")
+@app.get("/api/overview", dependencies=[Depends(verify_access)])
 def get_overview():
     secrets = _read_secrets()
 
-    # Read Yield target
     yield_cfg = {
         "exchange": secrets.get("BROKER_EXCHANGE", "binance"),
         "symbol_spot": "BTC/USDT",
@@ -110,7 +130,6 @@ def get_overview():
         except Exception:
             pass
 
-    # Read recent Yield logs
     logs = []
     if YIELD_LOG_FILE.exists():
         lines = YIELD_LOG_FILE.read_text(encoding="utf-8").splitlines()[-15:]
@@ -120,7 +139,6 @@ def get_overview():
             except Exception:
                 pass
 
-    # Read Alpha signals
     alpha_signals = {
         "BTC/USDT:USDT": {"bias": "long", "reason": "Initial default"},
         "ETH/USDT:USDT": {"bias": "long", "reason": "Initial default"},
@@ -132,10 +150,7 @@ def get_overview():
         except Exception:
             pass
 
-    # Read Skill content
     skill_text = SKILL_FILE.read_text(encoding="utf-8") if SKILL_FILE.exists() else ""
-
-    # Count memory files
     mem_dir = VT_HOME / "memory"
     memory_count = len(list(mem_dir.glob("*.md"))) if mem_dir.exists() else 0
 
@@ -161,9 +176,8 @@ def get_overview():
     }
 
 
-@app.get("/api/funding-rates")
+@app.get("/api/funding-rates", dependencies=[Depends(verify_access)])
 def get_live_funding_rates():
-    """ดึงเรต Funding Rate สดจากกระดานเพื่อคำนวณ % ต่อปี (APY) และวันคืนทุนค่าคอมมิชชัน"""
     results = []
     symbols = ["BTC/USDT:USDT", "ETH/USDT:USDT", "SOL/USDT:USDT", "BNB/USDT:USDT"]
     try:
@@ -187,8 +201,8 @@ def get_live_funding_rates():
                         "verdict": (
                             "🔥 คุ้มมาก (น่าเก็บค่าเช่า)"
                             if apy_pct >= 12
-                            else ("✅ ปกติ (ถือรับดอกเบี้ยได้)" if apy_pct > 0 else "⚠️ ติดลบ (ห้ามเปิด / ควรปิด)"),
-                        )[0],
+                            else ("✅ ปกติ (ถือรับดอกเบี้ยได้)" if apy_pct > 0 else "⚠️ ติดลบ (ห้ามเปิด / ควรปิด)")
+                        ),
                     }
                 )
             except Exception as e:
@@ -198,7 +212,7 @@ def get_live_funding_rates():
     return {"status": "ok", "rates": results}
 
 
-@app.post("/api/keys")
+@app.post("/api/keys", dependencies=[Depends(verify_access)])
 def save_keys(payload: KeysPayload):
     current = _read_secrets()
     exchange = payload.exchange.strip().lower() or "binance"
@@ -224,7 +238,7 @@ def save_keys(payload: KeysPayload):
     return {"status": "ok", "message": "บันทึก API Key ลงตู้เซฟ (chmod 600) เรียบร้อยแล้ว!"}
 
 
-@app.post("/api/yield-config")
+@app.post("/api/yield-config", dependencies=[Depends(verify_access)])
 def update_yield_config(payload: YieldConfigPayload):
     if HALT_FILE.exists() and not payload.dry_run:
         raise HTTPException(status_code=400, detail="ระบบติดสถานะ HALT (หยุดฉุกเฉิน) กรุณาปลดล็อกก่อนรันโหมดเงินจริง")
@@ -251,24 +265,23 @@ def update_yield_config(payload: YieldConfigPayload):
     return {"status": "ok", "message": "บันทึกการตั้งค่าพอร์ตที่ 1 (Yield-Vault) เรียบร้อยแล้ว!"}
 
 
-@app.post("/api/alpha-signals")
+@app.post("/api/alpha-signals", dependencies=[Depends(verify_access)])
 def update_alpha_signals(payload: AlphaSignalsPayload):
     ALPHA_SIGNAL_FILE.write_text(json.dumps(payload.signals, indent=2, ensure_ascii=False), encoding="utf-8")
     return {"status": "ok", "message": "อัปเดตสัญญาณเป้าหมายให้ Freqtrade (Alpha-Rocket) เรียบร้อยแล้ว!"}
 
 
-@app.post("/api/skill")
+@app.post("/api/skill", dependencies=[Depends(verify_access)])
 def update_skill(payload: SkillUpdatePayload):
     SKILL_FILE.parent.mkdir(parents=True, exist_ok=True)
     SKILL_FILE.write_text(payload.content, encoding="utf-8")
     return {"status": "ok", "message": "บันทึกคัมภีร์กฎ Barbell Master Policy เรียบร้อยแล้ว!"}
 
 
-@app.post("/api/halt")
+@app.post("/api/halt", dependencies=[Depends(verify_access)])
 def toggle_halt(enable: bool = True):
     if enable:
         HALT_FILE.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
-        # บังคับเปลี่ยนพอร์ตที่ 1 กลับเป็นโหมดจำลองทันทีเพื่อความปลอดภัย
         if YIELD_TARGET_FILE.exists():
             try:
                 cfg = json.loads(YIELD_TARGET_FILE.read_text(encoding="utf-8"))
@@ -289,28 +302,43 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>🏆 Quant Dream Team — ศูนย์บัญชาการรวมทั้งระบบ</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <!-- Auth Modal for Mobile / Remote Access -->
+  <div id="authModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+      <h2 class="text-xl font-bold text-white">🔐 ใส่รหัสผ่านเข้าศูนย์บัญชาการ</h2>
+      <p class="text-xs text-slate-400 mt-1">เพื่อความปลอดภัยเวลาเปิดจากมือถือหรือคอมเครื่องอื่น กรุณาใส่รหัส DASHBOARD_PIN ที่ได้ตอนติดตั้ง</p>
+      <input id="pinInput" type="password" placeholder="ใส่รหัสผ่านตรงนี้..." class="w-full mt-4 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white" />
+      <button onclick="savePin()" class="w-full mt-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl">
+        เข้าสู่ระบบ (จำไว้ในมือถือเครื่องนี้)
+      </button>
+    </div>
+  </div>
+
   <div class="max-w-7xl mx-auto px-4 py-6">
     <!-- Header -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-5">
       <div>
-        <h1 class="text-2xl md:text-3xl font-bold text-white flex items-center gap-2">
-          🏆 Quant Dream Team <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-full">24/7 Barbell Command Center</span>
+        <h1 class="text-2xl md:text-3xl font-bold text-white flex flex-wrap items-center gap-2">
+          🏆 Quant Dream Team <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-full">Mobile & Desktop Ready</span>
         </h1>
         <p class="text-slate-400 text-sm mt-1">
           ศูนย์ควบคุมรวม 4 ระบบ: Vibe-Trading (วิจัย) + OpenSpace (พัฒนาตัวเอง) + Yield TWAP (พอร์ตเก็บค่าเช่า) + Freqtrade (พอร์ตล่าแจ็กพอต)
         </p>
       </div>
-      <div class="flex items-center gap-3">
-        <button onclick="triggerHalt(true)" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-red-900/40 transition">
-          🚨 หยุดฉุกเฉินทั้งระบบ (KILL SWITCH)
+      <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+        <button onclick="triggerHalt(true)" class="flex-1 md:flex-none bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-red-900/40 transition">
+          🚨 หยุดฉุกเฉิน (KILL SWITCH)
         </button>
         <button id="resumeBtn" onclick="triggerHalt(false)" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2.5 rounded-xl">
           ✅ ปลดล็อกระบบ
+        </button>
+        <button onclick="openPinModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2.5 rounded-xl">
+          🔑 รหัสผ่าน
         </button>
       </div>
     </div>
@@ -322,25 +350,25 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
 
     <!-- 4-System Status Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-6">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
         <div class="text-xs text-slate-400">1. ฝ่ายวิจัย & คลังสมการ</div>
-        <div class="text-lg font-bold mt-1">🔬 Vibe-Trading (478 Alphas)</div>
-        <div id="stVibe" class="text-xs text-emerald-400 mt-2">● พร้อมทำงานผ่าน MCP</div>
+        <div class="text-base md:text-lg font-bold mt-1">🔬 Vibe-Trading</div>
+        <div id="stVibe" class="text-xs text-emerald-400 mt-2">● 478 Alphas พร้อมใช้</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="text-xs text-slate-400">2. พอร์ตที่ 1 (85-90% ของทุน)</div>
-        <div class="text-lg font-bold mt-1">🛡️ Yield-Vault (TWAP)</div>
+        <div class="text-xs text-slate-400">2. พอร์ตที่ 1 (85-90%)</div>
+        <div class="text-base md:text-lg font-bold mt-1">🛡️ Yield-Vault</div>
         <div id="stYieldMode" class="text-xs text-amber-300 mt-2">โหมด: กำลังโหลด...</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="text-xs text-slate-400">3. พอร์ตที่ 2 (10-15% ของทุน)</div>
-        <div class="text-lg font-bold mt-1">🚀 Alpha-Rocket (Freqtrade)</div>
-        <div id="stFreq" class="text-xs text-emerald-400 mt-2">● Pyramiding 3 ชั้น + Stop -2%</div>
+        <div class="text-xs text-slate-400">3. พอร์ตที่ 2 (10-15%)</div>
+        <div class="text-base md:text-lg font-bold mt-1">🚀 Alpha-Rocket</div>
+        <div id="stFreq" class="text-xs text-emerald-400 mt-2">● Pyramiding 3 ชั้น</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="text-xs text-slate-400">4. สมองพัฒนาตัวเองอัตโนมัติ</div>
-        <div class="text-lg font-bold mt-1">🧬 Self-Evolving Memory</div>
+        <div class="text-xs text-slate-400">4. สมองพัฒนาตัวเอง</div>
+        <div class="text-base md:text-lg font-bold mt-1">🧬 Self-Evolving</div>
         <div id="stMem" class="text-xs text-sky-400 mt-2">บทเรียนสะสม: 0 ไฟล์</div>
       </div>
     </div>
@@ -353,7 +381,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           🔐 ตู้เซฟตั้งค่า API Key โบรกเกอร์
         </h2>
         <p class="text-xs text-slate-400 mt-1">
-          กรอกบนหน้าเว็บได้ทันที ระบบจะซ่อนรหัสและล็อกสิทธิ์ไฟล์ <code class="text-amber-300">chmod 600</code> อัตโนมัติ (ห้ามติ๊กช่องถอนเงินในเว็บโบรกเกอร์)
+          กรอกผ่านมือถือหรือคอมได้ทันที ระบบซ่อนรหัสและล็อกสิทธิ์ไฟล์ <code class="text-amber-300">chmod 600</code> อัตโนมัติ
         </p>
 
         <div class="mt-4 space-y-3 text-sm">
@@ -374,7 +402,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
             <div class="font-semibold text-purple-400 mb-2">🚀 พอร์ตที่ 2: Alpha-Rocket (พอร์ตซิ่ง)</div>
             <div class="text-xs text-slate-400 mb-2">สถานะปัจจุบัน: <span id="maskedAlphaKey" class="text-white font-mono">-</span></div>
-            <input id="alphaKey" type="password" placeholder="วาง API Key พอร์ตที่ 2 (เว้นว่างได้ถ้าใช้คีย์เดียวกัน)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 mb-2" />
+            <input id="alphaKey" type="password" placeholder="วาง API Key พอร์ตที่ 2 (เว้นว่างได้)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 mb-2" />
             <input id="alphaSecret" type="password" placeholder="วาง Secret Key พอร์ตที่ 2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2" />
           </div>
 
@@ -392,7 +420,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <p class="text-xs text-slate-400">ซื้อ Spot + เปิด Short Perp 1x มูลค่าเท่ากัน ล็อกราคาขึ้น-ลงเป็นศูนย์เพื่อเก็บดอกเบี้ยทุก 8 ชั่วโมง</p>
           </div>
           <button onclick="loadFundingRates()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">
-            🔄 เช็คเรต Funding สด
+            🔄 เช็คเรตสด
           </button>
         </div>
 
@@ -403,10 +431,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
               <tr class="border-b border-slate-800 text-slate-400">
                 <th class="py-2">เหรียญ</th>
                 <th class="py-2">ราคาล่าสุด</th>
-                <th class="py-2">เรตต่อ 8 ชม.</th>
-                <th class="py-2">คิดเป็น % ต่อปี (APY)</th>
-                <th class="py-2">วันคืนทุนค่าคอมฯ (0.14%)</th>
-                <th class="py-2">คำแนะนำ AI</th>
+                <th class="py-2">เรต / 8 ชม.</th>
+                <th class="py-2">% ต่อปี (APY)</th>
+                <th class="py-2">วันคืนทุนค่าคอมฯ</th>
+                <th class="py-2">คำแนะนำ</th>
               </tr>
             </thead>
             <tbody id="fundingTableBody" class="divide-y divide-slate-800/60">
@@ -436,12 +464,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <div>
             <label class="block text-xs text-slate-400 mb-1">โหมดการทำงาน</label>
             <select id="yDryRun" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2">
-              <option value="true">🛡️ โหมดจำลอง (Dry-Run ไม่เสียเงิน)</option>
+              <option value="true">🛡️ โหมดจำลอง (Dry-Run)</option>
               <option value="false">🔥 เทรดเงินจริง (Live)</option>
             </select>
           </div>
         </div>
-        <div class="flex gap-3 mt-3">
+        <div class="flex flex-wrap gap-3 mt-3">
           <button onclick="saveYieldConfig(false)" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-medium">
             💾 บันทึกค่าตั้งต้น
           </button>
@@ -462,7 +490,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
     <!-- Bottom Row: Port 2 Alpha-Rocket + Self-Evolving Skill Editor -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-      <!-- Port 2: Alpha-Rocket -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <h2 class="text-lg font-bold text-purple-400">🚀 พอร์ตที่ 2: ล่าแจ็กพอต (Freqtrade Pyramiding)</h2>
         <p class="text-xs text-slate-400 mt-1">
@@ -474,11 +501,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </button>
       </div>
 
-      <!-- Self-Evolving Skill & Rules -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <h2 class="text-lg font-bold text-sky-400">🧬 คัมภีร์สมอง AI (Self-Evolving Barbell Policy)</h2>
         <p class="text-xs text-slate-400 mt-1">
-          กฎเหล็กที่ Grokbot ใช้บริหารทั้ง 2 พอร์ต และเขียนอัปเกรดตัวเองทุกเที่ยงคืน (คุณแก้ไขเพิ่มเติมแล้วกดบันทึกได้ทันที)
+          กฎเหล็กที่ Grokbot ใช้บริหารทั้ง 2 พอร์ต และเขียนอัปเกรดตัวเองทุกเที่ยงคืน
         </p>
         <textarea id="skillContent" rows="9" class="w-full mt-3 bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-200"></textarea>
         <button onclick="saveSkill()" class="mt-3 bg-sky-600 hover:bg-sky-500 text-white font-semibold px-5 py-2 rounded-xl text-sm">
@@ -491,6 +517,37 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   <script>
     let currentAlphaSignals = {};
 
+    function getHeaders() {
+      const pin = localStorage.getItem('quant_dashboard_pin') || '';
+      return {
+        'Content-Type': 'application/json',
+        'X-Dashboard-Key': pin
+      };
+    }
+
+    function openPinModal() {
+      document.getElementById('pinInput').value = localStorage.getItem('quant_dashboard_pin') || '';
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function savePin() {
+      const val = document.getElementById('pinInput').value.trim();
+      localStorage.setItem('quant_dashboard_pin', val);
+      document.getElementById('authModal').classList.add('hidden');
+      loadOverview();
+      loadFundingRates();
+    }
+
+    async function apiFetch(url, options = {}) {
+      options.headers = Object.assign({}, getHeaders(), options.headers || {});
+      const res = await fetch(url, options);
+      if (res.status === 401) {
+        openPinModal();
+        throw new Error('Unauthorized');
+      }
+      return res;
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -499,76 +556,78 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }
 
     async function loadOverview() {
-      const res = await fetch('/api/overview');
-      const data = await res.json();
+      try {
+        const res = await apiFetch('/api/overview');
+        const data = await res.json();
 
-      document.getElementById('haltBanner').classList.toggle('hidden', !data.halted);
-      document.getElementById('resumeBtn').classList.toggle('hidden', !data.halted);
+        document.getElementById('haltBanner').classList.toggle('hidden', !data.halted);
+        document.getElementById('resumeBtn').classList.toggle('hidden', !data.halted);
 
-      document.getElementById('keyExchange').value = data.keys_status.exchange || 'binance';
-      document.getElementById('maskedYieldKey').textContent = data.keys_status.yield_key_masked;
-      document.getElementById('maskedAlphaKey').textContent = data.keys_status.alpha_key_masked;
+        document.getElementById('keyExchange').value = data.keys_status.exchange || 'binance';
+        document.getElementById('maskedYieldKey').textContent = data.keys_status.yield_key_masked;
+        document.getElementById('maskedAlphaKey').textContent = data.keys_status.alpha_key_masked;
 
-      const yc = data.yield_config;
-      document.getElementById('stYieldMode').textContent = yc.dry_run
-        ? '🛡️ โหมดจำลองปลอดภัย (Dry-Run)'
-        : '🔥 โหมดเทรดเงินจริง (LIVE)';
-      document.getElementById('yNotional').value = yc.total_notional_usdt || 1000;
-      document.getElementById('ySlices').value = yc.twap_slices || 5;
-      document.getElementById('yDryRun').value = String(yc.dry_run);
+        const yc = data.yield_config;
+        document.getElementById('stYieldMode').textContent = yc.dry_run
+          ? '🛡️ โหมดจำลอง (Dry-Run)'
+          : '🔥 โหมดเงินจริง (LIVE)';
+        document.getElementById('yNotional').value = yc.total_notional_usdt || 1000;
+        document.getElementById('ySlices').value = yc.twap_slices || 5;
+        document.getElementById('yDryRun').value = String(yc.dry_run);
 
-      document.getElementById('stMem').textContent = `บทเรียนสะสม: ${data.components.memory_files_count} ไฟล์`;
+        document.getElementById('stMem').textContent = `บทเรียนสะสม: ${data.components.memory_files_count} ไฟล์`;
 
-      // Logs
-      const logBox = document.getElementById('yieldLogsBox');
-      if (data.yield_logs && data.yield_logs.length > 0) {
-        logBox.innerHTML = data.yield_logs.map(l =>
-          `<div><span class="text-slate-500">[${(l.timestamp || '').slice(11, 19)}]</span> <span class="text-emerald-400">${l.status}</span>: ${l.message}</div>`
-        ).join('');
-      }
+        const logBox = document.getElementById('yieldLogsBox');
+        if (data.yield_logs && data.yield_logs.length > 0) {
+          logBox.innerHTML = data.yield_logs.map(l =>
+            `<div><span class="text-slate-500">[${(l.timestamp || '').slice(11, 19)}]</span> <span class="text-emerald-400">${l.status}</span>: ${l.message}</div>`
+          ).join('');
+        }
 
-      // Alpha Signals
-      currentAlphaSignals = data.alpha_signals || {};
-      const container = document.getElementById('alphaSignalsContainer');
-      container.innerHTML = Object.entries(currentAlphaSignals).map(([pair, info]) => `
-        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5">
-          <div>
-            <div class="font-bold text-white">${pair}</div>
-            <div class="text-xs text-slate-400">${info.reason || ''}</div>
+        currentAlphaSignals = data.alpha_signals || {};
+        const container = document.getElementById('alphaSignalsContainer');
+        container.innerHTML = Object.entries(currentAlphaSignals).map(([pair, info]) => `
+          <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5">
+            <div>
+              <div class="font-bold text-white">${pair}</div>
+              <div class="text-xs text-slate-400">${info.reason || ''}</div>
+            </div>
+            <select data-pair="${pair}" class="alpha-bias-select bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
+              <option value="long" ${info.bias === 'long' ? 'selected' : ''}>🟢 Long (ล่าขาขึ้น)</option>
+              <option value="short" ${info.bias === 'short' ? 'selected' : ''}>🔴 Short (ล่าขาลง)</option>
+              <option value="neutral" ${info.bias === 'neutral' ? 'selected' : ''}>⚪ Neutral (ชะลอ)</option>
+            </select>
           </div>
-          <select data-pair="${pair}" class="alpha-bias-select bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
-            <option value="long" ${info.bias === 'long' ? 'selected' : ''}>🟢 Long (ล่าขาขึ้น)</option>
-            <option value="short" ${info.bias === 'short' ? 'selected' : ''}>🔴 Short (ล่าขาลง)</option>
-            <option value="neutral" ${info.bias === 'neutral' ? 'selected' : ''}>⚪ Neutral (ชะลอ)</option>
-          </select>
-        </div>
-      `).join('');
+        `).join('');
 
-      document.getElementById('skillContent').value = data.skill_content || '';
+        document.getElementById('skillContent').value = data.skill_content || '';
+      } catch (e) {}
     }
 
     async function loadFundingRates() {
-      const tbody = document.getElementById('fundingTableBody');
-      tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-slate-400">กำลังดึงเรต Funding Rate ล่าสุด...</td></tr>';
-      const res = await fetch('/api/funding-rates');
-      const data = await res.json();
-      if (!data.rates || data.rates.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-amber-400">ไม่สามารถดึงข้อมูลได้ชั่วคราว</td></tr>';
-        return;
-      }
-      tbody.innerHTML = data.rates.map(r => {
-        if (r.error) return `<tr><td class="py-2">${r.symbol}</td><td colspan="5" class="text-red-400">${r.error}</td></tr>`;
-        return `
-          <tr>
-            <td class="py-2 font-bold text-white">${r.symbol}</td>
-            <td class="py-2">$${r.mark_price}</td>
-            <td class="py-2 ${r.rate_8h_pct >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.rate_8h_pct}%</td>
-            <td class="py-2 font-bold ${r.apy_pct >= 10 ? 'text-emerald-300' : 'text-slate-200'}">${r.apy_pct}% / ปี</td>
-            <td class="py-2">${r.breakeven_days ? r.breakeven_days + ' วัน' : '-'}</td>
-            <td class="py-2">${r.verdict}</td>
-          </tr>
-        `;
-      }).join('');
+      try {
+        const tbody = document.getElementById('fundingTableBody');
+        tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-slate-400">กำลังดึงเรต Funding Rate ล่าสุด...</td></tr>';
+        const res = await apiFetch('/api/funding-rates');
+        const data = await res.json();
+        if (!data.rates || data.rates.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-amber-400">ไม่สามารถดึงข้อมูลได้ชั่วคราว</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.rates.map(r => {
+          if (r.error) return `<tr><td class="py-2">${r.symbol}</td><td colspan="5" class="text-red-400">${r.error}</td></tr>`;
+          return `
+            <tr>
+              <td class="py-2 font-bold text-white">${r.symbol}</td>
+              <td class="py-2">$${r.mark_price}</td>
+              <td class="py-2 ${r.rate_8h_pct >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.rate_8h_pct}%</td>
+              <td class="py-2 font-bold ${r.apy_pct >= 10 ? 'text-emerald-300' : 'text-slate-200'}">${r.apy_pct}% / ปี</td>
+              <td class="py-2">${r.breakeven_days ? r.breakeven_days + ' วัน' : '-'}</td>
+              <td class="py-2">${r.verdict}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {}
     }
 
     async function saveKeys() {
@@ -579,9 +638,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         alpha_api_key: document.getElementById('alphaKey').value,
         alpha_api_secret: document.getElementById('alphaSecret').value,
       };
-      const res = await fetch('/api/keys', {
+      const res = await apiFetch('/api/keys', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload)
       });
       const out = await res.json();
@@ -605,9 +663,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         dry_run: document.getElementById('yDryRun').value === 'true',
         run_now: runNow
       };
-      const res = await fetch('/api/yield-config', {
+      const res = await apiFetch('/api/yield-config', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload)
       });
       const out = await res.json();
@@ -623,9 +680,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           currentAlphaSignals[pair].reason = 'Updated via Master Dashboard';
         }
       });
-      const res = await fetch('/api/alpha-signals', {
+      const res = await apiFetch('/api/alpha-signals', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({signals: currentAlphaSignals})
       });
       const out = await res.json();
@@ -634,9 +690,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
     async function saveSkill() {
       const content = document.getElementById('skillContent').value;
-      const res = await fetch('/api/skill', {
+      const res = await apiFetch('/api/skill', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({content})
       });
       const out = await res.json();
@@ -644,7 +699,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }
 
     async function triggerHalt(enable) {
-      const res = await fetch(`/api/halt?enable=${enable}`, {method: 'POST'});
+      const res = await apiFetch(`/api/halt?enable=${enable}`, {method: 'POST'});
       const out = await res.json();
       showToast(out.message);
       loadOverview();

@@ -1,12 +1,21 @@
-# 🏆 Quant Dream Team — 24/7 Autonomous Barbell Trading Stack
+# 🏆 Quant Dream Team — 24/7 Autonomous Barbell Trading Stack & Master Dashboard
 
-ชุดติดตั้งระบบบริหารพอร์ตและเทรดอัตโนมัติแบบครบวงจร (**All-in-One 24/7 VPS Installer**) ที่ออกแบบมาเพื่อให้ทำงานร่วมกับ **Grokbot / Claude / AI Agent** ผ่านระบบ **MCP (Model Context Protocol)** โดย **ไม่ต้องเสียค่า LLM API เพิ่มซ้ำซ้อน (0 บาท)**
+ชุดติดตั้งระบบบริหารพอร์ตและเทรดอัตโนมัติแบบครบวงจร (**All-in-One 24/7 VPS Installer**) มาพร้อม **หน้าเว็บ Master Command Center Dashboard (ภาษาไทย)** ที่รวมการควบคุมทั้ง 4 ระบบไว้ในหน้าจอเดียว และทำงานร่วมกับ **Grokbot / Claude / AI Agent** ผ่านระบบ **MCP** โดย **ไม่ต้องเสียค่า LLM API เพิ่มซ้ำซ้อน (0 บาท)**
 
-ผสานจุดแข็งของ 4 ระบบระดับโลกเข้าด้วยกันในชุดคำสั่งเดียว:
-1. 🔬 **[Vibe-Trading](https://github.com/kpxintelligence/Vibe-Trading)** — ฝ่ายวิจัยตลาด 29 แหล่งข้อมูล, แกะรอยกระเป๋าวาฬ/กองทุน, เครื่องมือวิเคราะห์ 83 MCP Tools และคลังสมการ **Alpha Zoo 478 สูตร**
-2. 🧬 **[OpenSpace](https://github.com/HKUDS/OpenSpace)** — เครื่องยนต์วิวัฒนาการสกิลอัตโนมัติ (Self-Evolving Skills) ช่วยให้บอททบทวนความผิดพลาดและอัปเกรดกฎการเทรดให้ฉลาดขึ้นทุกวัน
-3. 🛡️ **Yield TWAP Executor (`executors/delta_neutral_executor.py`)** — มือปืนพอร์ตที่ 1 สำหรับกลยุทธ์ **เก็บค่าเช่าความเสี่ยงต่ำ (Delta-Neutral Funding Rate)** พร้อมระบบ **TWAP ซอยไม้ใหญ่** ป้องกันราคาในกระดานไหล (Slippage)
-4. 🚀 **Freqtrade + `AlphaRocketPyramiding.py` (`strategies/AlphaRocketPyramiding.py`)** — มือปืนพอร์ตที่ 2 สำหรับกลยุทธ์ **ล่าแจ็กพอต 10x–30x** เฝ้ากราฟระดับวินาที ตัดขาดทุนไว (`-2%`), เลื่อน Stop Loss บังหน้าทุนอัตโนมัติ และมีระบบ **Pyramiding (เอาเฉพาะกำไรลอยตัวทบไม้เพิ่ม 3 ชั้นตามเทรนด์)**
+---
+
+## 🌟 5 ระบบหลักที่ติดตั้งและเชื่อมให้ในคำสั่งเดียว
+
+1. 🌐 **Master Command Center Dashboard (`dashboard/server.py` — พอร์ต `8800`)**
+   * **ศูนย์บัญชาการรวมทั้งระบบบนหน้าเว็บภาษาไทย** (ไม่ต้องพิมพ์คำสั่งในจอดำ!)
+   * มีช่องกรอก **API Key โบรกเกอร์เข้าตู้เซฟ (`chmod 600`)** บนหน้าเว็บโดยตรง
+   * ตารางเช็ค **Live Funding Rate สดจากกระดาน** พร้อมคำนวณ **% ต่อปี (APY)** และ **จำนวนวันคืนทุนค่าคอมมิชชัน (`0.14%`)**
+   * แผงควบคุม **พอร์ตที่ 1 (Yield-Vault)** และ **พอร์ตที่ 2 (Alpha-Rocket)** พร้อมหน้าต่างดูและแก้ไขกฎสมอง AI (`SKILL.md`)
+   * มีปุ่มสีแดง **🚨 หยุดฉุกเฉินทั้งระบบ (Global Kill Switch)** กดปุ๊บตัดการทำงานของบอททุกตัวและสลับกลับโหมดจำลองทันที
+2. 🔬 **[Vibe-Trading](https://github.com/kpxintelligence/Vibe-Trading)** — ฝ่ายวิจัยตลาด 29 แหล่งข้อมูล, แกะรอยกระเป๋าวาฬ/กองทุน, เครื่องมือวิเคราะห์ 83 MCP Tools และคลังสมการ **Alpha Zoo 478 สูตร**
+3. 🧬 **[OpenSpace](https://github.com/HKUDS/OpenSpace)** — เครื่องยนต์วิวัฒนาการสกิลอัตโนมัติ (Self-Evolving Skills) ช่วยให้บอททบทวนความผิดพลาดและอัปเกรดกฎการเทรดให้ฉลาดขึ้นทุกวัน
+4. 🛡️ **Yield TWAP Executor (`executors/delta_neutral_executor.py`)** — มือปืนพอร์ตที่ 1 สำหรับกลยุทธ์ **เก็บค่าเช่าความเสี่ยงต่ำ (Delta-Neutral Funding Rate)** พร้อมระบบ **TWAP ซอยไม้ใหญ่** ป้องกันราคาในกระดานไหล (Slippage)
+5. 🚀 **Freqtrade + `AlphaRocketPyramiding.py` (`strategies/AlphaRocketPyramiding.py`)** — มือปืนพอร์ตที่ 2 สำหรับกลยุทธ์ **ล่าแจ็กพอต 10x–30x** เฝ้ากราฟระดับวินาที ตัดขาดทุนไว (`-2%`), เลื่อน Stop Loss บังหน้าทุนอัตโนมัติ และมีระบบ **Pyramiding (เอาเฉพาะกำไรลอยตัวทบไม้เพิ่ม 3 ชั้นตามเทรนด์)**
 
 ---
 
@@ -31,36 +40,30 @@ cd Quant-Dream-Team
 chmod +x install.sh setup-keys.sh && ./install.sh
 ```
 
-> **หมายเหตุ:** สคริปต์ `install.sh` จะดึงโค้ดของ `Vibe-Trading`, `OpenSpace`, และติดตั้ง `Freqtrade` พร้อมสร้างไฟล์ตั้งค่า MCP ให้อัตโนมัติทั้งหมด ใช้เวลาติดตั้งครั้งแรกประมาณ 3–5 นาที
+เมื่อรันเสร็จ เปิดเบราว์เซอร์เข้าหน้า **Master Command Center Dashboard** ได้ทันทีที่:
+👉 **`http://เลขไอพีของVPS:8800`**
+*(อย่าลืมเปิดพอร์ต `8800` ในเมนู Firewall ของ Hostinger hPanel)*
 
 ---
 
-## 🔐 วิธีใส่ API Key โบรกเกอร์แบบปลอดภัย 100% (สำหรับคนทำไม่ค่อยเป็น)
+## 🔐 วิธีใส่ API Key โบรกเกอร์แบบปลอดภัย 100% (ทำผ่านหน้าเว็บ Dashboard ได้เลย!)
 
-เพื่อความปลอดภัยสูงสุด **ห้ามพิมพ์ API Key ลงในช่องแชทคุยกับ AI เด็ดขาด** ให้ทำตาม 2 ขั้นตอนนี้:
-
-### ขั้นที่ 1: กฎเหล็กตอนสร้าง API Key ในเว็บ Binance หรือ OKX
+### กฎเหล็กตอนสร้าง API Key ในเว็บ Binance หรือ OKX
 1. ✅ **ติ๊กถูกเฉพาะ:** `Enable Reading (อ่านพอร์ต)` และ `Enable Spot & Futures Trading (ส่งคำสั่งซื้อขาย)`
 2. ❌ **ห้ามติ๊กเด็ดขาด:** ช่อง **`Enable Withdrawals (อนุญาตให้ถอนเงิน)`** ต้องปล่อยว่างไว้เสมอ! *(เมื่อไม่เปิดสิทธิ์ถอนเงิน ต่อให้คีย์หลุดก็ไม่มีใครโอนเงินออกจากพอร์ตคุณได้แม้แต่บาทเดียว)*
 3. 🛡️ **ล็อกเลข IP (IP Access Restrictions):** เลือกจำกัดเฉพาะเลข IP ของเครื่อง VPS ของคุณเท่านั้น
 
-### ขั้นที่ 2: รันโปรแกรมตู้เซฟรับรหัส (`setup-keys.sh`)
-ในหน้าจอดำ (Terminal) ของ VPS ให้รันคำสั่ง:
-
-```bash
-./setup-keys.sh
-```
-
-* โปรแกรมจะถามทีละข้อเป็นภาษาไทย
-* เวลาคุณคลิกขวาวาง API Key และ Secret Key **หน้าจอจะซ่อนตัวอักษรให้อัตโนมัติ** (ไม่โชว์บนหน้าจอ และไม่ค้างในประวัติคำสั่ง)
-* คีย์จะถูกเก็บไว้ในตู้เซฟ `~/.vibe-trading/.broker_secrets.env` ที่ล็อกกุญแจสิทธิ์ `chmod 600`
-* แนะนำให้เลือกโหมด **`1` (Dry-Run / โหมดจำลองไม่เสียเงินจริง)** ในช่วงแรกเพื่อดูการทำงานของบอทก่อน
+### วิธีบันทึกคีย์ (เลือกได้ 2 ช่องทาง)
+* **ช่องทางที่ 1 (ผ่านหน้าเว็บ Dashboard พอร์ต `8800` — แนะนำสำหรับคนไม่ถนัดจอดำ):**
+  เปิดเว็บ `http://เลขไอพีของVPS:8800` → มองที่กล่องซ้ายมือ **"🔐 ตู้เซฟตั้งค่า API Key โบรกเกอร์"** → วางคีย์แล้วกดปุ่ม **"🔒 บันทึก API Key เข้าตู้เซฟ"** ได้เลย!
+* **ช่องทางที่ 2 (ผ่าน Terminal):**
+  รันคำสั่ง `./setup-keys.sh` เพื่อกรอกผ่านตัวช่วยรับรหัสแบบซ่อนตัวอักษร
 
 ---
 
 ## 🤖 วิธีเชื่อมเข้ากับ Grokbot (หรือ Claude / Cursor / OpenClaw)
 
-เมื่อรัน `./install.sh` เสร็จ ระบบจะแสดง JSON สำหรับตั้งค่า MCP บนหน้าจอ (หรือเปิดดูได้จากไฟล์ `~/.vibe-trading/grokbot_mcp_config.json`):
+นำ JSON ที่แสดงตอนจบ `./install.sh` (หรือดูจากไฟล์ `~/.vibe-trading/grokbot_mcp_config.json`) ไปใส่ในหน้าตั้งค่า **MCP Servers** ของ Grokbot:
 
 ```json
 {
@@ -80,15 +83,10 @@ chmod +x install.sh setup-keys.sh && ./install.sh
   }
 }
 ```
-*(หากไม่ได้ล็อกอินเป็น `root` ให้ใช้ Path ที่สคริปต์แสดงตอนติดตั้งเสร็จ)*
-
-นำ JSON ก้อนนี้ไปใส่ในหน้าตั้งค่า **MCP Servers** ของ Grokbot ของคุณ จากนั้น Grokbot จะมองเห็นเครื่องมือทั้งหมดของ Vibe-Trading และสกิล `barbell-master-policy` ทันที!
 
 ---
 
 ## 💬 ตัวอย่างคำสั่ง (Prompt) สำหรับสั่ง Grokbot ให้ทำงานแทนเรา 24/7
-
-เมื่อเชื่อม MCP เสร็จแล้ว ก๊อปปี้ข้อความนี้ส่งให้ **Grokbot** ในแชทได้เลย:
 
 ### 1. สั่งทดสอบระบบครั้งแรก (โหมดจำลองปลอดภัย)
 > ```text
@@ -111,8 +109,10 @@ chmod +x install.sh setup-keys.sh && ./install.sh
 
 ```text
 Quant-Dream-Team/
-├── install.sh                                 # สคริปต์ติดตั้งครบวงจรในคำสั่งเดียว (Vibe-Trading + OpenSpace + Freqtrade + Yield Executor)
-├── setup-keys.sh                              # ตู้เซฟรับ API Key โบรกเกอร์แบบซ่อนรหัสหน้าจอ (chmod 600)
+├── install.sh                                 # สคริปต์ติดตั้งครบวงจรในคำสั่งเดียว (Dashboard + Vibe-Trading + OpenSpace + Freqtrade + Yield Executor)
+├── setup-keys.sh                              # ตู้เซฟรับ API Key โบรกเกอร์ผ่าน Terminal (chmod 600)
+├── dashboard/
+│   └── server.py                              # หน้าเว็บศูนย์บัญชาการรวมทั้งระบบ (Master Command Center พอร์ต 8800)
 ├── executors/
 │   └── delta_neutral_executor.py              # โค้ดมือปืนพอร์ตที่ 1: ซอยไม้ TWAP ซื้อ Spot + Short Perp 1x
 ├── strategies/
@@ -123,9 +123,3 @@ Quant-Dream-Team/
 ├── .gitignore                                 # บล็อกการอัปโหลดไฟล์ .env และความลับทุกชนิดขึ้น GitHub
 └── README.md                                  # คู่มือการใช้งานฉบับสมบูรณ์
 ```
-
----
-
-## ⚠️ คำเตือนความเสี่ยง (Disclaimer)
-
-ซอฟต์แวร์และชุดสคริปต์นี้สร้างขึ้นเพื่อการศึกษา วิจัยเชิงปริมาณ (Quantitative Research) และอำนวยความสะดวกในการจัดการระบบอัตโนมัติเท่านั้น ไม่ใช่คำแนะนำในการลงทุน ผู้ใช้งานควรทดสอบในโหมดจำลอง (`Dry-Run / Paper Trade`) จนเข้าใจกลไกการทำงานอย่างถ่องแท้ก่อนใช้งานจริง และแยกบัญชี (Sub-accounts) เพื่อจำกัดความเสี่ยงเสมอ

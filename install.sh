@@ -2,11 +2,12 @@
 # ==============================================================================
 # 🏆 QUANT DREAM TEAM — 24/7 One-Click Installer (Ubuntu VPS / Linux / macOS)
 # ==============================================================================
-# ติดตั้งและเชื่อม 4 ระบบเข้าด้วยกันอัตโนมัติ (เสียค่า LLM API เพิ่ม 0 บาท):
-#   1. Vibe-Trading  : ฝ่ายวิจัยตลาด 29 แหล่ง + Alpha Zoo 478 สูตร + 83 MCP Tools
-#   2. OpenSpace     : เครื่องยนต์วิวัฒนาการและซ่อมแซม Skill อัตโนมัติ (Self-Evolving)
-#   3. Yield Engine  : มือปืนพอร์ตที่ 1 (Delta-Neutral Funding Rate + TWAP ซอยไม้ใหญ่)
-#   4. Freqtrade     : มือปืนพอร์ตที่ 2 (เฝ้ากราฟระดับวินาที + Pyramiding ทบไม้ด้วยกำไร)
+# ติดตั้งและเชื่อม 5 ระบบเข้าด้วยกันอัตโนมัติ (เสียค่า LLM API เพิ่ม 0 บาท):
+#   1. Master Dashboard (Port 8800) : หน้าเว็บศูนย์บัญชาการรวมทั้งระบบ (ภาษาไทย)
+#   2. Vibe-Trading                 : ฝ่ายวิจัยตลาด 29 แหล่ง + Alpha Zoo 478 สูตร + 83 MCP Tools
+#   3. OpenSpace                    : เครื่องยนต์วิวัฒนาการและซ่อมแซม Skill อัตโนมัติ (Self-Evolving)
+#   4. Yield Engine                 : มือปืนพอร์ตที่ 1 (Delta-Neutral Funding Rate + TWAP ซอยไม้ใหญ่)
+#   5. Freqtrade                    : มือปืนพอร์ตที่ 2 (เฝ้ากราฟระดับวินาที + Pyramiding ทบไม้ด้วยกำไร)
 # ==============================================================================
 
 set -euo pipefail
@@ -16,11 +17,13 @@ VT_DIR="${HOME}/Vibe-Trading"
 OS_DIR="${HOME}/OpenSpace"
 FT_DIR="${HOME}/freqtrade-alpha"
 HB_DIR="${HOME}/yield-executor"
+DB_DIR="${HOME}/quant-dashboard"
 VT_HOME="${HOME}/.vibe-trading"
 SIGNALS_DIR="${VT_HOME}/signals"
+DASHBOARD_PORT=8800
 
 echo "============================================================"
-echo "🏆 เริ่มติดตั้งชุด QUANT DREAM TEAM ลงบนเครื่อง..."
+echo "🏆 เริ่มติดตั้งชุด QUANT DREAM TEAM + MASTER DASHBOARD..."
 echo "============================================================"
 
 # --- 1. ติดตั้งแพ็กเกจพื้นฐาน (สำหรับ Ubuntu / Debian) ---
@@ -33,7 +36,7 @@ fi
 mkdir -p "${VT_HOME}/tw-stock" "${VT_HOME}/skills" "${VT_HOME}/memory" "${SIGNALS_DIR}"
 
 # --- 2. ดึงและติดตั้ง Vibe-Trading จาก GitHub อัตโนมัติ ---
-echo "📦 [1/4] กำลังติดตั้ง Vibe-Trading..."
+echo "📦 [1/5] กำลังติดตั้ง Vibe-Trading..."
 if [ ! -d "${VT_DIR}" ]; then
     git clone https://github.com/kpxintelligence/Vibe-Trading.git "${VT_DIR}"
 else
@@ -45,6 +48,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -e ".[keyring]"
+pip install fastapi uvicorn ccxt pydantic
 deactivate
 
 cat > "${VT_DIR}/agent/.env" <<EOF
@@ -60,20 +64,20 @@ cp "${VT_DIR}/agent/.env" "${VT_HOME}/.env"
 chmod 600 "${VT_DIR}/agent/.env" "${VT_HOME}/.env"
 
 # --- 3. ดึงและติดตั้ง OpenSpace (Self-Evolving Skills Engine) ---
-echo "🧬 [2/4] กำลังติดตั้ง OpenSpace..."
+echo "🧬 [2/5] กำลังติดตั้ง OpenSpace..."
 if [ ! -d "${OS_DIR}" ]; then
     git clone https://github.com/HKUDS/OpenSpace.git "${OS_DIR}" || mkdir -p "${OS_DIR}"
 fi
 "${VT_DIR}/.venv/bin/pip" install openspace-ai 2>/dev/null || true
 
 # --- 4. ติดตั้งมือปืนพอร์ตที่ 1 (Delta-Neutral + TWAP Executor) ---
-echo "🛡️ [3/4] กำลังติดตั้งระบบมือปืนพอร์ตที่ 1 (Delta-Neutral + TWAP ซอยไม้ใหญ่)..."
+echo "🛡️ [3/5] กำลังติดตั้งระบบมือปืนพอร์ตที่ 1 (Delta-Neutral + TWAP ซอยไม้ใหญ่)..."
 mkdir -p "${HB_DIR}"
 cp "${REPO_ROOT}/executors/delta_neutral_executor.py" "${HB_DIR}/delta_neutral_executor.py"
 chmod +x "${HB_DIR}/delta_neutral_executor.py"
 
 # --- 5. ติดตั้ง Freqtrade + กลยุทธ์ Pyramiding (พอร์ตที่ 2: ล่าแจ็กพอต) ---
-echo "🚀 [4/4] กำลังติดตั้ง Freqtrade สำหรับพอร์ตซิ่ง (Alpha-Rocket)..."
+echo "🚀 [4/5] กำลังติดตั้ง Freqtrade สำหรับพอร์ตซิ่ง (Alpha-Rocket)..."
 mkdir -p "${FT_DIR}/user_data/strategies"
 python3 -m venv "${FT_DIR}/.venv"
 "${FT_DIR}/.venv/bin/pip" install --upgrade pip
@@ -95,7 +99,36 @@ fi
 mkdir -p "${VT_HOME}/skills/barbell-master-policy"
 cp "${REPO_ROOT}/skills/barbell-master-policy/SKILL.md" "${VT_HOME}/skills/barbell-master-policy/SKILL.md"
 
-# --- 7. สร้างไฟล์ตั้งค่า MCP สำหรับ Grokbot / Claude / Cursor ---
+# --- 7. ติดตั้งและเปิดรัน Master Command Center Dashboard (Port 8800) ---
+echo "🌐 [5/5] กำลังติดตั้งหน้าเว็บ Master Command Center Dashboard (พอร์ต ${DASHBOARD_PORT})..."
+mkdir -p "${DB_DIR}"
+cp "${REPO_ROOT}/dashboard/server.py" "${DB_DIR}/server.py"
+chmod +x "${DB_DIR}/server.py"
+
+if command -v systemctl >/dev/null 2>&1; then
+    sudo tee /etc/systemd/system/quant-dream-dashboard.service > /dev/null <<SVCEOF
+[Unit]
+Description=Quant Dream Team Master Command Center Dashboard
+After=network.target
+
+[Service]
+Type=simple
+User=${USER}
+WorkingDirectory=${DB_DIR}
+Environment=DASHBOARD_PORT=${DASHBOARD_PORT}
+ExecStart=${VT_DIR}/.venv/bin/python ${DB_DIR}/server.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+SVCEOF
+    sudo systemctl daemon-reload
+    sudo systemctl enable quant-dream-dashboard.service
+    sudo systemctl restart quant-dream-dashboard.service
+fi
+
+# --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ Grokbot / Claude / Cursor ---
 cat > "${VT_HOME}/grokbot_mcp_config.json" <<MCPEOF
 {
   "mcpServers": {
@@ -116,14 +149,18 @@ cat > "${VT_HOME}/grokbot_mcp_config.json" <<MCPEOF
 }
 MCPEOF
 
+VPS_IP="$(curl -s ifconfig.me || echo 'YOUR_VPS_IP')"
+
 echo ""
 echo "============================================================"
-echo "🏆 ติดตั้ง QUANT DREAM TEAM ครบทั้ง 4 ระบบเสร็จสมบูรณ์!"
+echo "🏆 ติดตั้ง QUANT DREAM TEAM ครบทั้งระบบเสร็จสมบูรณ์!"
 echo "============================================================"
+echo "🌐 เปิดหน้าเว็บ Master Dashboard (ศูนย์ควบคุมรวมทั้งระบบ ภาษาไทย):"
+echo "   👉 http://${VPS_IP}:${DASHBOARD_PORT}"
+echo ""
 echo "1. 🔬 Vibe-Trading (วิจัย + Alpha 478 ตัว) : ${VT_DIR}"
 echo "2. 🛡️ Yield TWAP Executor (พอร์ตเก็บค่าเช่า) : ${HB_DIR}/delta_neutral_executor.py"
 echo "3. 🚀 Freqtrade Pyramiding (พอร์ตล่าแจ็กพอต): ${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
-echo "4. 🔐 ตั้งค่า API Key โบรกเกอร์แบบปลอดภัย   : รันคำสั่ง ./setup-keys.sh"
 echo ""
 echo "🤖 ก๊อปปี้ JSON ด้านล่างนี้ไปใส่ในตั้งค่า MCP ของ Grokbot ได้เลย:"
 cat "${VT_HOME}/grokbot_mcp_config.json"

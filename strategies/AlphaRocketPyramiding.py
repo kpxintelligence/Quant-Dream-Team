@@ -1,26 +1,35 @@
+"""Breakout strategy with one shared risk gate for entry and pyramiding.
+Stops reduce risk but cannot guarantee prices, fills, or capital preservation.
 """
-AlphaRocketPyramiding Strategy (สำหรับ Freqtrade + Grokbot + Vibe-Trading)
---------------------------------------------------------------------------
-อัปเกรดระดับ Production (Zero-Gap Audit):
-  1. คำนวณกำไร/ขาดทุนสุทธิของวันนี้แบบอัตโนมัติ (_sync_live_daily_pnl) จากประวัติเทรดจริงของ Freqtrade
-     พร้อมรีเซ็ตเป็น 0.0% อัตโนมัติเมื่อขึ้นวันใหม่ (ไม่ต้องคอยกรอกเอง!)
-  2. วางคำสั่ง Stop-Loss ไว้บนกระดาน Binance/OKX โดยตรง (stoploss_on_exchange = True):
-     ต่อให้เซิร์ฟเวอร์ VPS เน็ตหลุดหรือไฟดับ กระดานเทรดจะยังตัดขาดทุนปกป้องเงินต้นให้คุณอัตโนมัติ 100%!
-  3. Auto-Breakeven Shield (เกราะกันทุนหาย):
-     ขยับ Stop Loss ขึ้นมาล็อกที่ +0.25% เหนือทุนทันทีเมื่อไม้บวกแตะเกณฑ์ (+1.2%)
-  4. แจ้งเตือนเข้ามือถือทันทีผ่าน ntfy.sh เมื่อถึงเป้ากำไรรายวัน หรือเมื่อสับเบรกเกอร์ป้องกันทุน
-"""
-import json
+
 import os
 import re
+import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
 from freqtrade.persistence import Trade
-from freqtrade.strategy import IStrategy
+from freqtrade.strategy import IStrategy, stoploss_from_open
 from pandas import DataFrame
+
+for _root in (
+    Path(__file__).resolve().parent.parent,
+    Path.home() / ".vibe-trading" / "lib",
+):
+    if (_root / "quant_core").is_dir():
+        sys.path.insert(0, str(_root))
+from quant_core.state import (
+    Journal,
+    SafetyError,
+    atomic_json,
+    file_lock,
+    number,
+    read_json,
+    state_dir,
+)
+from quant_core.accounting import reference_capital, risk_numbers, utc_day
 
 SAFE_NTFY_RE = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
 
@@ -37,7 +46,7 @@ class AlphaRocketPyramiding(IStrategy):
     trailing_stop_positive_offset = 0.020
     trailing_only_offset_is_reached = True
 
-    # 🛡️ วางคำสั่ง Stop-Loss ไว้บนเซิร์ฟเวอร์ของ Binance/OKX โดยตรง (VPS ดับก็ไม่พอร์ตแตก!)
+    # Exchange support, order type and stop execution must be verified per market.
     order_types = {
         "entry": "limit",
         "exit": "market",
@@ -52,7 +61,7 @@ class AlphaRocketPyramiding(IStrategy):
     position_adjustment_enable = True
     max_entry_position_adjustment = 3
 
-    VT_HOME = Path.home() / ".vibe-trading"
+    VT_HOME = state_dir()
     SIGNAL_PATH = VT_HOME / "signals" / "alpha_rocket_signals.json"
     RISK_GOV_PATH = VT_HOME / "signals" / "risk_governor.json"
     SECRETS_FILE = VT_HOME / ".broker_secrets.env"
@@ -60,8 +69,12 @@ class AlphaRocketPyramiding(IStrategy):
 
     def _notify_mobile(self, title: str, message: str):
         topic = os.getenv("NTFY_TOPIC", "").strip()
-        if not topic and self.SECRETS_FILE.exists():
-            for line in self.SECRETS_FILE.read_text(encoding="utf-8").splitlines():
+        if not topic and (self.VT_HOME / ".broker_secrets.env").exists():
+            for line in (
+                (self.VT_HOME / ".broker_secrets.env")
+                .read_text(encoding="utf-8")
+                .splitlines()
+            ):
                 if "NTFY_TOPIC=" in line:
                     topic = line.split("NTFY_TOPIC=", 1)[1].strip().strip('"')
         if not topic or not SAFE_NTFY_RE.fullmatch(topic):
@@ -79,56 +92,157 @@ class AlphaRocketPyramiding(IStrategy):
             pass
 
     def _load_grokbot_signals(self) -> dict:
-        if self.SIGNAL_PATH.exists():
-            try:
-                return json.loads(self.SIGNAL_PATH.read_text(encoding="utf-8"))
-            except Exception:
-                return {}
-        return {}
+        try:
+            signals = read_json(self.SIGNAL_PATH)
+            now = datetime.now(timezone.utc)
+            return {
+                pair: value
+                for pair, value in signals.items()
+                if isinstance(value, dict)
+                and value.get("valid_until")
+                and datetime.fromisoformat(value["valid_until"]).astimezone(
+                    timezone.utc
+                )
+                > now
+            }
+        except Exception:
+            return {}
 
     def _load_risk_governor(self) -> dict:
-        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        default_gov = {
-            "risk_mode": "balanced",
-            "daily_profit_target_pct": 1.5,
-            "daily_max_loss_pct": 1.5,
-            "current_daily_pnl_pct": 0.0,
-            "daily_pnl_date": today_str,
-            "on_target_reached": "house_money_trailing",
-            "auto_breakeven_trigger_pct": 1.2,
-            "auto_breakeven_lock_pct": 0.25,
-            "principal_protection_house_money_only": False,
-            "max_pyramiding_levels": 2,
-            "stake_multiplier": 1.0,
+        gov = read_json(self.RISK_GOV_PATH)
+        # Missing or malformed policy cannot silently enable risk.
+        for field in (
+            "daily_max_loss_pct",
+            "daily_profit_target_pct",
+            "stake_multiplier",
+        ):
+            number(gov.get(field), minimum=0.001)
+        return gov
+
+    def _risk_state(self, current_time):
+        gov = self._load_risk_governor()
+        capital = reference_capital(self.config)
+        today = utc_day(current_time)
+        closed = Trade.get_trades_proxy(is_open=False)
+        opened = Trade.get_trades_proxy(is_open=True)
+        realized = sum(
+            number(t.close_profit_abs)
+            for t in closed
+            if t.close_date_utc and utc_day(t.close_date_utc) == today
+        )
+        total_closed = sum(number(t.close_profit_abs) for t in closed)
+        unrealized = 0.0
+        positions = []
+        for trade in opened:
+            ticker = self.dp.ticker(trade.pair)
+            stamp = number(ticker.get("timestamp"), minimum=1) / 1000
+            if not -10 <= current_time.timestamp() - stamp <= 120:
+                raise SafetyError("Open position quote is stale")
+            price = number(
+                ticker.get("bid" if not trade.is_short else "ask"), minimum=0.000001
+            )
+            pnl = number(trade.calc_profit(price))
+            unrealized += pnl
+            positions.append(
+                {
+                    "symbol": trade.pair,
+                    "side": "short" if trade.is_short else "long",
+                    "stake_usd": number(trade.stake_amount, minimum=0),
+                    "unrealized_usd": pnl,
+                    "notional_usd": number(trade.amount, minimum=0) * price,
+                }
+            )
+        partial_realized = sum(number(getattr(t, "realized_profit", 0)) for t in opened)
+        # Partial realized gains are excluded from today's spendable profit budget.
+        numbers = risk_numbers(realized, unrealized + min(0, partial_realized), capital)
+        mode = "paper" if self.config.get("dry_run", True) else "live"
+        runtime_path = self.VT_HOME / "signals" / ("alpha_risk_" + mode + ".json")
+        with file_lock(str(runtime_path), self.VT_HOME):
+            previous = read_json(runtime_path)
+            same_day = previous.get("date") == today
+            loss_locked = (same_day and previous.get("loss_locked", False)) or numbers[
+                "current_daily_pnl_pct"
+            ] <= -number(gov["daily_max_loss_pct"], minimum=0.001)
+            profit_locked = (same_day and previous.get("profit_locked", False)) or (
+                gov.get("on_target_reached") == "lock_and_rest"
+                and numbers["current_daily_pnl_pct"]
+                >= number(gov["daily_profit_target_pct"], minimum=0.001)
+            )
+            runtime = {
+                **numbers,
+                "date": today,
+                "mode": mode,
+                "updated_at": current_time.isoformat(),
+                "loss_locked": bool(loss_locked),
+                "profit_locked": bool(profit_locked),
+                "data_status": "fresh",
+                "positions": positions,
+                "equity_usd": capital + total_closed + partial_realized + unrealized,
+                "source": "Freqtrade strategy ledger + fresh quotes (not broker account equity)",
+            }
+            just_locked_loss = bool(loss_locked) and not (
+                same_day and previous.get("loss_locked")
+            )
+            just_locked_profit = bool(profit_locked) and not (
+                same_day and previous.get("profit_locked")
+            )
+            atomic_json(runtime_path, runtime)
+        if just_locked_loss or just_locked_profit:
+            self._notify_mobile(
+                "Quant Risk Gate",
+                f"Alpha {mode}: {'daily loss limit' if just_locked_loss else 'profit target lock'}; new exposure blocked. Risk return {numbers['current_daily_pnl_pct']:.2f}%. Existing positions still require monitoring.",
+            )
+        # One observation per minute; history begins when this version is running.
+        snapshot = {
+            **runtime,
+            "updated_at": current_time.replace(second=0, microsecond=0).isoformat(),
         }
-        if self.RISK_GOV_PATH.exists():
-            try:
-                data = json.loads(self.RISK_GOV_PATH.read_text(encoding="utf-8"))
-                default_gov.update(data)
-            except Exception:
-                pass
+        Journal(self.VT_HOME).snapshot(mode, "alpha", snapshot)
+        return gov, runtime
 
-        # รีเซ็ตสถิติกำไร/ขาดทุนรายวันอัตโนมัติเมื่อขึ้นวันใหม่
-        if default_gov.get("daily_pnl_date") != today_str:
-            default_gov["daily_pnl_date"] = today_str
-            default_gov["current_daily_pnl_pct"] = 0.0
-            default_gov["notified_state"] = ""
-
-        # คำนวณกำไร/ขาดทุนจริงของวันนี้จากฐานข้อมูล Trade ของ Freqtrade อัตโนมัติ
+    def _increase_gate(self, current_time):
         try:
-            closed_today = Trade.get_trades_proxy(is_open=False)
-            pnl_ratios = []
-            for t in closed_today:
-                if t.close_date_utc and t.close_date_utc.strftime("%Y-%m-%d") == today_str:
-                    pnl_ratios.append(float(t.close_profit or 0.0) * 100.0)
-            if pnl_ratios:
-                default_gov["current_daily_pnl_pct"] = round(sum(pnl_ratios), 2)
-                self.RISK_GOV_PATH.parent.mkdir(parents=True, exist_ok=True)
-                self.RISK_GOV_PATH.write_text(json.dumps(default_gov, indent=2, ensure_ascii=False), encoding="utf-8")
+            if self.HALT_FILE.exists():
+                return None
+            gov, state = self._risk_state(current_time)
+            if state["loss_locked"] or state["profit_locked"]:
+                return None
+            return gov, state
         except Exception:
-            pass
+            return None
 
-        return default_gov
+    def _stake_limit(self, proposed, minimum, maximum, gov, state):
+        multiplier = number(gov["stake_multiplier"], minimum=0)
+        pnl = state["current_daily_pnl_pct"]
+        if pnl <= -number(gov["daily_max_loss_pct"]) * 0.5:
+            multiplier *= 0.5
+        if (
+            pnl >= number(gov["daily_profit_target_pct"])
+            and gov.get("on_target_reached") == "house_money_trailing"
+        ):
+            multiplier *= 0.25
+        amount = min(
+            number(proposed, minimum=0) * multiplier, number(maximum, minimum=0)
+        )
+        if gov.get("principal_protection_house_money_only"):
+            committed = sum(p["stake_usd"] for p in state["positions"])
+            amount = min(
+                amount,
+                max(
+                    0,
+                    state["realized_today_usd"]
+                    + min(0, state["unrealized_usd"])
+                    - committed,
+                ),
+            )
+        return amount if amount >= (minimum or 0) else 0.0
+
+    def bot_loop_start(self, current_time, **kwargs):
+        try:
+            self._risk_state(current_time)
+        except Exception:
+            # Entry/adjustment gates also check directly and fail closed.
+            pass
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         dataframe["ema20"] = dataframe["close"].ewm(span=20, adjust=False).mean()
@@ -182,35 +296,7 @@ class AlphaRocketPyramiding(IStrategy):
         side: str,
         **kwargs,
     ) -> bool:
-        if self.HALT_FILE.exists():
-            return False
-
-        gov = self._load_risk_governor()
-        daily_pnl = float(gov.get("current_daily_pnl_pct", 0.0))
-        max_loss = -abs(float(gov.get("daily_max_loss_pct", 1.5)))
-        target_profit = abs(float(gov.get("daily_profit_target_pct", 1.5)))
-
-        if daily_pnl <= max_loss:
-            if gov.get("notified_state") != "max_loss":
-                gov["notified_state"] = "max_loss"
-                self.RISK_GOV_PATH.write_text(json.dumps(gov, indent=2, ensure_ascii=False), encoding="utf-8")
-                self._notify_mobile(
-                    "🛑 สับเบรกเกอร์พิทักษ์เงินต้นรายวัน",
-                    f"วันนี้พอร์ตซิ่งแตะลิมิต {daily_pnl}% แล้ว ระบบล็อกหยุดเปิดไม้ใหม่ตลอดวันนี้เพื่อรักษาเงินต้น 100%",
-                )
-            return False
-
-        if daily_pnl >= target_profit and gov.get("on_target_reached") == "lock_and_rest":
-            if gov.get("notified_state") != "target_locked":
-                gov["notified_state"] = "target_locked"
-                self.RISK_GOV_PATH.write_text(json.dumps(gov, indent=2, ensure_ascii=False), encoding="utf-8")
-                self._notify_mobile(
-                    "🎯 ถึงเป้ากำไรรายวันแล้ว! (ล็อกกำไร 100%)",
-                    f"วันนี้ทำกำไรได้ +{daily_pnl}% ทะลุเป้า +{target_profit}% ระบบล็อกกำไรและพักผ่อนตามคำสั่ง!",
-                )
-            return False
-
-        return True
+        return self._increase_gate(current_time) is not None
 
     def custom_stake_amount(
         self,
@@ -225,22 +311,13 @@ class AlphaRocketPyramiding(IStrategy):
         side: str,
         **kwargs,
     ) -> float:
-        gov = self._load_risk_governor()
-        multiplier = float(gov.get("stake_multiplier", 1.0))
-        daily_pnl = float(gov.get("current_daily_pnl_pct", 0.0))
-        max_loss = -abs(float(gov.get("daily_max_loss_pct", 1.5)))
-        target_profit = abs(float(gov.get("daily_profit_target_pct", 1.5)))
-
-        if daily_pnl <= (max_loss * 0.5):
-            multiplier *= 0.5
-
-        if daily_pnl >= target_profit and gov.get("on_target_reached") == "house_money_trailing":
-            multiplier *= 0.25
-
-        adjusted = proposed_stake * multiplier
-        if min_stake and adjusted < min_stake:
-            return min_stake
-        return min(adjusted, max_stake)
+        gate = self._increase_gate(current_time)
+        if gate is None:
+            return 0.0
+        try:
+            return self._stake_limit(proposed_stake, min_stake, max_stake, *gate)
+        except Exception:
+            return 0.0
 
     def custom_stoploss(
         self,
@@ -252,37 +329,53 @@ class AlphaRocketPyramiding(IStrategy):
         after_fill: bool,
         **kwargs,
     ) -> Optional[float]:
-        gov = self._load_risk_governor()
-        trigger = float(gov.get("auto_breakeven_trigger_pct", 1.2)) / 100.0
-        lock_profit = float(gov.get("auto_breakeven_lock_pct", 0.25)) / 100.0
-
-        mode = gov.get("risk_mode", "balanced")
-        base_sl = -0.012 if mode == "conservative" else (-0.018 if mode == "balanced" else -0.025)
-
-        if current_profit >= trigger:
-            return max(base_sl, -(current_profit - lock_profit))
-
-        return base_sl
+        try:
+            gov = self._load_risk_governor()
+            trigger = (
+                number(gov.get("auto_breakeven_trigger_pct", 1.2), minimum=0) / 100
+            )
+            lock = number(gov.get("auto_breakeven_lock_pct", 0.25), minimum=0) / 100
+            if current_profit >= trigger and current_profit > lock:
+                return stoploss_from_open(
+                    lock,
+                    current_profit,
+                    is_short=trade.is_short,
+                    leverage=trade.leverage,
+                )
+            return -0.012 if gov.get("risk_mode") == "conservative" else -0.018
+        except Exception:
+            return None  # Keep the existing stop if configuration is unreadable.
 
     def adjust_trade_position(
-        self, trade: Trade, current_time: datetime, current_rate: float, current_profit: float, min_stake: Optional[float], max_stake: float, **kwargs
-    ) -> Optional[float]:
-        gov = self._load_risk_governor()
-        max_levels = int(gov.get("max_pyramiding_levels", 2))
-        count_of_entries = trade.nr_of_successful_entries
-
-        if count_of_entries > max_levels:
+        self,
+        trade,
+        current_time,
+        current_rate,
+        current_profit,
+        min_stake,
+        max_stake,
+        **kwargs,
+    ):
+        gate = self._increase_gate(current_time)
+        if gate is None or trade.has_open_orders:
             return None
-
-        base_stake = trade.stake_amount / max(count_of_entries, 1)
-
-        if count_of_entries == 1 and current_profit >= 0.03:
-            return base_stake * 0.5
-        if count_of_entries == 2 and current_profit >= 0.06:
-            return base_stake * 0.5
-        if count_of_entries == 3 and current_profit >= 0.10:
-            return base_stake * 0.5
-        return None
+        gov, state = gate
+        count = trade.nr_of_successful_entries
+        if count > min(3, int(gov.get("max_pyramiding_levels", 2))) or count not in (
+            1,
+            2,
+            3,
+        ):
+            return None
+        if current_profit < {1: 0.03, 2: 0.06, 3: 0.10}[count]:
+            return None
+        try:
+            amount = self._stake_limit(
+                trade.stake_amount / count * 0.5, min_stake, max_stake, gov, state
+            )
+            return amount if amount > 0 else None
+        except Exception:
+            return None
 
     def custom_exit(
         self,
@@ -296,9 +389,12 @@ class AlphaRocketPyramiding(IStrategy):
         """
         ⏱️ Hummingbot Triple-Barrier Time-Stop (ตัดจบเมื่อหมดเวลา):
         หากถือไม้ซิ่งเกินเวลาที่กำหนด (เช่น 6 ชั่วโมง) แล้วกราฟยังซึมไม่วิ่งไปถึงจุดเลื่อนบังทุน (+1.2%)
-        ให้สั่งปิดไม้คืนเงินต้นออกมาทันที ไม่ปล่อยให้เงินจมหรือรอจนโดนทุบ!
+        ส่งสัญญาณปิดสถานะเมื่อถึงเวลา ราคาปิดจริงขึ้นกับตลาดและโบรกเกอร์
         """
-        gov = self._load_risk_governor()
+        try:
+            gov = self._load_risk_governor()
+        except Exception:
+            gov = {}
         max_hours = float(gov.get("time_stop_hours", 6.0))
         trigger_pct = float(gov.get("auto_breakeven_trigger_pct", 1.2)) / 100.0
 
@@ -306,7 +402,11 @@ class AlphaRocketPyramiding(IStrategy):
             open_dt = trade.open_date_utc
             if open_dt.tzinfo is None:
                 open_dt = open_dt.replace(tzinfo=timezone.utc)
-            now_dt = current_time if current_time.tzinfo else current_time.replace(tzinfo=timezone.utc)
+            now_dt = (
+                current_time
+                if current_time.tzinfo
+                else current_time.replace(tzinfo=timezone.utc)
+            )
             elapsed_hours = (now_dt - open_dt).total_seconds() / 3600.0
             if elapsed_hours >= max_hours and current_profit < trigger_pct:
                 return "triple_barrier_time_stop"

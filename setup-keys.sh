@@ -1,103 +1,57 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# 🔐 ตู้เซฟตั้งค่า API Key โบรกเกอร์แบบปลอดภัย (Interactive Vault Wizard)
-# - ซ่อนตัวอักษรเวลาวางคีย์บนหน้าจอ (ไม่โชว์บนจอ และไม่ค้างใน bash history)
-# - ล็อกสิทธิ์ไฟล์ chmod 600 (อ่านได้เฉพาะเจ้าของเครื่อง)
-# - ไม่ต้องส่ง API Key ผ่านแชท AI
-# ==============================================================================
-
+# Interactive credentials stay in process memory; never pass secrets in argv.
 set -euo pipefail
-
-VT_HOME="${HOME}/.vibe-trading"
-SECRETS_FILE="${VT_HOME}/.broker_secrets.env"
-SIGNALS_FILE="${VT_HOME}/signals/yield_vault_target.json"
-
-mkdir -p "${VT_HOME}/signals"
-
-echo "============================================================"
-echo "🔐 ตู้เซฟตั้งค่า API Key โบรกเกอร์แบบปลอดภัย (ซ่อนรหัสอัตโนมัติ)"
-echo "============================================================"
-echo "⚠️ กฎเหล็กก่อนสร้างคีย์ในเว็บ Binance / OKX:"
-echo "  1. ห้ามติ๊กช่อง 'Enable Withdrawals (อนุญาตให้ถอนเงิน)' เด็ดขาด!"
-echo "  2. ให้ล็อก IP (Restrict access to trusted IPs) เป็นเลข IP ของ VPS เครื่องนี้:"
-echo "     👉 IP ของเครื่องคุณคือ: $(curl -s ifconfig.me || echo 'ดูในหน้าเว็บ VPS')"
-echo "============================================================"
-echo ""
-
-read -rp "เลือกโบรกเกอร์ (พิมพ์ binance หรือ okx) [กด Enter = binance]: " BROKER_NAME
-BROKER_NAME="${BROKER_NAME:-binance}"
-
-echo ""
-echo "📋 ขั้นที่ 1: ใส่คีย์สำหรับพอร์ตที่ 1 (Yield-Vault เก็บค่าเช่าความเสี่ยงต่ำ)"
-read -rsp "👉 คลิกขวาวาง API Key (จะไม่โชว์ตัวอักษร วางเสร็จกด Enter ได้เลย): " YIELD_KEY
-echo " ✅ รับค่าแล้ว"
-read -rsp "👉 คลิกขวาวาง Secret Key (วางเสร็จกด Enter ได้เลย): " YIELD_SECRET
-echo " ✅ รับค่าแล้ว"
-
-echo ""
-echo "📋 ขั้นที่ 2: ใส่คีย์สำหรับพอร์ตที่ 2 (Alpha-Rocket พอร์ตซิ่ง) [ถ้าใช้คีย์เดียวกัน กด Enter ข้ามได้]"
-read -rsp "👉 คลิกขวาวาง API Key พอร์ต 2 (หรือกด Enter ข้าม): " ALPHA_KEY
-echo " ✅"
-read -rsp "👉 คลิกขวาวาง Secret Key พอร์ต 2 (หรือกด Enter ข้าม): " ALPHA_SECRET
-echo " ✅"
-
-echo ""
-read -rp "ต้องการเริ่มที่โหมดไหน? (พิมพ์ 1 = โหมดจำลองไม่ใช้เงินจริง, พิมพ์ 2 = เทรดเงินจริง) [กด Enter = 1]: " RUN_MODE
-RUN_MODE="${RUN_MODE:-1}"
-
-if [ "${RUN_MODE}" = "2" ]; then
-    DRY_RUN_BOOL="false"
-    MODE_LABEL="LIVE (เทรดเงินจริง)"
-else
-    DRY_RUN_BOOL="true"
-    MODE_LABEL="DRY-RUN (โหมดจำลองปลอดภัย ไม่เสียเงินจริง)"
-fi
-
-umask 077
-python3 - "${SECRETS_FILE}" "${BROKER_NAME}" "${YIELD_KEY}" "${YIELD_SECRET}" "${ALPHA_KEY:-${YIELD_KEY}}" "${ALPHA_SECRET:-${YIELD_SECRET}}" <<'PYEOF'
-import os
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3 - "${REPO_ROOT}" <<'PY'
+from pathlib import Path
+import getpass
 import sys
-
-secrets_path, broker, y_key, y_sec, a_key, a_sec = sys.argv[1:7]
-allowed = {"binance", "okx", "bybit", "bitget", "gate", "kucoin", "hyperliquid"}
-broker = broker.strip().lower() or "binance"
-if broker not in allowed:
-    raise SystemExit(f"Unsupported exchange: {broker}")
-
-def clean(v: str) -> str:
-    v = v.strip()
-    if any(ch in v for ch in ('\r', '\n', '\0', '"', '$', '`', '\\')):
-        raise SystemExit("Invalid characters detected in API key/secret")
-    return v
-
-lines = [
-    f'export BROKER_EXCHANGE="{broker}"',
-    f'export YIELD_API_KEY="{clean(y_key)}"',
-    f'export YIELD_API_SECRET="{clean(y_sec)}"',
-    f'export ALPHA_API_KEY="{clean(a_key)}"',
-    f'export ALPHA_API_SECRET="{clean(a_sec)}"',
-]
-with open(secrets_path, "w", encoding="utf-8") as fh:
-    fh.write("\n".join(lines) + "\n")
-os.chmod(secrets_path, 0o600)
-PYEOF
-chmod 600 "${SECRETS_FILE}"
-
-cat > "${SIGNALS_FILE}" <<EOF
-{
-  "exchange": "${BROKER_NAME}",
-  "symbol_spot": "BTC/USDT",
-  "symbol_perp": "BTC/USDT:USDT",
-  "total_notional_usdt": 1000.0,
-  "twap_slices": 5,
-  "interval_sec": 10,
-  "dry_run": ${DRY_RUN_BOOL},
-  "updated_by": "safe_wizard"
-}
-EOF
-
-echo ""
-echo "============================================================"
-echo "✅ บันทึกคีย์เข้าตู้เซฟเรียบร้อย! (โหมดปัจจุบัน: ${MODE_LABEL})"
-echo "🔒 ล็อกสิทธิ์ไฟล์ปลอดภัยที่: ${SECRETS_FILE}"
-echo "============================================================"
+sys.path.insert(0,sys.argv[1])
+from quant_core.state import Journal, SafetyError, atomic_json, atomic_text, file_lock, read_json, state_dir
+sys.stdin=open('/dev/tty')
+root=state_dir()
+exchange=(input('Exchange [binance]: ').strip() or 'binance').lower()
+if exchange not in {'binance','okx','bybit','bitget','gate','kucoin'}: raise SystemExit('Unsupported exchange')
+def clean(value):
+    value=value.strip()
+    if any(c in value for c in '\r\n\0"$`\\'): raise SystemExit('Invalid secret characters')
+    return value
+print('เว้นว่างเพื่อเก็บค่าเดิม คีย์ Alpha ต้องแยกบัญชีจาก Yield')
+ykey=clean(getpass.getpass('Yield key: '));ysecret=clean(getpass.getpass('Yield secret: '))
+ypassword=clean(getpass.getpass('Yield API passphrase (OKX/Bitget/KuCoin): ')) if exchange in {'okx','bitget','kucoin'} else ''
+akey=clean(getpass.getpass('Alpha key (optional): '));asecret=clean(getpass.getpass('Alpha secret (optional): '))
+apassword=clean(getpass.getpass('Alpha API passphrase: ')) if akey and exchange in {'okx','bitget','kucoin'} else ''
+mode=input('Yield mode: 1 = Dry-run, 2 = Live [1]: ').strip() or '1'
+if mode not in {'1','2'}: raise SystemExit('Invalid mode')
+with file_lock('broker-credentials',root):
+    with Journal(root).db() as db:
+        if db.execute("SELECT 1 FROM holds UNION ALL SELECT 1 FROM jobs WHERE status IN ('queued','running','needs_reconciliation','awaiting_fills') LIMIT 1").fetchone(): raise SystemExit('Reconcile active jobs before changing credentials')
+    mapping=read_json(root/'exchange_credentials.json');saved=mapping.get(exchange,{})
+    for field,value in [('api_key',ykey),('api_secret',ysecret),('password',ypassword)]:
+        if value:saved[field]=value
+    if bool(saved.get('api_key'))!=bool(saved.get('api_secret')): raise SystemExit('Both Yield key and secret are required')
+    if saved.get('api_key') and exchange in {'okx','bitget','kucoin'} and not saved.get('password'): raise SystemExit('API passphrase is required')
+    if bool(akey)!=bool(asecret): raise SystemExit('Both Alpha key and secret are required')
+    if akey and akey==saved.get('api_key'): raise SystemExit('Use independent accounts/keys for Alpha and Yield')
+    if akey and exchange in {'okx','bitget','kucoin'} and not apassword: raise SystemExit('Alpha API passphrase is required')
+    values={};path=root/'.broker_secrets.env'
+    if path.exists():
+        for line in path.read_text().splitlines():
+            if line.startswith('export ') and '=' in line:
+                k,v=line[7:].split('=',1);values[k.strip()]=v.strip().strip('"')
+    values.update(BROKER_EXCHANGE=exchange,YIELD_API_KEY=saved.get('api_key',''),YIELD_API_SECRET=saved.get('api_secret',''))
+    if akey:
+        values.update(ALPHA_EXCHANGE=exchange,ALPHA_API_KEY=akey,ALPHA_API_SECRET=asecret,ALPHA_PASSPHRASE=apassword)
+        cfgpath=Path.home()/'freqtrade-alpha/user_data/config.json'
+        if cfgpath.exists():
+            with file_lock(str(cfgpath),root):
+                cfg=read_json(cfgpath);cfg.setdefault('exchange',{}).update(name=exchange,key=akey,secret=asecret,password=apassword);atomic_json(cfgpath,cfg)
+    if saved:mapping[exchange]=saved
+    atomic_json(root/'exchange_credentials.json',mapping)
+    atomic_text(path,''.join(f'export {key}="{clean(value)}"\n' for key,value in values.items()))
+    cfgpath=root/'signals/yield_vault_target.json'
+    with file_lock(str(cfgpath),root):
+        cfg=read_json(cfgpath) or {'symbol_spot':'BTC/USDT','symbol_perp':'BTC/USDT:USDT','total_notional_usdt':1000,'twap_slices':5,'interval_sec':10,'action':'open'}
+        cfg.update(exchange=exchange,dry_run=mode!='2');atomic_json(cfgpath,cfg)
+print('บันทึกแล้ว ไม่มีการส่งคำสั่งซื้อขาย; Alpha เปลี่ยนคีย์เมื่อ restart Freqtrade')
+PY

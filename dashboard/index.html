@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#193f35" />
+    <meta
+      name="description"
+      content="Quant Dream Team — ภาพรวมพอร์ต กลยุทธ์ และการควบคุมความเสี่ยงในพื้นที่เดียว"
+    />
+    <title>Quant Dream Team — Portfolio workspace</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/dashboard.css?v=execution-3" />
+    <script src="/static/dashboard.js?v=execution-3" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
+    <svg
+      class="icon-library"
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <symbol id="i-grid" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </symbol>
+        <symbol id="i-yield" viewBox="0 0 24 24">
+          <path d="M4 20V10m8 10V4m8 16v-7M2 20h20" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </symbol>
+        <symbol id="i-alpha" viewBox="0 0 24 24">
+          <path d="m3 17 6-7 5 4 7-10m-6 0h6v6" />
+        </symbol>
+        <symbol id="i-etf" viewBox="0 0 24 24">
+          <path d="m3 8 9-5 9 5M3 9h18M5 10v8m7-8v8m7-8v8M3 21h18M3 18h18" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z" />
+          <path d="m8 12 3 3 5-6" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+          <path d="M4 7h16M4 17h16" />
+          <circle cx="9" cy="7" r="3" />
+          <circle cx="16" cy="17" r="3" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24">
+          <path d="M20 7v5h-5M4 17v-5h5" />
+          <path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1" />
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+        </symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <rect x="5" y="10" width="14" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect x="4" y="4" width="16" height="16" rx="3" />
+          <path d="M9 9v6m6-6v6" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="m5 12 4 4L19 6" />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24">
+          <path d="m6 6 12 12M6 18 18 6" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <aside class="sidebar" id="sidebar" aria-label="เมนูหลัก">
+      <a class="brand" href="#overview" aria-label="Quant Dream Team ภาพรวม"
+        ><span class="brand-mark">q<span>.</span></span
+        ><span>QUANT<span class="brand-sub">DREAM TEAM</span></span></a
+      >
+      <div class="workspace-label">
+        <span class="workspace-monogram">P</span>
+        <div>Personal workspace<small>Barbell portfolio</small></div>
+        <span class="workspace-dot"></span>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav>
+        <a
+          href="#overview"
+          data-view="overview"
+          class="nav-link active"
+          aria-current="page"
+          ><svg><use href="#i-grid" /></svg>ภาพรวม<span class="nav-shortcut"
+            >01</span
+          ></a
+        >
+        <a href="#yield" data-view="yield" class="nav-link"
+          ><svg><use href="#i-yield" /></svg>Yield Vault</a
+        >
+        <a href="#alpha" data-view="alpha" class="nav-link"
+          ><svg><use href="#i-alpha" /></svg>Alpha Rocket</a
+        >
+        <a href="#etf" data-view="etf" class="nav-link"
+          ><svg><use href="#i-etf" /></svg>US ETF</a
+        >
+        <div class="nav-label nav-divider">MANAGEMENT</div>
+        <a href="#risk" data-view="risk" class="nav-link"
+          ><svg><use href="#i-shield" /></svg>ควบคุมความเสี่ยง</a
+        >
+        <a href="#activity" data-view="activity" class="nav-link"
+          ><svg><use href="#i-clock" /></svg>บันทึกการทำงาน</a
+        >
+        <a href="#settings" data-view="settings" class="nav-link"
+          ><svg><use href="#i-settings" /></svg>การเชื่อมต่อ &amp; กฎ</a
+        >
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="desk-note">
+          <span class="note-rule"></span>
+          <p>Discipline first.<br />Opportunity follows.</p>
+          <small>THE BARBELL APPROACH</small>
+        </div>
+        <button class="account-button" id="authOpen">
+          <span class="avatar">Q</span
+          ><span
+            >บัญชีส่วนตัว<small id="accountState">ยังไม่เชื่อมต่อ</small></span
+          ><svg><use href="#i-lock" /></svg>
+        </button>
+      </div>
+    </aside>
+    <button
+      class="sidebar-scrim"
+      id="sidebarScrim"
+      hidden
+      aria-label="ปิดเมนู"
+    ></button>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <button
+            class="icon-button menu-button"
+            id="menuButton"
+            aria-label="เปิดเมนู"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            <svg><use href="#i-menu" /></svg></button
+          ><span class="breadcrumb-parent">Workspace</span
+          ><span class="breadcrumb-slash">/</span
+          ><span id="breadcrumbCurrent">ภาพรวม</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="connection-badge" id="connectionBadge"
+            ><i></i>ยังไม่เชื่อมต่อ</span
+          ><button
+            class="button halt-button"
+            id="haltButton"
+            aria-label="หยุดฉุกเฉิน"
+            data-mutation
+            disabled
+          >
+            <svg><use href="#i-stop" /></svg><span>หยุดฉุกเฉิน</span>
+          </button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1">
+        <div class="notice preview-notice" id="previewNotice" hidden>
+          <span
+            ><strong>พื้นที่ตัวอย่าง</strong>
+            ข้อมูลสมมติสำหรับดูหน้าตาและทดลองใช้งาน</span
+          ><a href="/">เชื่อมต่อข้อมูลจริง <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="notice" id="connectNotice">
+          <span
+            >เชื่อมต่อ dashboard เพื่อดูข้อมูลของคุณ
+            หรือสำรวจด้วยข้อมูลตัวอย่าง</span
+          >
+          <div class="inline-actions">
+            <a class="text-link" href="/?preview=1">ดูตัวอย่าง</a
+            ><button class="text-link" id="connectButton">
+              ใส่รหัสเข้าใช้งาน →
+            </button>
+          </div>
+        </div>
+        <div
+          class="notice error-notice"
+          id="errorBanner"
+          role="alert"
+          hidden
+        ></div>
+        <div class="notice error-notice" id="haltBanner" hidden>
+          <span><strong>ระบบหยุดฉุกเฉิน</strong> มีคำสั่งระงับการเทรดอยู่</span
+          ><button class="button" id="resumeButton" data-mutation disabled>
+            ปลดล็อกระบบ
+          </button>
+        </div>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow" id="pageEyebrow">YOUR PORTFOLIO, IN FOCUS</p>
+            <h1 id="pageTitle">ภาพรวมพอร์ต</h1>
+            <p class="page-description" id="pageDescription">
+              มองภาพรวมให้ชัด ก่อนตัดสินใจครั้งต่อไป
+            </p>
+          </div>
+          <div class="page-actions">
+            <button
+              class="icon-button"
+              id="refreshButton"
+              aria-label="รีเฟรชข้อมูล"
+            >
+              <svg><use href="#i-refresh" /></svg></button
+            ><button
+              class="icon-button"
+              id="notifyButton"
+              aria-label="ส่งรายงานเข้ามือถือ"
+              title="ส่งรายงานเข้ามือถือ"
+              data-mutation
+              disabled
+            >
+              <svg><use href="#i-arrow" /></svg></button
+            ><button class="button" id="exportButton" disabled>
+              <svg><use href="#i-download" /></svg>ส่งออกรายงาน
+            </button>
+          </div>
+        </div>
+
+        <section class="view" id="view-overview" aria-label="ภาพรวมพอร์ต">
+          <div class="metrics-strip">
+            <div class="metric">
+              <span class="metric-label"
+                >ผลสุทธิวันนี้ <span class="tiny-tag">USD</span></span
+              ><strong class="metric-number" id="metricNet">—</strong
+              ><span class="metric-note" id="metricNetNote"
+                >รอข้อมูลรายงาน</span
+              >
+            </div>
+            <div class="metric">
+              <span class="metric-label">กำไรจากรายการที่ปิด</span
+              ><strong class="metric-number" id="metricProfit">—</strong
+              ><span class="metric-note" id="metricWins">ยังไม่มีข้อมูล</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Funding income</span
+              ><strong class="metric-number" id="metricYield">—</strong
+              ><span class="metric-note" id="metricYieldNote"
+                >รอข้อมูลรายงาน</span
+              >
+            </div>
+            <div class="metric">
+              <span class="metric-label">อัตราชนะ</span
+              ><strong class="metric-number" id="metricWinRate">—</strong
+              ><span class="metric-note" id="metricTrades"
+                >คำนวณเมื่อมีรายการที่ปิด</span
+              >
+            </div>
+          </div>
+          <article class="panel market-chart-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">MARKET CHART</p>
+                <h2>กราฟราคา</h2>
+              </div>
+              <div class="market-controls">
+                <label
+                  ><span class="sr-only">เลือกสินทรัพย์บนกราฟ</span
+                  ><select id="chartSymbol">
+                    <option value="BINANCE:BTCUSDT">BTC / USDT</option>
+                    <option value="BINANCE:ETHUSDT">ETH / USDT</option>
+                    <option value="BINANCE:SOLUSDT">SOL / USDT</option>
+                    <option value="AMEX:SPY">SPY</option>
+                    <option value="NASDAQ:QQQ">QQQ</option>
+                    <option value="AMEX:GLD">GLD</option>
+                    <option value="AMEX:SGOV">SGOV</option>
+                    <option value="NASDAQ:TQQQ">TQQQ</option>
+                    <option value="AMEX:SOXL">SOXL</option>
+                  </select></label
+                ><button class="button" id="chartLoad">โหลดใหม่</button>
+              </div>
+            </div>
+            <div id="marketChart" class="market-chart">
+              <div class="empty-state">
+                กำลังโหลดกราฟราคา<span class="small"
+                  >TradingView · ข้อมูลตลาดสาธารณะ</span
+                >
+              </div>
+            </div>
+            <p class="panel-footnote">
+              กราฟตลาดให้บริการโดย TradingView · แยกจากข้อมูลพอร์ตตัวอย่าง
+            </p>
+          </article>
+          <article class="panel portfolio-panel">
+  <div class="panel-heading"><div><p class="eyebrow">OBSERVED PORTFOLIO</p><h2>Equity &amp; Drawdown</h2></div><label>พอร์ต<select id="portfolioScope"><option value="alpha">Alpha ledger</option><option value="etf">Alpaca account</option><option value="yield">Yield / Cross positions</option></select></label></div>
+  <p class="panel-footnote" id="portfolioSource">เริ่มเก็บประวัติเมื่อ engine ทำงาน ไม่มีข้อมูลย้อนหลังจำลอง</p>
+  <div id="equityChart" class="equity-chart"><p class="empty-cell">ยังไม่มีข้อมูลพอร์ตที่บันทึก</p></div>
+  <div class="table-scroll"><table><caption>สถานะจากการตรวจสอบล่าสุด</caption><thead><tr><th>สินทรัพย์</th><th>ด้าน</th><th class="numeric">Exposure / USD</th><th class="numeric">Unrealized / USD</th></tr></thead><tbody id="positionBody"><tr><td colspan="4" class="empty-cell">ยังไม่มีข้อมูล</td></tr></tbody></table></div>
+</article>
+<div class="overview-grid">
+            <article class="panel performance-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">DAILY PERFORMANCE</p>
+                  <h2>ที่มาของผลตอบแทน</h2>
+                </div>
+                <span class="subtle-badge" id="reportDate">วันนี้ · UTC</span>
+              </div>
+              <div class="chart-summary">
+                <label class="inline-mode">รายงาน Alpha <select id="reportMode"><option value="paper">Paper</option><option value="live">Live</option></select></label>
+                <div class="chart-legend">
+                  <i class="legend-dot"></i>รับเข้า<i
+                    class="legend-dot loss"
+                  ></i
+                  >จ่ายออก
+                </div>
+              </div>
+              <div id="performanceChart" class="performance-chart">
+                <div class="empty-state">
+                  เชื่อมต่อบัญชีเพื่อดูผลการดำเนินงาน<br /><a href="/?preview=1"
+                    >สำรวจหน้าตัวอย่าง →</a
+                  >
+                </div>
+              </div>
+              <div class="panel-footnote" id="reportSource">
+                แสดงผลจากรายงานประจำวันในระบบ
+              </div>
+            </article>
+            <article class="panel allocation-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">CAPITAL ALLOCATION</p>
+                  <h2>สมดุลของพอร์ต</h2>
+                </div>
+                <a
+                  class="icon-button"
+                  href="#risk"
+                  aria-label="ตั้งค่าความเสี่ยง"
+                  ><svg><use href="#i-arrow" /></svg
+                ></a>
+              </div>
+              <div class="allocation-headline">
+                <span id="allocationPrimary">—<small>%</small></span
+                ><span class="allocation-mode" id="allocationMode"
+                  >รอข้อมูล<br /><small>สัดส่วนตามนโยบาย</small></span
+                >
+              </div>
+              <div class="allocation-track" aria-hidden="true">
+                <div id="allocationCore"></div>
+                <div id="allocationAlpha"></div>
+              </div>
+              <div class="allocation-row">
+                <span><i class="legend-dot"></i>Yield Vault</span
+                ><strong id="allocationCoreText">—</strong>
+              </div>
+              <div class="allocation-row">
+                <span><i class="legend-dot alpha"></i>Alpha Rocket</span
+                ><strong id="allocationAlphaText">—</strong>
+              </div>
+              <div class="risk-limits">
+                <div>
+                  <span>เป้ารายวัน</span><strong id="overviewTarget">—</strong>
+                </div>
+                <div>
+                  <span>เพดานขาดทุน</span
+                  ><strong class="negative" id="overviewLoss">—</strong>
+                </div>
+              </div>
+              <p class="muted small">สัดส่วนเป้าหมาย ไม่ใช่มูลค่าถือครองจริง</p>
+            </article>
+            <article class="panel watchlist-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">FUNDING WATCHLIST</p>
+                  <h2>ตลาดที่กำลังติดตาม</h2>
+                </div>
+                <a class="text-link" href="#yield"
+                  >ดูทั้งหมด <span aria-hidden="true">↗</span></a
+                >
+              </div>
+              <div
+                class="table-scroll"
+                tabindex="0"
+                role="region"
+                aria-label="ตารางข้อมูล เลื่อนแนวนอนเพื่อดูเพิ่มเติม"
+              >
+                <table>
+                  <caption class="sr-only">
+                    อัตรา Funding ของสินทรัพย์ที่ติดตาม
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>สินทรัพย์</th>
+                      <th class="numeric">Mark price</th>
+                      <th class="numeric">Funding / 8h</th>
+                      <th class="numeric">ต่อปี*</th>
+                      <th>ทิศทาง</th>
+                    </tr>
+                  </thead>
+                  <tbody id="watchlistBody">
+                    <tr>
+                      <td colspan="5" class="empty-cell">รอข้อมูลตลาด</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="panel-footnote">
+                * อัตรารายงวดคูณเป็นรายปี ไม่รวมค่าธรรมเนียม และเปลี่ยนแปลงได้
+              </div>
+            </article>
+            <article class="panel system-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">SYSTEM STATUS</p>
+                  <h2>สถานะเครื่องมือ</h2>
+                </div>
+                <span class="status-count" id="systemCount">— / 3</span>
+              </div>
+              <div id="systemList" class="system-list">
+                <p class="muted">รอข้อมูลการติดตั้ง</p>
+              </div>
+              <a class="panel-bottom-link" href="#settings"
+                >จัดการการเชื่อมต่อ <svg><use href="#i-arrow" /></svg
+              ></a>
+            </article>
+            <article class="panel activity-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">ACTIVITY LOG</p>
+                  <h2>ความเคลื่อนไหวล่าสุด</h2>
+                </div>
+                <a class="text-link" href="#activity">ดูบันทึกทั้งหมด ↗</a>
+              </div>
+              <div id="recentActivity">
+                <p class="empty-cell">ยังไม่มีบันทึก</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-yield" aria-label="Yield Vault" hidden>
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">FUNDING RATES</p>
+                <h2>อัตรา Funding ล่าสุด</h2>
+              </div>
+              <button class="button" id="fundingRefresh">รีเฟรชตลาด</button>
+            </div>
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="ตารางข้อมูล เลื่อนแนวนอนเพื่อดูเพิ่มเติม"
+            >
+              <table>
+                <caption class="sr-only">
+                  อัตรา Funding และระยะคืนทุนค่าธรรมเนียม
+                </caption>
+                <thead>
+                  <tr>
+                    <th>สินทรัพย์</th>
+                    <th class="numeric">Mark price</th>
+                    <th class="numeric">Funding / 8h</th>
+                    <th class="numeric">ต่อปี*</th>
+                    <th class="numeric">คืนค่าธรรมเนียม</th>
+                  </tr>
+                </thead>
+                <tbody id="fundingBody"></tbody>
+              </table>
+            </div>
+            <p class="panel-footnote">
+              อัตราต่อปีเป็นการประมาณจากงวดปัจจุบัน ·
+              ระยะคืนทุนใช้สมมติฐานค่าธรรมเนียม 0.14%
+            </p>
+          </article>
+          <div class="two-column section-gap">
+            <article class="panel form-panel">
+              <p class="eyebrow">EXECUTION</p>
+              <h2>แบ่งคำสั่งด้วย TWAP</h2>
+              <p class="muted">Buy spot + Short perpetual</p>
+              <form id="yieldForm">
+                <div class="form-grid">
+                  <label
+                    >คู่สินทรัพย์<select id="ySymbol">
+                      <option value="BTC/USDT">BTC / USDT</option>
+                      <option value="ETH/USDT">ETH / USDT</option>
+                      <option value="SOL/USDT">SOL / USDT</option>
+                      <option value="BNB/USDT">BNB / USDT</option>
+                    </select></label
+                  ><label
+                    >มูลค่าคำสั่ง (USDT)<input
+                      id="yNotional"
+                      type="number"
+                      min="0.01"
+                      max="5000"
+                      step="0.01"
+                      value="1000"
+                      required /></label
+                  ><label
+                    >จำนวนไม้<input
+                      id="ySlices"
+                      type="number"
+                      min="1"
+                      max="50"
+                      value="5"
+                      required /></label
+                  ><label
+                    >ช่วงห่าง (วินาที)<input
+                      id="yInterval"
+                      type="number"
+                      min="1"
+                      max="300"
+                      value="10"
+                      required /></label
+                  ><label class="full-width"
+                    >โหมดคำสั่ง<select id="yDryRun">
+                      <option value="true">จำลองคำสั่ง (Dry run)</option>
+                      <option value="false">ใช้เงินจริง (Live)</option>
+                    </select></label
+                  >
+                </div>
+                <div class="form-actions">
+                  <button
+                    class="button primary"
+                    type="submit"
+                    data-mutation
+                    disabled
+                  >
+                    บันทึกการตั้งค่า</button
+                  ><button
+                    class="button"
+                    type="button"
+                    id="yieldRun"
+                    data-mutation
+                    disabled
+                  >
+                    เริ่ม TWAP</button
+                  ><button
+                    class="button danger-text"
+                    type="button"
+                    id="yieldClose"
+                    data-mutation
+                    disabled
+                  >
+                    ปิดสองขา
+                  </button>
+                </div>
+              </form>
+            </article>
+            <article class="panel form-panel">
+              <p class="eyebrow">YIELD GUARD</p>
+              <h2>สถานะเฝ้าระวัง</h2>
+              <p class="muted" id="guardStatus">ยังไม่ได้โหลดข้อมูล</p>
+              <p class="small muted">
+                การสแกนเรียกวงจร Auto-Guard ของระบบตามการตั้งค่าปัจจุบัน
+              </p>
+              <button class="button" id="guardRefresh" data-mutation disabled>
+                สแกนด้วย Auto-Guard
+              </button>
+              <div id="guardResults" class="section-gap"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-alpha" aria-label="Alpha Rocket" hidden>
+          <article class="panel form-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">STRATEGY SIGNALS</p>
+                <h2>ทิศทางที่ส่งให้ Freqtrade</h2>
+              </div>
+              <span class="subtle-badge">Alpha Rocket</span>
+            </div>
+            <p class="muted">
+              เลือกทิศทางของแต่ละสินทรัพย์ แล้วบันทึกเพื่ออัปเดตสัญญาณ
+            </p>
+            <form id="alphaForm">
+              <div id="alphaSignals"></div>
+              <div class="form-actions">
+                <button
+                  type="submit"
+                  class="button primary"
+                  data-mutation
+                  disabled
+                >
+                  บันทึกสัญญาณ
+                </button>
+              </div>
+            </form>
+          </article>
+        </section>
+
+        <section class="view" id="view-etf" aria-label="US ETF" hidden>
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">US MARKET</p>
+                <h2>ETF &amp; ภาวะตลาด</h2>
+              </div>
+              <button class="button" id="etfRefresh">โหลดข้อมูลตลาด</button>
+            </div>
+            <div id="etfRegime" class="market-context">ยังไม่ได้โหลดข้อมูล</div>
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="ตารางข้อมูล เลื่อนแนวนอนเพื่อดูเพิ่มเติม"
+            >
+              <table>
+                <caption class="sr-only">
+                  ราคากองทุน ETF
+                </caption>
+                <thead>
+                  <tr>
+                    <th>ETF</th>
+                    <th class="numeric">ราคา</th>
+                    <th class="numeric">SMA 200</th>
+                    <th>แนวโน้ม</th>
+                    <th class="numeric">Call strike จากโมเดล</th>
+                  </tr>
+                </thead>
+                <tbody id="etfBody">
+                  <tr>
+                    <td colspan="5" class="empty-cell">
+                      กดโหลดข้อมูลตลาดเพื่อเริ่มต้น
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="etfAlpha" class="etf-alpha"></div>
+          </article>
+          <article class="panel form-panel section-gap">
+            <p class="eyebrow">REBALANCE</p>
+            <h2>ปรับสัดส่วน ETF</h2>
+            <form id="etfForm">
+              <label class="budget-label"
+                >งบประมาณ (USD)<input
+                  id="etfBudget"
+                  type="number"
+                  min="0.01"
+                  max="100000"
+                  step="0.01"
+                  value="1000"
+                  required
+              /></label>
+              <div class="form-actions">
+                <button
+                  class="button primary"
+                  type="submit"
+                  data-mutation
+                  disabled
+                >
+                  คำนวณแบบจำลอง</button
+                ><button
+                  class="button"
+                  id="etfLive"
+                  type="button"
+                  data-mutation
+                  disabled
+                >
+                  ส่งคำสั่งเงินจริง
+                </button>
+              </div>
+            </form>
+            <div id="etfResult" class="result-box" hidden></div>
+          </article>
+        </section>
+
+        <section
+          class="view"
+          id="view-risk"
+          aria-label="ควบคุมความเสี่ยง"
+          hidden
+        >
+          <article class="panel form-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">RISK POLICY</p>
+                <h2>เลือกนโยบายของคุณ</h2>
+              </div>
+              <span class="subtle-badge" id="riskDraftBadge"
+                >ค่าที่บันทึกไว้</span
+              >
+            </div>
+            <p class="muted">
+              เป้าหมายและขีดจำกัดสำหรับระบบ ไม่ใช่การรับประกันผลตอบแทน
+            </p>
+            <div class="risk-presets" role="group" aria-label="ระดับความเสี่ยง">
+              <button
+                type="button"
+                data-preset="conservative"
+                aria-pressed="false"
+              >
+                <span class="preset-number">01</span><strong>ระมัดระวัง</strong
+                ><small>Yield 95% / Alpha 5%</small></button
+              ><button
+                type="button"
+                data-preset="balanced"
+                aria-pressed="false"
+              >
+                <span class="preset-number">02</span><strong>สมดุล</strong
+                ><small>Yield 85% / Alpha 15%</small></button
+              ><button
+                type="button"
+                data-preset="aggressive"
+                aria-pressed="false"
+              >
+                <span class="preset-number">03</span><strong>เชิงรุก</strong
+                ><small>Yield 75% / Alpha 25%</small></button
+              ><button type="button" data-preset="custom" aria-pressed="false">
+                <span class="preset-number">04</span><strong>กำหนดเอง</strong
+                ><small>ปรับตามแผนของคุณ</small>
+              </button>
+            </div>
+            <form id="riskForm">
+              <div class="form-grid three-columns">
+                <label
+                  >เป้ากำไรรายวัน (%)<input
+                    id="govTarget"
+                    type="number"
+                    min="0.1"
+                    max="50"
+                    step="0.1"
+                    required /></label
+                ><label
+                  >เพดานขาดทุนรายวัน (%)<input
+                    id="govLoss"
+                    type="number"
+                    min="0.1"
+                    max="50"
+                    step="0.1"
+                    required /></label
+                ><label
+                  >จุดเลื่อน Stop loss (%)<input
+                    id="govBreakeven"
+                    type="number"
+                    min="0.1"
+                    max="20"
+                    step="0.1"
+                    required /></label
+                ><label
+                  >สัดส่วน Yield Vault (%)<input
+                    id="govCore"
+                    type="number"
+                    min="0"
+                    max="100"
+                    required /></label
+                ><label
+                  >สัดส่วน Alpha Rocket (%)<input
+                    id="govAlpha"
+                    type="number"
+                    min="0"
+                    max="100"
+                    readonly
+                    required /></label
+                ><label
+                  >เมื่อถึงเป้าหมาย<select id="govOnTarget">
+                    <option value="house_money_trailing">
+                      ล็อกกำไรส่วนใหญ่ และเดินต่อบางส่วน
+                    </option>
+                    <option value="lock_and_rest">หยุดเปิดรายการใหม่</option>
+                  </select></label
+                >
+              </div>
+              <div class="form-actions">
+                <button
+                  class="button primary"
+                  type="submit"
+                  data-mutation
+                  disabled
+                >
+                  บันทึกนโยบาย</button
+                ><button class="button" type="button" id="resetRisk">
+                  คืนค่าที่บันทึกไว้
+                </button>
+              </div>
+            </form>
+          </article>
+        </section>
+
+        <section
+          class="view"
+          id="view-activity"
+          aria-label="บันทึกการทำงาน"
+          hidden
+        >
+          <article class="panel jobs-panel"><div class="panel-heading"><div><p class="eyebrow">EXECUTION JOURNAL</p><h2>ทะเบียนคำสั่ง</h2></div><button id="jobsRefresh" class="button">รีเฟรชสถานะ</button></div><p class="panel-footnote">Queued / Running ยังไม่ใช่การยืนยัน fill · ตรวจสอบกับ broker จะไม่ส่งคำสั่งซื้อขายเพิ่ม</p><div id="jobList"><p class="empty-cell">ยังไม่มีคำสั่ง</p></div></article>
+<article class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">EXECUTION JOURNAL</p>
+                <h2>บันทึกคำสั่งล่าสุด</h2>
+              </div>
+              <label class="inline-filter"
+                ><span class="sr-only">กรองบันทึก</span
+                ><select id="activityFilter">
+                  <option value="all">ทั้งหมด</option>
+                  <option value="error">ข้อผิดพลาด / ถูกระงับ</option>
+                  <option value="other">รายการอื่น</option>
+                </select></label
+              >
+            </div>
+            <div id="allActivity"></div>
+            <p class="panel-footnote">
+              แสดงสูงสุด 15 รายการล่าสุดจาก Yield executor · เวลา Asia/Bangkok
+            </p>
+          </article>
+        </section>
+
+        <section
+          class="view"
+          id="view-settings"
+          aria-label="การเชื่อมต่อและกฎ"
+          hidden
+        >
+          <div class="two-column">
+            <article class="panel form-panel">
+              <p class="eyebrow">CONNECTIONS</p>
+              <h2>บัญชี &amp; การแจ้งเตือน</h2>
+              <p class="muted">เว้นช่องคีย์ว่างไว้เพื่อใช้ค่าที่บันทึกอยู่</p>
+              <form id="keysForm" autocomplete="off">
+                <label
+                  >Exchange<select id="keyExchange">
+                    <option value="binance">Binance</option>
+                    <option value="okx">OKX</option>
+                    <option value="bybit">Bybit</option>
+                    <option value="bitget">Bitget</option>
+                    <option value="gate">Gate.io</option>
+                    <option value="kucoin">KuCoin</option>
+                  </select></label
+                >
+                <fieldset>
+                  <legend>
+                    Yield Vault
+                    <span id="yieldKeyStatus" class="muted small"></span>
+                  </legend>
+                  <label
+                    >API key<input
+                      id="yieldKey"
+                      type="password"
+                      autocomplete="new-password" /></label
+                  ><label
+                    >API secret<input
+                      id="yieldSecret"
+                      type="password"
+                      autocomplete="new-password"
+                  /></label>
+                <label>API passphrase (OKX / Bitget / KuCoin)<input id="yieldPassphrase" type="password" autocomplete="new-password" /></label>
+</fieldset>
+                <fieldset>
+                  <legend>
+                    Alpha Rocket
+                    <span id="alphaKeyStatus" class="muted small"></span>
+                  </legend>
+                  <label
+                    >API key<input
+                      id="alphaKey"
+                      type="password"
+                      autocomplete="new-password" /></label
+                  ><label
+                    >API secret<input
+                      id="alphaSecret"
+                      type="password"
+                      autocomplete="new-password"
+                  /></label>
+                <label>API passphrase (OKX / Bitget / KuCoin)<input id="alphaPassphrase" type="password" autocomplete="new-password" /></label>
+</fieldset>
+                <fieldset>
+                  <legend>
+                    Alpaca
+                    <span id="alpacaKeyStatus" class="muted small"></span>
+                  </legend>
+                  <label
+                    >API key<input
+                      id="alpacaKey"
+                      type="password"
+                      autocomplete="new-password" /></label
+                  ><label
+                    >API secret<input
+                      id="alpacaSecret"
+                      type="password"
+                      autocomplete="new-password"
+                  /></label>
+                <label>บัญชี Alpaca<select id="alpacaBase"><option value="https://paper-api.alpaca.markets">Paper</option><option value="https://api.alpaca.markets">Live</option></select></label>
+</fieldset>
+                <label
+                  >หัวข้อแจ้งเตือน ntfy<input
+                    id="ntfyTopic"
+                    pattern="[A-Za-z0-9_-]{3,64}"
+                    placeholder="ชื่อหัวข้อส่วนตัว"
+                /></label>
+                <div class="form-actions">
+                  <button
+                    class="button primary"
+                    type="submit"
+                    data-mutation
+                    disabled
+                  >
+                    บันทึกการเชื่อมต่อ
+                  </button>
+                </div>
+              </form>
+            </article>
+            <article class="panel form-panel policy-panel">
+              <p class="eyebrow">MASTER POLICY</p>
+              <h2>กฎการทำงานของระบบ</h2>
+              <p class="muted">
+                Barbell Master Policy ·
+                <span id="memoryCount">—</span> บันทึกความรู้
+              </p>
+              <form id="skillForm">
+                <label for="skillContent" class="sr-only"
+                  >เนื้อหากฎการทำงาน</label
+                ><textarea
+                  id="skillContent"
+                  rows="20"
+                  spellcheck="false"
+                  placeholder="ยังไม่มีกฎที่บันทึกไว้"
+                ></textarea>
+                <div class="form-actions">
+                  <button
+                    class="button primary"
+                    type="submit"
+                    data-mutation
+                    disabled
+                  >
+                    บันทึกกฎ
+                  </button>
+                </div>
+              </form>
+              <div class="connection-detail">
+                <svg><use href="#i-lock" /></svg
+                ><span>ใช้รหัส dashboard สำหรับเข้าถึงข้อมูลและส่งคำสั่ง</span>
+              </div>
+            </article>
+          </div>
+        </section>
+        <footer class="footer">
+          <span
+            >QUANT DREAM TEAM <span class="footer-dot">·</span> A quieter view
+            of the markets.</span
+          ><span id="lastUpdated">ยังไม่ได้ซิงก์ข้อมูล</span>
+        </footer>
+      </main>
+    </div>
+    <dialog id="authDialog" aria-labelledby="authTitle">
+      <form id="authForm">
+        <div class="dialog-heading">
+          <span class="eyebrow">WORKSPACE ACCESS</span
+          ><button
+            class="icon-button"
+            type="button"
+            data-close-dialog="authDialog"
+            aria-label="ปิด"
+          >
+            <svg><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <h2 id="authTitle">เชื่อมต่อ dashboard</h2>
+        <p class="muted">ใช้รหัสเข้าใช้งานของ dashboard นี้</p>
+        <label
+          >รหัสเข้าใช้งาน<input
+            id="pinInput"
+            type="password"
+            autocomplete="current-password"
+            required
+            autofocus
+        /></label>
+        <p id="authError" class="negative small" role="alert"></p>
+        <button class="button primary full-button" type="submit">
+          เชื่อมต่อ</button
+        ><a class="dialog-preview-link" href="/?preview=1"
+          >สำรวจด้วยข้อมูลตัวอย่าง</a
+        >
+      </form>
+    </dialog>
+    <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+      <div class="dialog-heading">
+        <span class="eyebrow">REVIEW ACTION</span
+        ><button
+          class="icon-button"
+          type="button"
+          data-close-dialog="confirmDialog"
+          aria-label="ปิด"
+        >
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <h2 id="confirmTitle">ยืนยันคำสั่ง</h2>
+      <p id="confirmDescription"></p>
+      <div class="form-actions">
+        <button class="button" id="confirmCancel">ยกเลิก</button
+        ><button class="button primary" id="confirmAccept">ยืนยัน</button>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

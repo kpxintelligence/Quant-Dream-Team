@@ -10,6 +10,7 @@
 
 # Virtual environments & caches
 .venv/
+.venv-freqtrade/
 venv/
 __pycache__/
 *.pyc
@@ -20,3 +21,8 @@ signals/*.jsonl
 signals/*_target.json
 *.log
 .DS_Store
+
+# Private durable execution state
+*.sqlite
+*.sqlite-*
+locks/

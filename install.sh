@@ -148,6 +148,8 @@ fi
 echo "🌐 [5/5] กำลังติดตั้งหน้าเว็บ Master Command Center Dashboard (พอร์ต ${DASHBOARD_PORT})..."
 mkdir -p "${DB_DIR}"
 cp "${REPO_ROOT}/dashboard/server.py" "${DB_DIR}/server.py"
+cp "${REPO_ROOT}/dashboard/index.html" "${DB_DIR}/index.html"
+cp -R "${REPO_ROOT}/dashboard/static" "${DB_DIR}/"
 chmod +x "${DB_DIR}/server.py"
 
 if [ ! -f "${VT_HOME}/.dashboard_token" ]; then

@@ -1,0 +1,197 @@
+{
+  "/api/overview": {
+    "halted": false,
+    "keys_status": {
+      "exchange": "binance",
+      "has_yield_key": false,
+      "has_alpha_key": false,
+      "has_alpaca_key": false,
+      "ntfy_topic": ""
+    },
+    "components": {
+      "vibe_trading_installed": true,
+      "yield_executor_installed": true,
+      "freqtrade_installed": true,
+      "memory_files_count": 12
+    },
+    "yield_config": {
+      "exchange": "binance",
+      "symbol_spot": "BTC/USDT",
+      "symbol_perp": "BTC/USDT:USDT",
+      "total_notional_usdt": 1000,
+      "twap_slices": 5,
+      "interval_sec": 10,
+      "dry_run": true
+    },
+    "yield_logs": [
+      {
+        "timestamp": "2026-10-29T09:42:00Z",
+        "status": "TWAP_SIMULATED",
+        "message": "ตัวอย่าง · จำลองการแบ่งคำสั่ง BTC / USDT ครบ 5 ไม้"
+      },
+      {
+        "timestamp": "2026-10-29T09:40:00Z",
+        "status": "CONFIG_SAVED",
+        "message": "ตัวอย่าง · ตั้งค่า Yield Vault ในโหมด Dry run"
+      },
+      {
+        "timestamp": "2026-10-29T08:12:00Z",
+        "status": "BLOCKED_BY_RISK_CAP",
+        "message": "ตัวอย่าง · ปฏิเสธคำสั่งที่มีมูลค่าเกินเพดาน"
+      },
+      {
+        "timestamp": "2026-10-29T07:30:00Z",
+        "status": "FUNDING_CHECK",
+        "message": "ตัวอย่าง · ตรวจอัตรา Funding ของ BTC, ETH, SOL และ BNB"
+      }
+    ],
+    "alpha_signals": {
+      "BTC/USDT:USDT": {
+        "bias": "long",
+        "reason": "ตัวอย่างสัญญาณ · Momentum"
+      },
+      "ETH/USDT:USDT": {
+        "bias": "neutral",
+        "reason": "ตัวอย่างสัญญาณ · รอยืนยันแนวโน้ม"
+      },
+      "SOL/USDT:USDT": { "bias": "long", "reason": "ตัวอย่างสัญญาณ · Breakout" }
+    },
+    "risk_governor": {
+      "risk_mode": "balanced",
+      "daily_profit_target_pct": 1.5,
+      "daily_max_loss_pct": 1.5,
+      "current_daily_pnl_pct": 0,
+      "on_target_reached": "house_money_trailing",
+      "auto_breakeven_trigger_pct": 1.2,
+      "auto_breakeven_lock_pct": 0.25,
+      "principal_protection_house_money_only": false,
+      "max_pyramiding_levels": 2,
+      "stake_multiplier": 1,
+      "port1_ratio_pct": 85,
+      "port2_ratio_pct": 15
+    },
+    "skill_content": "# Barbell Master Policy\n\nข้อมูลสมมติสำหรับทดสอบหน้าตาเท่านั้น\n\n## Allocation\n- Yield Vault: 85%\n- Alpha Rocket: 15%\n\n## Execution\n- Dry run only in this preview.\n- No broker credentials or real orders.\n"
+  },
+  "/api/daily-report": {
+    "date": "2026-10-29",
+    "is_demo": true,
+    "trade_sources": ["demo"],
+    "has_trade_data": true,
+    "yield_income_is_estimate": false,
+    "report_errors": [],
+    "percentage_basis": "sum_of_trade_returns",
+    "gross_profit_usd": 48.6,
+    "gross_profit_pct": 2.43,
+    "gross_loss_usd": -8.2,
+    "gross_loss_pct": -0.41,
+    "yield_income_usd": 4.1,
+    "yield_income_pct": 0.21,
+    "net_pnl_usd": 44.5,
+    "net_pnl_pct": 2.23,
+    "target_pct": 1.5,
+    "max_loss_pct": 1.5,
+    "target_progress_pct": 148.7,
+    "win_count": 4,
+    "loss_count": 1,
+    "win_rate_pct": 80,
+    "breakeven_saved_count": 2
+  },
+  "/api/funding-rates": {
+    "status": "ok",
+    "rates": [
+      {
+        "symbol": "BTC/USDT",
+        "mark_price": 68432.5,
+        "rate_8h_pct": 0.01,
+        "apy_pct": 10.95,
+        "breakeven_days": 4.7
+      },
+      {
+        "symbol": "ETH/USDT",
+        "mark_price": 3521.8,
+        "rate_8h_pct": 0.0082,
+        "apy_pct": 8.98,
+        "breakeven_days": 5.7
+      },
+      {
+        "symbol": "SOL/USDT",
+        "mark_price": 172.45,
+        "rate_8h_pct": 0.015,
+        "apy_pct": 16.43,
+        "breakeven_days": 3.1
+      },
+      {
+        "symbol": "BNB/USDT",
+        "mark_price": 592.6,
+        "rate_8h_pct": -0.0021,
+        "apy_pct": -2.3,
+        "breakeven_days": null
+      }
+    ]
+  },
+  "/api/etf-barbell": {
+    "status": "ok",
+    "data": {
+      "macro_regime": "ตัวอย่าง · RISK_ON",
+      "vix": 17.3,
+      "core_etfs": [
+        {
+          "symbol": "SPY",
+          "price": 578.34,
+          "sma200": 552.1,
+          "trend": "Above SMA200",
+          "safe_call_strike": 590
+        },
+        {
+          "symbol": "QQQ",
+          "price": 498.72,
+          "sma200": 472.4,
+          "trend": "Above SMA200",
+          "safe_call_strike": 510
+        },
+        {
+          "symbol": "GLD",
+          "price": 242.15,
+          "sma200": 227.6,
+          "trend": "Above SMA200",
+          "safe_call_strike": 250
+        },
+        {
+          "symbol": "SGOV",
+          "price": 100.42,
+          "sma200": 100.3,
+          "trend": "Stable",
+          "safe_call_strike": null
+        }
+      ],
+      "alpha_etfs": [
+        { "symbol": "IBIT", "price": 38.67, "signal": "ตัวอย่าง · Watch" },
+        { "symbol": "TQQQ", "price": 71.3, "signal": "ตัวอย่าง · Neutral" },
+        { "symbol": "SOXL", "price": 34.81, "signal": "ตัวอย่าง · Watch" }
+      ]
+    }
+  },
+  "/api/yield-guard": {
+    "status": "ok",
+    "data": {
+      "active_pair": "BTC/USDT",
+      "guard_status": "ตัวอย่าง · Dry run",
+      "cross_exchange_arb": [
+        {
+          "symbol": "BTC/USDT",
+          "long_exchange": "OKX",
+          "short_exchange": "Binance",
+          "cross_arb_apy_pct": 3.2
+        }
+      ],
+      "defi_lp_pools": [
+        {
+          "chain": "Ethereum",
+          "protocol": "Uniswap",
+          "pool": "ETH / USDC",
+          "net_hedged_apy_pct": 6.4
+        }
+      ]
+    }
+  }
+}

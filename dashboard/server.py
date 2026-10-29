@@ -13,17 +13,22 @@ import hmac
 import json
 import os
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
 import ccxt
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 app = FastAPI(title="Quant Dream Team Master Dashboard")
+
+_FAILED_PIN_ATTEMPTS: dict[str, list[float]] = {}
+MAX_PIN_FAILURES = 5
+LOCKOUT_SECONDS = 900  # 15 นาที
 
 HOME = Path.home()
 VT_DIR = HOME / "Vibe-Trading"
@@ -51,13 +56,28 @@ def _get_expected_token() -> str:
     return ""
 
 
-def verify_access(x_dashboard_key: Optional[str] = Header(default=None)):
+def verify_access(request: Request, x_dashboard_key: Optional[str] = Header(default=None)):
     expected = _get_expected_token()
     if not expected:
         return True
+
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    recent_fails = [t for t in _FAILED_PIN_ATTEMPTS.get(client_ip, []) if now - t < LOCKOUT_SECONDS]
+    _FAILED_PIN_ATTEMPTS[client_ip] = recent_fails
+
+    if len(recent_fails) >= MAX_PIN_FAILURES:
+        raise HTTPException(
+            status_code=429,
+            detail="ใส่รหัสผิดเกิน 5 ครั้ง ระบบล็อกชั่วคราว 15 นาทีเพื่อความปลอดภัย",
+        )
+
     provided = (x_dashboard_key or "").strip()
     if not provided or not hmac.compare_digest(provided, expected):
+        _FAILED_PIN_ATTEMPTS.setdefault(client_ip, []).append(now)
         raise HTTPException(status_code=401, detail="รหัสผ่านเข้า Dashboard ไม่ถูกต้อง กรุณาใส่รหัสผ่านที่มุมขวาบน")
+
+    _FAILED_PIN_ATTEMPTS.pop(client_ip, None)
     return True
 
 
@@ -720,5 +740,6 @@ def index():
 
 
 if __name__ == "__main__":
+    host = os.getenv("DASHBOARD_HOST", "0.0.0.0")
     port = int(os.getenv("DASHBOARD_PORT", "8800"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host=host, port=port)

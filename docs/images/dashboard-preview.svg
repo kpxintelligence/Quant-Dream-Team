@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="govGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="860" rx="18" fill="url(#bgGrad)" stroke="#334155" stroke-width="2"/>
+
+  <!-- Top Browser Bar -->
+  <rect x="0" y="0" width="1200" height="44" rx="18" fill="#0f172a"/>
+  <circle cx="26" cy="22" r="7" fill="#ef4444"/>
+  <circle cx="48" cy="22" r="7" fill="#f59e0b"/>
+  <circle cx="70" cy="22" r="7" fill="#10b981"/>
+  <rect x="320" y="9" width="560" height="26" rx="8" fill="#020617" stroke="#334155"/>
+  <text x="600" y="27" fill="#38bdf8" font-family="sans-serif" font-size="13" text-anchor="middle" font-weight="bold">
+    🔒 http://100.101.102.103:8800 (ผ่านวงแลนส่วนตัว Tailscale VPN + ล็อกรหัส PIN)
+  </text>
+
+  <!-- Header -->
+  <text x="36" y="84" fill="#ffffff" font-family="sans-serif" font-size="24" font-weight="bold">
+    🏆 Quant Dream Team — ศูนย์บัญชาการรวมทั้งระบบ (Master Dashboard)
+  </text>
+  <text x="36" y="106" fill="#94a3b8" font-family="sans-serif" font-size="13">
+    ควบคุมครบ 4 ระบบจากมือถือหรือคอม: Vibe-Trading (วิจัย 478 สูตร) + OpenSpace (พัฒนาตัวเอง) + Yield TWAP + Freqtrade + US ETF
+  </text>
+
+  <!-- Kill Switch Button (Callout 1) -->
+  <rect x="920" y="64" width="244" height="44" rx="12" fill="#dc2626" stroke="#f87171" stroke-width="2"/>
+  <text x="1042" y="91" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">
+    🚨 ① ปุ่มหยุดฉุกเฉิน (KILL SWITCH)
+  </text>
+
+  <!-- 4 Status Cards -->
+  <g transform="translate(36, 125)">
+    <rect x="0" y="0" width="268" height="72" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="16" y="24" fill="#94a3b8" font-family="sans-serif" font-size="11">1. ฝ่ายวิจัย &amp; คลังสมการ</text>
+    <text x="16" y="45" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold">🔬 Vibe-Trading (83 Tools)</text>
+    <text x="16" y="62" fill="#34d399" font-family="sans-serif" font-size="11">● 478 Alphas พร้อมใช้ ($0 LLM Cost)</text>
+
+    <rect x="286" y="0" width="268" height="72" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="302" y="24" fill="#94a3b8" font-family="sans-serif" font-size="11">2. พอร์ตที่ 1 (85-95% ของทุน)</text>
+    <text x="302" y="45" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold">🛡️ Yield-Vault (TWAP)</text>
+    <text x="302" y="62" fill="#fbbf24" font-family="sans-serif" font-size="11">● ซื้อ Spot + Short Perp 1x + Atomic Rollback</text>
+
+    <rect x="572" y="0" width="268" height="72" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="588" y="24" fill="#94a3b8" font-family="sans-serif" font-size="11">3. พอร์ตที่ 2 (5-25% ของทุน)</text>
+    <text x="588" y="45" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold">🚀 Alpha-Rocket (Freqtrade)</text>
+    <text x="588" y="62" fill="#c084fc" font-family="sans-serif" font-size="11">● SL บนกระดาน + เลื่อนบังทุนอัตโนมัติ</text>
+
+    <rect x="858" y="0" width="270" height="72" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="874" y="24" fill="#94a3b8" font-family="sans-serif" font-size="11">4. สมอง AI พัฒนาตัวเอง</text>
+    <text x="874" y="45" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold">🤖 x.ai/bot + OpenSpace</text>
+    <text x="874" y="62" fill="#38bdf8" font-family="sans-serif" font-size="11">● ทบทวนบทเรียนทุกเที่ยงคืนอัตโนมัติ</text>
+  </g>
+
+  <!-- Panel 2: Capital Shield & Risk Governor -->
+  <g transform="translate(36, 212)">
+    <rect x="0" y="0" width="1128" height="175" rx="14" fill="url(#govGrad)" stroke="#6366f1" stroke-width="1.8"/>
+    <text x="20" y="28" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="bold">
+      🛡️ ② แผงเลือกระดับความเสี่ยง &amp; เป้ากำไรรายวัน + กฎพิทักษ์เงินต้น (Capital Shield Governor)
+    </text>
+
+    <!-- 4 Mode Buttons -->
+    <rect x="20" y="42" width="260" height="58" rx="10" fill="#020617" stroke="#10b981" stroke-width="1.5"/>
+    <text x="32" y="64" fill="#34d399" font-family="sans-serif" font-size="13" font-weight="bold">🐢 1. รักษาเงินต้น 100%</text>
+    <text x="32" y="84" fill="#94a3b8" font-family="sans-serif" font-size="11">พอร์ตเช่า 95% : ซิ่ง 5% | เป้า +0.5%/วัน</text>
+
+    <rect x="295" y="42" width="260" height="58" rx="10" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.5"/>
+    <text x="307" y="64" fill="#38bdf8" font-family="sans-serif" font-size="13" font-weight="bold">⚖️ 2. สมดุล (แนะนำ - เลือกอยู่)</text>
+    <text x="307" y="84" fill="#cbd5e1" font-family="sans-serif" font-size="11">พอร์ตเช่า 85% : ซิ่ง 15% | เป้า +1.5%/วัน</text>
+
+    <rect x="570" y="42" width="260" height="58" rx="10" fill="#020617" stroke="#a855f7" stroke-width="1.5"/>
+    <text x="582" y="64" fill="#c084fc" font-family="sans-serif" font-size="13" font-weight="bold">🚀 3. ล่าแจ็กพอต</text>
+    <text x="582" y="84" fill="#94a3b8" font-family="sans-serif" font-size="11">พอร์ตเช่า 75% : ซิ่ง 25% | เป้า +3.5%/วัน</text>
+
+    <rect x="845" y="42" width="263" height="58" rx="10" fill="#020617" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="857" y="64" fill="#fbbf24" font-family="sans-serif" font-size="13" font-weight="bold">🎛️ 4. กำหนดเองตามใจฉัน</text>
+    <text x="857" y="84" fill="#94a3b8" font-family="sans-serif" font-size="11">พิมพ์ % กำไร &amp; ลิมิตขาดทุนเองได้เลย</text>
+
+    <!-- Target Inputs -->
+    <rect x="20" y="112" width="210" height="46" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="32" y="130" fill="#6ee7b7" font-family="sans-serif" font-size="11">🎯 เป้ากำไรวันนี้ (%)</text>
+    <text x="32" y="149" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold">+1.5%</text>
+
+    <rect x="242" y="112" width="210" height="46" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="254" y="130" fill="#fca5a5" font-family="sans-serif" font-size="11">🛑 ห้ามขาดทุนเกินวันนี้ (%)</text>
+    <text x="254" y="149" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold">-1.5%</text>
+
+    <rect x="464" y="112" width="220" height="46" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="476" y="130" fill="#7dd3fc" font-family="sans-serif" font-size="11">🛡️ บวกกี่ % เลื่อน SL บังทุน</text>
+    <text x="476" y="149" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold">+1.2% (ล็อก +0.25%)</text>
+
+    <rect x="696" y="112" width="230" height="46" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="708" y="130" fill="#fcd34d" font-family="sans-serif" font-size="11">🏆 เมื่อถึงเป้ากำไรรายวันแล้ว</text>
+    <text x="708" y="149" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold">ล็อกกำไร 80% + รันต่อฟรี 20%</text>
+
+    <rect x="938" y="112" width="170" height="46" rx="10" fill="#4f46e5"/>
+    <text x="1023" y="140" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">💾 บันทึกกฎความเสี่ยง</text>
+  </g>
+
+  <!-- Middle Grid: API Key Vault + Port 1 Yield TWAP -->
+  <g transform="translate(36, 402)">
+    <!-- Column 1: API Vault -->
+    <rect x="0" y="0" width="356" height="230" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="18" y="28" fill="#ffffff" font-family="sans-serif" font-size="15" font-weight="bold">🔐 ③ ตู้เซฟตั้งค่า API Key (chmod 600)</text>
+    <text x="18" y="48" fill="#94a3b8" font-family="sans-serif" font-size="11">รองรับ: Binance, OKX, Bybit, Bitget, Gate, Hyperliquid, Alpaca</text>
+    <rect x="18" y="60" width="320" height="36" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="30" y="83" fill="#34d399" font-family="sans-serif" font-size="12">🛡️ คีย์พอร์ตที่ 1 (Yield): A8F9****39C1</text>
+    <rect x="18" y="104" width="320" height="36" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="30" y="127" fill="#c084fc" font-family="sans-serif" font-size="12">🚀 คีย์พอร์ตที่ 2 (Alpha): K92B****71E0</text>
+    <rect x="18" y="148" width="320" height="32" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="30" y="169" fill="#38bdf8" font-family="sans-serif" font-size="12">📲 แจ้งเตือนมือถือ (ntfy): ball-quant-alert-99</text>
+    <rect x="18" y="188" width="320" height="32" rx="8" fill="#4f46e5"/>
+    <text x="178" y="209" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">🔒 บันทึก API Key เข้าตู้เซฟ</text>
+
+    <!-- Column 2: Port 1 Yield Vault -->
+    <rect x="374" y="0" width="754" height="230" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="394" y="28" fill="#34d399" font-family="sans-serif" font-size="15" font-weight="bold">🛡️ ④ พอร์ตที่ 1: เก็บค่าเช่า Funding Rate (Delta-Neutral + TWAP ซอยไม้ใหญ่)</text>
+    <text x="394" y="48" fill="#94a3b8" font-family="sans-serif" font-size="11">ตารางเช็คเรตสดทุก 8 ชม. + คำนวณ % ต่อปี (APY) + วันคืนทุนค่าคอมมิชชัน (0.14%)</text>
+
+    <rect x="394" y="60" width="714" height="90" rx="8" fill="#020617" stroke="#1e293b"/>
+    <text x="410" y="82" fill="#94a3b8" font-family="monospace" font-size="12">เหรียญ      ราคาล่าสุด     เรต/8ชม.    % ต่อปี (APY)   วันคืนทุนค่าคอมฯ    คำแนะนำ</text>
+    <text x="410" y="106" fill="#ffffff" font-family="monospace" font-size="12">BTC/USDT   $89,420      +0.0185%    +20.25%/ปี      2.5 วัน          🔥 คุ้มมาก (น่าเก็บค่าเช่า)</text>
+    <text x="410" y="130" fill="#ffffff" font-family="monospace" font-size="12">ETH/USDT   $3,120       +0.0142%    +15.54%/ปี      3.3 วัน          🔥 คุ้มมาก (น่าเก็บค่าเช่า)</text>
+
+    <rect x="394" y="166" width="340" height="44" rx="10" fill="#059669"/>
+    <text x="564" y="193" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">▶️ สั่งเปิดซอยไม้ TWAP (Buy Spot + Short Perp)</text>
+
+    <rect x="748" y="166" width="360" height="44" rx="10" fill="#d97706"/>
+    <text x="928" y="193" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">🔄 สั่งปิดรวบ 2 ขา (Unwind กลับเป็น USDT)</text>
+  </g>
+
+  <!-- Bottom Row: Port 2 Freqtrade + US ETF Shield -->
+  <g transform="translate(36, 646)">
+    <rect x="0" y="0" width="550" height="186" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#c084fc" font-family="sans-serif" font-size="15" font-weight="bold">🚀 ⑤ พอร์ตที่ 2: ล่าแจ็กพอต (Freqtrade Pyramiding 3 ชั้น)</text>
+    <text x="20" y="48" fill="#94a3b8" font-family="sans-serif" font-size="11">วาง Stop-Loss บนเซิร์ฟเวอร์ Binance/OKX โดยตรง + เลื่อนบังทุนที่ +1.2%</text>
+    <rect x="20" y="62" width="510" height="52" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="36" y="85" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="bold">BTC/USDT:USDT  —  🟢 Long (ล่าขาขึ้นตามสัญญาณ Squeeze)</text>
+    <text x="36" y="103" fill="#94a3b8" font-family="sans-serif" font-size="11">ทบไม้เพิ่มด้วยกำไรลอยตัวที่ +3%, +6%, +10% (ไม่ใช้เงินต้นเพิ่มความเสี่ยง)</text>
+    <rect x="20" y="128" width="240" height="40" rx="10" fill="#9333ea"/>
+    <text x="140" y="153" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">💾 อัปเดตสัญญาณให้ Freqtrade</text>
+
+    <rect x="570" y="0" width="558" height="186" rx="14" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="590" y="28" fill="#fbbf24" font-family="sans-serif" font-size="15" font-weight="bold">🏛️ ⑥ พอร์ต ETF สหรัฐฯ &amp; ทองคำ (SPY, QQQ, GLD, SGOV, TQQQ)</text>
+    <text x="590" y="48" fill="#94a3b8" font-family="sans-serif" font-size="11">สลับเข้าพันธบัตร SGOV (กินดอก ~5%/ปี) อัตโนมัติเมื่อตลาดหุ้นหลุด SMA200 หรือ VIX พุ่ง</text>
+    <rect x="590" y="62" width="518" height="58" rx="8" fill="#020617" stroke="#334155"/>
+    <text x="606" y="84" fill="#34d399" font-family="monospace" font-size="12">สถานะตลาดโลก: 🟢 สภาวะปกติ (VIX: 16.4) | แนะนำจัดพอร์ต $1,000:</text>
+    <text x="606" y="106" fill="#ffffff" font-family="monospace" font-size="12">SPY: $550 (55%) | GLD: $200 (20%) | SGOV: $150 (15%) | TQQQ: $100 (10%)</text>
+    <rect x="590" y="132" width="260" height="38" rx="10" fill="#d97706"/>
+    <text x="720" y="156" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">⚖️ คำนวณ/จัดพอร์ต ETF + Strike ขาย Call</text>
+  </g>
+</svg>

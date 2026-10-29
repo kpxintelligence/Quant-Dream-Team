@@ -195,7 +195,15 @@ FTSVCEOF
     sudo systemctl restart quant-dream-freqtrade.service || true
 fi
 
-# --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ Grokbot / Claude / Cursor ---
+# --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ x.ai/bot (Grok Bot ~/.grok/config.toml & JSON) ---
+mkdir -p "${HOME}/.grok"
+cat > "${HOME}/.grok/config.toml" <<TOMLEOF
+[mcp_servers.vibe-trading]
+command = "${VT_DIR}/.venv/bin/vibe-trading-mcp"
+args = ["--enable-shell-tools"]
+env = { VIBE_TRADING_ENABLE_SHELL_TOOLS = "1", VIBE_TRADING_DATA_CACHE = "1", VIBE_TRADING_ALLOWED_WRITE_ROOTS = "${SIGNALS_DIR},${FT_DIR}/user_data/strategies,${HB_DIR}", VT_MEMORY = "full", VT_MEMORY_CONSOLIDATION = "1", VT_MEMORY_GC = "1", VT_MEMORY_DECAY = "1" }
+TOMLEOF
+
 cat > "${VT_HOME}/grokbot_mcp_config.json" <<MCPEOF
 {
   "mcpServers": {
@@ -231,6 +239,5 @@ echo "1. 🔬 Vibe-Trading (วิจัย + Alpha 478 ตัว) : ${VT_DIR}"
 echo "2. 🛡️ Yield TWAP Executor (พอร์ตเก็บค่าเช่า) : ${HB_DIR}/delta_neutral_executor.py"
 echo "3. 🚀 Freqtrade Pyramiding (พอร์ตล่าแจ็กพอต): ${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
 echo ""
-echo "🤖 ก๊อปปี้ JSON ด้านล่างนี้ไปใส่ในตั้งค่า MCP ของ Grokbot ได้เลย:"
-cat "${VT_HOME}/grokbot_mcp_config.json"
+echo "🤖 ตั้งค่าเชื่อม x.ai/bot (Grok Bot) ให้แล้วอัตโนมัติที่: ~/.grok/config.toml"
 echo "============================================================"

@@ -40,6 +40,31 @@ chmod +x install.sh harden-security.sh setup-keys.sh
 
 ---
 
+## 🤖 วิธีเชื่อมต่อเข้ากับ `https://x.ai/bot` (Grok Bot ของ xAI) แบบเต็มประสิทธิภาพ
+
+เนื่องจาก **`https://x.ai/bot`** เป็นแพลตฟอร์ม Autonomous AI Agent ของ xAI ที่มีทั้ง **Persistent Cloud Computer (มี Browser + Terminal ในตัว)**, รองรับ **Local Computer Execution / MCP (`~/.grok/config.toml`)**, และสร้าง **Multi-Agent Group Chat (บอทหลายตัวคุยประสานงานกันเอง)** ได้ ระบบของเราจึงรองรับการเชื่อมต่อกับ `x.ai/bot` ได้ **2 รูปแบบพร้อมกัน**:
+
+### รูปแบบที่ 1: เชื่อมผ่าน `~/.grok/config.toml` หรือ Execution on Local Computer (VPS)
+สคริปต์ `./install.sh` ของเราได้สร้างไฟล์ **`~/.grok/config.toml`** รอไว้ให้บน VPS อัตโนมัติแล้ว:
+```toml
+[mcp_servers.vibe-trading]
+command = "/root/Vibe-Trading/.venv/bin/vibe-trading-mcp"
+args = ["--enable-shell-tools"]
+env = { VIBE_TRADING_ENABLE_SHELL_TOOLS = "1", VIBE_TRADING_DATA_CACHE = "1", VT_MEMORY = "full", VT_MEMORY_CONSOLIDATION = "1", VT_MEMORY_GC = "1", VT_MEMORY_DECAY = "1" }
+```
+ทำให้ Grok Bot เรียกใช้เครื่องมือทั้ง 83 ตัวของ `Vibe-Trading` และสั่งรันสคริปต์ทั้ง 3 ระบบบน VPS ของคุณได้ทันทีโดยเสียค่า LLM API เพิ่ม **0 บาท**!
+
+### รูปแบบที่ 2: จัดทีมบอท 3 ตัวใน Group Chat ของ `https://x.ai/bot` (Multi-Agent Dream Team)
+จุดเด่นที่สุดของ `x.ai/bot` คือคุณสามารถสร้างบอทแยกหน้าที่กัน แล้วดึงเข้า **Group Chat เดียวกัน** ให้มันส่งต่องานกันเองอัตโนมัติ 24 ชม. พร้อมเปิดดูหน้าเว็บ **Master Dashboard (`http://เลขไอพี:8800`)** ของเราผ่าน Browser ของบอทได้เลย:
+1. **Bot ตัวที่ 1 — `🛡️ Yield & ETF Shield Manager`:**
+   * หน้าที่: ทุกๆ 8 ชั่วโมง เช็คเรต Funding Rate และเช็คสภาวะตลาด ETF สหรัฐฯ (`SPY`, `GLD`, `SGOV`, `^VIX`) แล้วสั่งซอยไม้ TWAP ผ่าน `delta_neutral_executor.py` หรือ `etf_barbell_engine.py`
+2. **Bot ตัวที่ 2 — `🚀 Alpha-Rocket Hunter`:**
+   * หน้าที่: ทุกๆ 4 ชั่วโมง ใช้สกิล `liquidation-heatmap` และ `Alpha Zoo 478 สูตร` สแกนหาเหรียญที่กำลังจะเกิด Short/Long Squeeze แล้วเขียนทิศทางลงไฟล์ `~/.vibe-trading/signals/alpha_rocket_signals.json` ให้ Freqtrade เฝ้ากราฟระดับวินาที
+3. **Bot ตัวที่ 3 — `🧬 Chief Risk & Evolution Officer`:**
+   * หน้าที่: คอยคุมกฎพิทักษ์เงินต้น (`risk_governor.json`) ตรวจว่าถึงเป้ากำไรรายวันหรือยัง และทุกเที่ยงคืนสั่งรัน `sdm_decay_scan` เพื่ออัปเกรดกฎใน `SKILL.md` ให้ทีมบอทเก่งขึ้นทุกวัน!
+
+---
+
 ## 🧪 วิธีรันชุดทดสอบระบบอัตโนมัติ (Automated End-to-End Test)
 
 คุณสามารถรันสคริปต์ทดสอบทั้ง 6 โมดูล (PIN Lock, Dashboard API, Risk Governor, Kill Switch, TWAP Risk Cap, และ Live ETF Scanner) ด้วยคำสั่งเดียว:

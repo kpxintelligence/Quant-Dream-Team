@@ -443,6 +443,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>🏆 Quant Dream Team — ศูนย์บัญชาการรวมทั้งระบบ</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <!-- Auth Modal for Mobile / Remote Access -->
@@ -572,6 +574,51 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <button onclick="saveRiskGovernor()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 rounded-xl shadow-lg shadow-indigo-900/40 transition">
             💾 บันทึกกฎความเสี่ยง & เป้ารายวัน
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Interactive Charts Section (TradingView + Daily Target Progress & Allocation Chart) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+      <!-- Left 2 Cols: TradingView Live Candlestick Chart -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 lg:col-span-2">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-3">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              📈 กราฟแท่งเทียนสด & อินดิเคเตอร์ (Live TradingView Chart)
+            </h2>
+            <p class="text-xs text-slate-400">กดสลับดูกราฟได้ทั้งฝั่ง Crypto และฝั่ง US ETF / ทองคำ พร้อมเส้นค่าเฉลี่ยอัตโนมัติ</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="loadTVChart('BINANCE:BTCUSDT')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-white font-semibold">BTC</button>
+            <button onclick="loadTVChart('BINANCE:ETHUSDT')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-white font-semibold">ETH</button>
+            <button onclick="loadTVChart('BINANCE:SOLUSDT')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-white font-semibold">SOL</button>
+            <button onclick="loadTVChart('AMEX:SPY')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-600 text-amber-300 font-semibold">SPY</button>
+            <button onclick="loadTVChart('NASDAQ:QQQ')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-600 text-amber-300 font-semibold">QQQ</button>
+            <button onclick="loadTVChart('AMEX:GLD')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-600 text-amber-300 font-semibold">GLD (ทอง)</button>
+            <button onclick="loadTVChart('AMEX:SGOV')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-sky-300 font-semibold">SGOV (พันธบัตร)</button>
+            <button onclick="loadTVChart('NASDAQ:TQQQ')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-purple-600 text-purple-300 font-semibold">TQQQ (3x)</button>
+            <button onclick="loadTVChart('AMEX:SOXL')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-purple-600 text-purple-300 font-semibold">SOXL (3x)</button>
+          </div>
+        </div>
+        <div id="tv_chart_container" class="w-full h-[380px] rounded-xl overflow-hidden border border-slate-800 bg-slate-950"></div>
+      </div>
+
+      <!-- Right 1 Col: Daily Profit vs Target / Max Loss Chart + Barbell Allocation -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">📊 กราฟเป้ากำไรรายวัน vs เพดานพิทักษ์ทุน</h2>
+          <p class="text-xs text-slate-400 mt-0.5">เปรียบเทียบกำไรวันนี้กับเส้นเป้าหมายและจุดตัดเบรกเกอร์</p>
+          <div class="mt-3 h-44 bg-slate-950 border border-slate-800 rounded-xl p-2">
+            <canvas id="dailyTargetChart"></canvas>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800">
+          <h3 class="text-sm font-bold text-slate-200 mb-2">⚖️ สัดส่วนพอร์ตตามเกียร์ความเสี่ยงปัจจุบัน</h3>
+          <div class="h-36 flex items-center justify-center">
+            <canvas id="allocationChart"></canvas>
+          </div>
         </div>
       </div>
     </div>
@@ -898,6 +945,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           document.getElementById('govBreakevenPct').value = rg.auto_breakeven_trigger_pct ?? 1.2;
           document.getElementById('govOnTarget').value = rg.on_target_reached || 'house_money_trailing';
           highlightRiskMode(rg.risk_mode || 'balanced');
+          updateDashboardCharts(rg);
         }
       } catch (e) {}
     }
@@ -971,6 +1019,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           principal_protection_house_money_only: false
         });
       }
+      updateDashboardCharts(Object.assign({}, currentRiskGov, {
+        daily_profit_target_pct: parseFloat(document.getElementById('govTargetPct').value || '1.5'),
+        daily_max_loss_pct: parseFloat(document.getElementById('govMaxLossPct').value || '1.5'),
+        auto_breakeven_trigger_pct: parseFloat(document.getElementById('govBreakevenPct').value || '1.2'),
+      }));
     }
 
     async function saveRiskGovernor() {
@@ -1149,9 +1202,93 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       }
     }
 
+    let dailyChartInstance = null;
+    let allocChartInstance = null;
+
+    function loadTVChart(symbol = 'BINANCE:BTCUSDT') {
+      const container = document.getElementById('tv_chart_container');
+      if (!container || typeof TradingView === 'undefined') return;
+      container.innerHTML = '';
+      new TradingView.widget({
+        autosize: true,
+        symbol: symbol,
+        interval: '15',
+        timezone: 'Asia/Bangkok',
+        theme: 'dark',
+        style: '1',
+        locale: 'th_TH',
+        enable_publishing: false,
+        hide_top_toolbar: false,
+        save_image: false,
+        container_id: 'tv_chart_container',
+        studies: ['MASimple@tv-basicstudies', 'Volume@tv-basicstudies']
+      });
+    }
+
+    function updateDashboardCharts(rg) {
+      if (typeof Chart === 'undefined') return;
+      const targetPct = parseFloat(rg.daily_profit_target_pct ?? 1.5);
+      const maxLossPct = -Math.abs(parseFloat(rg.daily_max_loss_pct ?? 1.5));
+      const currentPnl = parseFloat(rg.current_daily_pnl_pct ?? 0.0);
+      const breakevenPct = parseFloat(rg.auto_breakeven_trigger_pct ?? 1.2);
+
+      const ctxDaily = document.getElementById('dailyTargetChart');
+      if (ctxDaily) {
+        if (dailyChartInstance) dailyChartInstance.destroy();
+        dailyChartInstance = new Chart(ctxDaily, {
+          type: 'bar',
+          data: {
+            labels: ['🛑 ลิมิตห้ามลบเกิน', '📈 กำไรวันนี้', '🛡️ จุดเลื่อน SL บังทุน', '🎯 เป้ากำไรวันนี้'],
+            datasets: [{
+              label: '% รายวัน',
+              data: [maxLossPct, currentPnl, breakevenPct, targetPct],
+              backgroundColor: ['#ef4444', currentPnl >= 0 ? '#10b981' : '#f97316', '#38bdf8', '#a855f7'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+              x: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const ctxAlloc = document.getElementById('allocationChart');
+      if (ctxAlloc) {
+        const p1 = parseInt(rg.port1_ratio_pct ?? 85);
+        const p2 = parseInt(rg.port2_ratio_pct ?? 15);
+        if (allocChartInstance) allocChartInstance.destroy();
+        allocChartInstance = new Chart(ctxAlloc, {
+          type: 'doughnut',
+          data: {
+            labels: [`🛡️ พอร์ตที่ 1 เก็บค่าเช่า (${p1}%)`, `🚀 พอร์ตที่ 2 ล่าแจ็กพอต (${p2}%)`],
+            datasets: [{
+              data: [p1, p2],
+              backgroundColor: ['#10b981', '#a855f7'],
+              borderColor: '#0f172a',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'right', labels: { color: '#e2e8f0', font: { size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
     loadOverview();
     loadFundingRates();
     loadETFBarbell();
+    loadTVChart('BINANCE:BTCUSDT');
     setInterval(loadOverview, 8000);
   </script>
 </body>

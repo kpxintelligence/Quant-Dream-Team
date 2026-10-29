@@ -1,0 +1,21 @@
+# ป้องกันการเผลออัปโหลด API Keys หรือข้อมูลความลับขึ้น GitHub เด็ดขาด
+.env
+*.env
+.broker_secrets.env
+*secret*
+*credentials*
+*.key
+*.pem
+
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime logs & signals
+signals/*.jsonl
+signals/*_target.json
+*.log
+.DS_Store

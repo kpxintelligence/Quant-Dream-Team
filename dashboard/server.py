@@ -111,6 +111,8 @@ class KeysPayload(BaseModel):
     yield_api_secret: Optional[str] = None
     alpha_api_key: Optional[str] = None
     alpha_api_secret: Optional[str] = None
+    alpaca_api_key: Optional[str] = None
+    alpaca_api_secret: Optional[str] = None
     ntfy_topic: Optional[str] = None
 
 
@@ -225,9 +227,11 @@ def get_overview():
             "exchange": secrets.get("BROKER_EXCHANGE", "binance"),
             "yield_key_masked": _mask(secrets.get("YIELD_API_KEY", "")),
             "alpha_key_masked": _mask(secrets.get("ALPHA_API_KEY", "")),
+            "alpaca_key_masked": _mask(secrets.get("ALPACA_API_KEY", "")),
             "ntfy_topic": secrets.get("NTFY_TOPIC", ""),
             "has_yield_key": bool(secrets.get("YIELD_API_KEY")),
             "has_alpha_key": bool(secrets.get("ALPHA_API_KEY")),
+            "has_alpaca_key": bool(secrets.get("ALPACA_API_KEY")),
         },
         "components": {
             "vibe_trading_installed": (VT_DIR / ".venv").exists(),
@@ -287,6 +291,8 @@ def save_keys(payload: KeysPayload):
     y_sec = payload.yield_api_secret.strip() if payload.yield_api_secret else current.get("YIELD_API_SECRET", "")
     a_key = payload.alpha_api_key.strip() if payload.alpha_api_key else current.get("ALPHA_API_KEY", "")
     a_sec = payload.alpha_api_secret.strip() if payload.alpha_api_secret else current.get("ALPHA_API_SECRET", "")
+    alp_key = payload.alpaca_api_key.strip() if payload.alpaca_api_key else current.get("ALPACA_API_KEY", "")
+    alp_sec = payload.alpaca_api_secret.strip() if payload.alpaca_api_secret else current.get("ALPACA_API_SECRET", "")
     ntfy_topic = payload.ntfy_topic.strip() if payload.ntfy_topic is not None else current.get("NTFY_TOPIC", "")
 
     umask_prev = os.umask(0o077)
@@ -297,6 +303,8 @@ def save_keys(payload: KeysPayload):
             f'export YIELD_API_SECRET="{y_sec}"\n'
             f'export ALPHA_API_KEY="{a_key or y_key}"\n'
             f'export ALPHA_API_SECRET="{a_sec or y_sec}"\n'
+            f'export ALPACA_API_KEY="{alp_key}"\n'
+            f'export ALPACA_API_SECRET="{alp_sec}"\n'
             f'export NTFY_TOPIC="{ntfy_topic}"\n',
             encoding="utf-8",
         )
@@ -581,10 +589,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
         <div class="mt-4 space-y-3 text-sm">
           <div>
-            <label class="block text-slate-300 mb-1">เลือกกระดานเทรด (Exchange)</label>
+            <label class="block text-slate-300 mb-1">เลือกกระดานเทรดคริปโต (Crypto Exchange)</label>
             <select id="keyExchange" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2">
-              <option value="binance">Binance</option>
-              <option value="okx">OKX</option>
+              <option value="binance">Binance (แนะนำ - สภาพคล่องสูงสุด)</option>
+              <option value="okx">OKX (Unified Account ถัวหลักประกันได้)</option>
+              <option value="bybit">Bybit (Unified Trading Account)</option>
+              <option value="bitget">Bitget</option>
+              <option value="gate">Gate.io</option>
+              <option value="kucoin">KuCoin</option>
+              <option value="hyperliquid">Hyperliquid (DEX บนเชน ไม่ต้อง KYC)</option>
             </select>
           </div>
           <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
@@ -599,6 +612,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <div class="text-xs text-slate-400 mb-2">สถานะปัจจุบัน: <span id="maskedAlphaKey" class="text-white font-mono">-</span></div>
             <input id="alphaKey" type="password" placeholder="วาง API Key พอร์ตที่ 2 (เว้นว่างได้)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 mb-2" />
             <input id="alphaSecret" type="password" placeholder="วาง Secret Key พอร์ตที่ 2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2" />
+          </div>
+
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <div class="font-semibold text-amber-400 mb-2">🏛️ พอร์ต ETF สหรัฐฯ (Alpaca Markets API)</div>
+            <div class="text-xs text-slate-400 mb-2">สถานะปัจจุบัน: <span id="maskedAlpacaKey" class="text-white font-mono">-</span></div>
+            <input id="alpacaKey" type="password" placeholder="วาง Alpaca API Key (เทรด SPY, SGOV, GLD, TQQQ)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 mb-2 text-xs" />
+            <input id="alpacaSecret" type="password" placeholder="วาง Alpaca Secret Key" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
           </div>
 
           <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
@@ -828,6 +848,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         document.getElementById('keyExchange').value = data.keys_status.exchange || 'binance';
         document.getElementById('maskedYieldKey').textContent = data.keys_status.yield_key_masked;
         document.getElementById('maskedAlphaKey').textContent = data.keys_status.alpha_key_masked;
+        if (document.getElementById('maskedAlpacaKey')) {
+          document.getElementById('maskedAlpacaKey').textContent = data.keys_status.alpaca_key_masked || 'ยังไม่ได้ตั้งค่า';
+        }
         if (data.keys_status.ntfy_topic && !document.getElementById('ntfyTopic').value) {
           document.getElementById('ntfyTopic').value = data.keys_status.ntfy_topic;
         }
@@ -999,6 +1022,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         yield_api_secret: document.getElementById('yieldSecret').value,
         alpha_api_key: document.getElementById('alphaKey').value,
         alpha_api_secret: document.getElementById('alphaSecret').value,
+        alpaca_api_key: document.getElementById('alpacaKey') ? document.getElementById('alpacaKey').value : '',
+        alpaca_api_secret: document.getElementById('alpacaSecret') ? document.getElementById('alpacaSecret').value : '',
         ntfy_topic: document.getElementById('ntfyTopic').value,
       };
       const res = await apiFetch('/api/keys', {
@@ -1010,6 +1035,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       document.getElementById('yieldSecret').value = '';
       document.getElementById('alphaKey').value = '';
       document.getElementById('alphaSecret').value = '';
+      if (document.getElementById('alpacaKey')) document.getElementById('alpacaKey').value = '';
+      if (document.getElementById('alpacaSecret')) document.getElementById('alpacaSecret').value = '';
       showToast(out.message);
       loadOverview();
     }

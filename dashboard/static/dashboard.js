@@ -77,6 +77,11 @@
       "ติดตามกองทุน สภาวะตลาด และสัดส่วนการลงทุน",
       "US ETF",
     ],
+    hummingbot: [
+      "Hummingbot", "TEST FIRST, ALLOCATE DELIBERATELY",
+      "ทดลอง Market making, Arbitrage และเชื่อม DeFi โดยแยกทุนทดลองออกจากเงินสำหรับชีวิต",
+      "Hummingbot",
+    ],
     risk: [
       "ควบคุมความเสี่ยง",
       "DISCIPLINE BEFORE RETURNS",
@@ -119,6 +124,7 @@
       el.disabled =
         preview ||
         !state.connected ||
+        el.dataset.liveGated === "true" ||
         (el.id === "haltButton" && Boolean(state.overview?.halted));
       el.title = preview ? "พื้นที่ตัวอย่าง: ไม่บันทึกและไม่ส่งคำสั่ง" : "";
     });
@@ -189,6 +195,7 @@
     } finally {
       button.disabled =
         disabled ||
+        button.dataset.liveGated === "true" ||
         (button.hasAttribute("data-mutation") &&
           (preview || !state.connected)) ||
         (button.id === "haltButton" && Boolean(state.overview?.halted));
@@ -259,6 +266,7 @@
       renderETF(state.fixture["/api/etf-barbell"].data);
     if (preview && name === "yield" && state.fixture)
       renderGuard(state.fixture["/api/yield-guard"].data);
+    window.dispatchEvent(new CustomEvent("quant:view", {detail: name}));
   }
   window.addEventListener("hashchange", navigate);
   function menu(open) {
@@ -1042,6 +1050,7 @@
       setError("");
       setMutations();
       renderOverview(data);
+      window.dispatchEvent(new CustomEvent("quant:connected"));
       $("connectNotice").hidden = true;
       $("accountState").textContent = preview
         ? "ข้อมูลตัวอย่าง"
@@ -1187,6 +1196,7 @@
     } else if (accessKey) await refresh(true);
     setMutations();
   }
+  window.quantDashboard = {api, action, toast, preview, connected: () => state.connected, escape};
   boot().catch((error) => setError(error.message));
   // Refresh summaries without overwriting unsaved forms or polling a locked session.
   setInterval(() => {

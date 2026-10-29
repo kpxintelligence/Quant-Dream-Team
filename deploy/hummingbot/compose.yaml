@@ -1,0 +1,71 @@
+name: qdt-hummingbot
+services:
+  api:
+    image: qdt-hummingbot-api:2026-10-29
+    build:
+      context: .
+      args:
+        API_IMAGE: ${API_IMAGE:?Run scripts/setup_hummingbot.py first}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${API_PORT:-8090}:8000"
+    env_file: .env
+    environment:
+      BROKER_HOST: emqx
+      DATABASE_URL: postgresql+asyncpg://hbot:${DB_PASSWORD}@postgres:5432/hummingbot_api
+      GATEWAY_URL: https://gateway:15888
+      BOTS_PATH: ${INSTALL_ROOT}
+      QDT_STATE_PATH: ${STATE_PATH}/hummingbot-guard
+      QDT_BOT_NETWORK: qdt-hummingbot-network
+    volumes:
+      - ${INSTALL_ROOT}/bots:/hummingbot-api/bots
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [bots]
+    depends_on:
+      postgres: {condition: service_healthy}
+      emqx: {condition: service_healthy}
+    logging: &logging
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  postgres:
+    image: ${POSTGRES_IMAGE:?Run scripts/setup_hummingbot.py first}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hummingbot_api
+      POSTGRES_USER: hbot
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    networks: [bots]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U hbot -d hummingbot_api"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+  emqx:
+    image: ${EMQX_IMAGE:?Run scripts/setup_hummingbot.py first}
+    restart: unless-stopped
+    environment:
+      EMQX_AUTHENTICATION__1__MECHANISM: password_based
+      EMQX_AUTHENTICATION__1__BACKEND: built_in_database
+      EMQX_AUTHENTICATION__1__USER_ID_TYPE: username
+      EMQX_AUTHENTICATION__1__BOOTSTRAP_FILE: /opt/emqx/etc/auth-bootstrap.csv
+      EMQX_AUTHENTICATION__1__BOOTSTRAP_TYPE: plain
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${BROKER_DASHBOARD_PASSWORD}
+      EMQX_AUTHORIZATION__NO_MATCH: deny
+    volumes:
+      - ./auth-bootstrap.csv:/opt/emqx/etc/auth-bootstrap.csv:ro
+      - ./acl.conf:/opt/emqx/etc/acl.conf:ro
+      - emqx-data:/opt/emqx/data
+    networks: [bots]
+    healthcheck:
+      test: [CMD, /opt/emqx/bin/emqx_ctl, status]
+      interval: 5s
+      timeout: 25s
+      retries: 20
+    logging: *logging
+networks:
+  bots: {name: qdt-hummingbot-network}
+volumes:
+  postgres-data: {}
+  emqx-data: {}

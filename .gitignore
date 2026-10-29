@@ -26,3 +26,12 @@ signals/*_target.json
 *.sqlite
 *.sqlite-*
 locks/
+
+# Hummingbot installation and private runtime (normally outside the checkout)
+hummingbot-stack/
+hummingbot_connection.json
+hummingbot_operations.json
+hummingbot_quotes.json
+hummingbot-guard/
+installation.json
+auth-bootstrap.csv

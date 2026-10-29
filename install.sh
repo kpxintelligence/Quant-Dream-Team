@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# 🏆 QUANT DREAM TEAM — 24/7 One-Click Installer (Ubuntu VPS / Linux / macOS)
+# QUANT DREAM TEAM — runtime installer (Linux systemd; see README for macOS)
 # ==============================================================================
-# ติดตั้งและเชื่อม 5 ระบบเข้าด้วยกันอัตโนมัติ (เสียค่า LLM API เพิ่ม 0 บาท):
-#   1. Master Dashboard (Port 8800) : หน้าเว็บศูนย์บัญชาการรวมทั้งระบบ (ภาษาไทย)
-#   2. Vibe-Trading                 : ฝ่ายวิจัยตลาด 29 แหล่ง + Alpha Zoo 478 สูตร + 83 MCP Tools
-#   3. OpenSpace                    : เครื่องยนต์วิวัฒนาการและซ่อมแซม Skill อัตโนมัติ (Self-Evolving)
-#   4. Yield Engine                 : มือปืนพอร์ตที่ 1 (Delta-Neutral Funding Rate + TWAP ซอยไม้ใหญ่)
-#   5. Freqtrade                    : มือปืนพอร์ตที่ 2 (เฝ้ากราฟระดับวินาที + Pyramiding ทบไม้ด้วยกำไร)
+# Dashboard, CCXT executors, Freqtrade and Hummingbot API infrastructure.
+# Vibe-Trading needs an external MCP client; OpenSpace is optional research code.
+# No AI subscription or trading profit is included or guaranteed.
 # ==============================================================================
 
 set -euo pipefail
@@ -21,6 +18,13 @@ DB_DIR="${HOME}/quant-dashboard"
 VT_HOME="${HOME}/.vibe-trading"
 SIGNALS_DIR="${VT_HOME}/signals"
 DASHBOARD_PORT=8800
+
+if [ "${INSTALL_HUMMINGBOT:-1}" = "1" ]; then
+    if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+        echo "Start Docker + Compose first. See docs/hummingbot.md, or use INSTALL_HUMMINGBOT=0 for the original core only."
+        exit 1
+    fi
+fi
 
 echo "============================================================"
 echo "🏆 เริ่มติดตั้งชุด QUANT DREAM TEAM + MASTER DASHBOARD..."
@@ -88,8 +92,8 @@ cp "${REPO_ROOT}/executors/yield_auto_guard_daemon.py" "${HB_DIR}/yield_auto_gua
 cp "${REPO_ROOT}/executors/cross_exchange_arb_executor.py" "${HB_DIR}/cross_exchange_arb_executor.py"
 chmod +x "${HB_DIR}/delta_neutral_executor.py" "${HB_DIR}/etf_barbell_engine.py" "${HB_DIR}/yield_auto_guard_daemon.py" "${HB_DIR}/cross_exchange_arb_executor.py"
 
-# --- 5. ติดตั้ง Freqtrade + กลยุทธ์ Pyramiding (พอร์ตที่ 2: ล่าแจ็กพอต) ---
-echo "🚀 [4/5] กำลังติดตั้ง Freqtrade สำหรับพอร์ตซิ่ง (Alpha-Rocket)..."
+# --- 5. ติดตั้ง Freqtrade + กลยุทธ์ Pyramiding ---
+echo "[4/5] กำลังติดตั้ง Freqtrade และ Alpha Rocket..."
 mkdir -p "${FT_DIR}/user_data/strategies"
 python3 -m venv "${FT_DIR}/.venv"
 "${FT_DIR}/.venv/bin/pip" install --upgrade pip
@@ -165,6 +169,7 @@ fi
 echo "🌐 [5/5] กำลังติดตั้งหน้าเว็บ Master Command Center Dashboard (พอร์ต ${DASHBOARD_PORT})..."
 mkdir -p "${DB_DIR}"
 cp "${REPO_ROOT}/dashboard/server.py" "${DB_DIR}/server.py"
+cp "${REPO_ROOT}/dashboard/hummingbot_routes.py" "${DB_DIR}/hummingbot_routes.py"
 cp "${REPO_ROOT}/dashboard/index.html" "${DB_DIR}/index.html"
 cp -R "${REPO_ROOT}/dashboard/static" "${DB_DIR}/"
 chmod +x "${DB_DIR}/server.py"
@@ -246,8 +251,8 @@ YGSVCEOF
     sudo systemctl restart quant-dream-yield-guard.service
 fi
 
-# --- 7.5 ดึง Git ของ Hummingbot source repositories (hummingbot/hummingbot + hummingbot/deploy + DeFi Gateway) ---
-echo "🐝 กำลังดึง Git ของ Hummingbot source repositories (Core + Controllers + Scripts + DeFi Gateway)..."
+# --- 7.5 ดึง source สำหรับศึกษา; runtime ใช้ Docker images ที่ pin แยกไว้ ---
+echo "กำลังดึง Hummingbot และ deploy source สำหรับอ้างอิง..."
 if [ ! -d "${HOME}/hummingbot" ]; then
     git clone --depth 1 https://github.com/hummingbot/hummingbot.git "${HOME}/hummingbot" || true
 else
@@ -260,7 +265,12 @@ else
     (cd "${HOME}/hummingbot-deploy" && git pull) || true
 fi
 
-# --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ x.ai/bot (Grok Bot ~/.grok/config.toml & JSON) ---
+# --- 7.6 ติดตั้ง API, MQTT, database; ยังไม่เริ่ม Hummingbot strategy ---
+if [ "${INSTALL_HUMMINGBOT:-1}" = "1" ]; then
+    python3 "${REPO_ROOT}/scripts/setup_hummingbot.py"
+fi
+
+# --- 8. สร้างตัวอย่าง MCP config; ผู้ใช้ต้องเชื่อม client เอง ---
 mkdir -p "${HOME}/.grok"
 if [ ! -f "${HOME}/.grok/config.toml" ]; then
 cat > "${HOME}/.grok/config.toml" <<TOMLEOF
@@ -297,17 +307,19 @@ fi
 
 echo ""
 echo "============================================================"
-echo "🏆 ติดตั้ง QUANT DREAM TEAM ครบทั้งระบบเสร็จสมบูรณ์!"
+echo "คัดลอกและตั้งค่า runtime แล้ว — ตรวจ service ตาม README ก่อนใช้งาน"
 echo "============================================================"
 echo "🌐 เปิดหน้าเว็บ Master Dashboard (ดูจากคอมเครื่องอื่น หรือมือถือ iPhone/Android ได้เลย):"
 echo "   👉 http://127.0.0.1:${DASHBOARD_PORT} (remote access: SSH tunnel / configured Tailscale)"
-echo "   🔑 รหัสผ่านเข้าหน้าเว็บ (Dashboard PIN): ${DASHBOARD_PIN}"
-echo "   (หากต้องการดูรหัสผ่านนี้อีกครั้ง พิมพ์: cat ~/.vibe-trading/.dashboard_token)"
+echo "   Dashboard PIN: อ่านจาก ~/.vibe-trading/.dashboard_token บนเครื่องของคุณ"
 echo ""
-echo "1. 🔬 Vibe-Trading (วิจัย + Alpha 478 ตัว) : ${VT_DIR}"
-echo "2. 🐝 Hummingbot Full Git + DeFi Gateway  : ${HOME}/hummingbot & ${HOME}/hummingbot-deploy"
+echo "1. Vibe-Trading research / MCP          : ${VT_DIR}"
+echo "2. Hummingbot source                    : ${HOME}/hummingbot & ${HOME}/hummingbot-deploy"
+if [ "${INSTALL_HUMMINGBOT:-1}" = "1" ]; then
+    echo "   Hummingbot API runtime               : ${HOME}/hummingbot-stack (Live locked on first install)"
+fi
 echo "3. 🛡️ Yield TWAP & 24/7 Auto-Guard        : ${HB_DIR}/yield_auto_guard_daemon.py"
-echo "4. 🚀 Freqtrade Pyramiding (พอร์ตล่าแจ็กพอต): ${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
+echo "4. Freqtrade Pyramiding                 : ${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
 echo ""
-echo "🤖 ตั้งค่าเชื่อม x.ai/bot (Grok Bot) ให้แล้วอัตโนมัติที่: ~/.grok/config.toml"
+echo "MCP config ตัวอย่าง: ~/.grok/config.toml — ยังต้องตั้งค่าและตรวจการเชื่อมต่อ AI client"
 echo "============================================================"

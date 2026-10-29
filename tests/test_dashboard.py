@@ -63,6 +63,20 @@ class DashboardTests(unittest.TestCase):
         response = self.client.post("/api/risk-governor", json={})
         self.assertEqual(response.status_code, 401)
         self.assertFalse(self.server.RISK_GOV_FILE.exists())
+        self.assertEqual(self.client.get('/api/hummingbot/status').status_code, 401)
+        self.assertEqual(self.client.post('/api/hummingbot/gateway/start', json={}).status_code, 401)
+
+    def test_hummingbot_unconfigured_is_explicit_and_live_is_locked(self):
+        data = self.client.get('/api/hummingbot/status', headers=self.headers).json()
+        self.assertFalse(data['connected'])
+        self.assertFalse(data['settings']['live_enabled'])
+        self.assertFalse(data['settings']['configured'])
+        self.assertNotIn('password', data['settings'])
+
+    def test_hummingbot_invalid_amount_never_reaches_upstream(self):
+        response = self.client.post('/api/hummingbot/bots', headers=self.headers,
+                                    json={'request_id':'invalid', 'budget_quote': -1})
+        self.assertEqual(response.status_code, 422)
 
     def test_empty_report_marks_estimates_and_unknown_win_rate(self):
         response = self.client.get("/api/daily-report", headers=self.headers)

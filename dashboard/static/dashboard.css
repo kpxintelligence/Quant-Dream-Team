@@ -1925,3 +1925,17 @@ main:focus-visible {
 .job-row code { font-size: 11px; overflow-wrap: anywhere; }
 .job-row summary { cursor: pointer; margin: 8px 0; }
 .job-row li { font-size: 13px; margin: 5px 0; overflow-wrap: anywhere; }
+.hb-status {display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;}
+.hb-indicator {padding:7px 11px;background:#f2eee4;border:1px solid #d4cdbd;border-radius:5px;font-size:13px;}
+.hb-indicator.is-ready {background:#e6eee7;border-color:#abc2af;}
+.hb-details {margin:20px 0;}
+.hb-details summary {cursor:pointer;font-weight:600;margin-bottom:14px;}
+.hb-data {white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto;margin-top:18px;font-size:13px;line-height:1.7;}
+#hbBots td small {display:block;}
+#hbBots td:first-child {max-width:260px;overflow-wrap:anywhere;}
+#view-hummingbot .inline-actions {flex-wrap:wrap;}
+#view-hummingbot .form-grid[hidden] {display:none;}
+@media (max-width: 360px) {
+  /* Long view names need their own row with wider Linux fallback fonts. */
+  .page-heading {flex-wrap:wrap;}
+}

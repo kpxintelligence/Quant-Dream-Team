@@ -6,6 +6,10 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 
 > **สถานะปัจจุบัน:** เหมาะสำหรับศึกษา ทดลองหน้าเว็บ และทดสอบ Dry-run / Paper แก้ execution lifecycle, HALT, accounting และ ETF rebalance พร้อมชุดทดสอบแบบแยกจาก broker แล้ว แต่ยังไม่ได้ทดสอบส่งคำสั่ง live หรือ full VPS deployment ดู [ข้อจำกัดและงานที่ต้องแก้](#known-limitations) คำอธิบายนี้ไม่ได้รับประกันผลตอบแทนหรือการรักษาเงินต้น และการติดตั้งสำเร็จไม่ได้ยืนยันว่าเชื่อมต่อ broker หรือจับคู่คำสั่งสำเร็จ
 
+**เพิ่ม Hummingbot CEX / DeFi:** มีตัวติดตั้ง API + MQTT + database, บอท CEX Paper, การจัดการบอทและ Gateway quote ผ่าน Dashboard ทดสอบ Docker runtime บน macOS แล้ว; Live ปิดและยังไม่ได้ทดสอบเงินจริง อ่าน [ติดตั้งและใช้งาน](docs/hummingbot.md) กับ [หลักฐานและข้อจำกัด](docs/hummingbot-validation.md)
+
+เริ่มอ่านแบบมีภาพ: **[Git แต่ละตัวทำอะไร และรายได้มาจากไหน](docs/repositories-and-income-th.md)** · **[หลักการรักษาทุนก่อนคาดหวังรายได้เกษียณ](docs/capital-preservation.md)**
+
 ![หน้า dashboard — ข้อมูลพอร์ตตัวอย่าง](docs/images/dashboard-desktop.png)
 
 ## สารบัญ
@@ -22,6 +26,8 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 10. [ดูแลระบบ อัปเดต สำรองข้อมูล และแก้ปัญหา](#operations)
 11. [การทดสอบ](#testing)
 12. [ข้อจำกัดและงานที่ต้องแก้](#known-limitations)
+13. [Hummingbot: ติดตั้ง CEX Paper / Gateway DeFi](docs/hummingbot.md)
+14. [Repository และกลไกรายได้ พร้อมภาพประกอบ](docs/repositories-and-income-th.md)
 
 <a id="architecture"></a>
 ## 1. ภาพรวมและองค์ประกอบ
@@ -50,6 +56,12 @@ flowchart TD
     Cross --> Logs
     FT --> Logs
     Logs --> API
+    API --> HBAPI[Hummingbot API]
+    HBAPI --> HBBot[Hummingbot Paper / gated Live]
+    HBBot --> Crypto
+    HBAPI --> Gateway[Gateway TLS / mTLS]
+    HBBot --> Gateway
+    Gateway --> DEX[DeFi: quote / gated swap]
 ```
 
 | องค์ประกอบ | หน้าที่จริง | เริ่มทำงานเมื่อใด |
@@ -63,9 +75,10 @@ flowchart TD
 | Risk Governor | ค่าควบคุมความเสี่ยงที่ strategy อ่านจาก JSON | ตรวจใน callbacks ของ Alpha Rocket |
 | Vibe-Trading | เครื่องมือวิจัย/ข้อมูลและ MCP จากอีก repository | AI client ต้องเรียก MCP server |
 | OpenSpace | เครื่องมือเสริมสำหรับ skill evolution | installer พยายามติดตั้ง แต่ไม่มี evolution loop ที่รันให้ใน repo นี้ |
-| Hummingbot / deploy | source code สำหรับต่อยอดภายนอก | installer clone ไว้ แต่ไม่ได้เปิด Hummingbot/Gateway service |
+| Hummingbot | CEX Market Making/Arbitrage และเชื่อม DeFi ผ่าน Gateway | installer เปิด API infrastructure; ผู้ใช้เริ่ม Paper และ Gateway จากแท็บ Hummingbot |
+| hummingbot/deploy | upstream installer สำหรับ Condor / Hummingbot API | clone เพื่ออ้างอิง; QDT ใช้ตัวติดตั้ง API ของตนเอง ไม่ได้เปิด Condor |
 
-**ตัวที่ installer เปิดเป็น service มี 3 ตัว:** Dashboard, Freqtrade และ Yield Auto-Guard การมี source code ของ Hummingbot หรือ config MCP ไม่ได้หมายความว่า AI agent, Gateway หรือบอท Hummingbot ทำงานอยู่แล้ว
+**systemd มี 3 ตัว:** Dashboard, Freqtrade และ Yield Auto-Guard และเมื่อใช้ `INSTALL_HUMMINGBOT=1` (ค่าเริ่มต้น) จะมี Docker services เพิ่มคือ Hummingbot API, PostgreSQL, EMQX ตัวติดตั้งไม่เริ่ม Hummingbot strategy, Gateway หรือ AI agent ให้เอง
 
 <a id="requirements"></a>
 ## 2. เตรียมเครื่องและเข้าถึง private repository
@@ -75,6 +88,7 @@ flowchart TD
 - Python 3.12 ที่ใช้ทดสอบ dependency locks, Git และ browser รุ่นปัจจุบัน
 - Preview ใช้ Python standard library; Dashboard backend ใช้ dependencies ใน [dashboard/requirements.txt](dashboard/requirements.txt)
 - กราฟ TradingView ต้องใช้อินเทอร์เน็ตและโหลด script/iframe ภายนอก แม้ข้อมูลพอร์ตในหน้า Preview จะเป็นตัวอย่าง
+- Hummingbot ต้องมี Docker Engine/Desktop ที่เปิดอยู่และ Docker Compose; Preview อย่างเดียวไม่ต้องใช้ Docker
 
 ### เครื่องสำหรับติดตั้งชุดเต็ม
 
@@ -95,7 +109,7 @@ sudo apt-get install -y git curl python3 python3-venv python3-pip python3-dev bu
 
 Ubuntu รุ่นที่ `python3` ไม่ใช่ 3.12 ต้องจัดเตรียม Python ให้ตรง requirement ก่อน ไม่ควรถือว่าการมีคำสั่ง `python3` เพียงอย่างเดียวพอแล้ว
 
-macOS ใช้ Preview และ backend ในเครื่องได้ แต่ installer ไม่สร้าง `launchd` service และ hardening script ออกแบบสำหรับ Linux; Windows ให้ใช้ Linux VM/WSL ที่รองรับบริการที่ต้องใช้ การติดตั้ง Freqtrade บน ARM64 มีเงื่อนไขเพิ่มเติมตามคู่มือ upstream จึงไม่ถือว่า full stack ผ่านการทดสอบทุกแพลตฟอร์มแล้ว
+macOS ใช้ Preview, backend และ Hummingbot ผ่าน Docker Desktop ได้ โดย Hummingbot มีตัวติดตั้งแยกใน [คู่มือ](docs/hummingbot.md) แต่ installer หลักไม่สร้าง `launchd` service และ hardening script ออกแบบสำหรับ Linux; Windows ให้ใช้ Linux VM/WSL ที่รองรับบริการที่ต้องใช้ การติดตั้ง Freqtrade บน ARM64 มีเงื่อนไขเพิ่มเติมตามคู่มือ upstream จึงไม่ถือว่า full stack ผ่านการทดสอบทุกแพลตฟอร์มแล้ว
 
 ### Clone private repository
 
@@ -178,10 +192,13 @@ bash install.sh
 7. หากไม่มี Freqtrade config จะสร้างแบบ `dry_run: true`, wallet จำลอง 1,000 USDT, stake 100 USDT, สูงสุด 3 trades, futures/isolated และ BTC/ETH/SOL
 8. Seed Alpha เป็น `neutral`, สร้าง risk policy ถ้ายังไม่มี และปิด force entry ใน Freqtrade config ใหม่
 9. คัดลอก policy/security-audit skill และ Dashboard HTML/CSS/JS ไป runtime directory; สร้าง PIN ถ้ายังไม่มี
-10. สร้าง systemd unit เฉพาะที่ยังไม่มีแล้ว enable/restart ทั้ง 3 ตัว; clone Hummingbot และ hummingbot/deploy เพื่อเตรียมต่อยอด
+10. สร้าง systemd unit เฉพาะที่ยังไม่มีแล้ว enable/restart ทั้ง 3 ตัว; clone Hummingbot และ hummingbot/deploy เพื่ออ้างอิง
+11. ติดตั้ง Hummingbot API + database + MQTT ผ่าน Docker images ที่ pin และตั้ง Live เป็นปิดในการติดตั้งใหม่; ใช้ `INSTALL_HUMMINGBOT=0 bash install.sh` ถ้าต้องการเฉพาะ core เดิม
 11. สร้าง MCP config เฉพาะเมื่อยังไม่มี ที่ `~/.grok/config.toml` และ `~/.vibe-trading/grokbot_mcp_config.json`
 
 Freqtrade กับ Guard เริ่มทำงานหลังติดตั้งใหม่ โดย Freqtrade เริ่มจาก Paper/Dry-run และ Guard ใช้ค่า `dry_run` ใน Yield config หรือ default `true` เมื่อไม่มีไฟล์ **ไม่มี global switch ตัวเดียวที่เปลี่ยนทุก engine เป็น Paper/Live พร้อมกัน**
+
+สำหรับ Hummingbot ตัว installer เปิดเฉพาะ infrastructure ต้องกดสร้าง Paper bot หรือเปิด Gateway เอง และต้องให้ Dashboard backend รันต่อเพื่อส่ง guard lease ดูขั้นตอน [ติดตั้ง Hummingbot](docs/hummingbot.md#2-ติดตั้งเฉพาะ-hummingbot-บนเครื่องที่มี-dashboard-แล้ว)
 
 ### 4.3 ตรวจ service หลังติดตั้ง
 
@@ -482,7 +499,7 @@ test -x "$HOME/Vibe-Trading/.venv/bin/vibe-trading-mcp"
 
 [barbell-master-policy](skills/barbell-master-policy/SKILL.md) เป็นข้อความกำกับ AI ไม่ใช่กฎทุกข้อที่ runtime enforce แล้ว เช่นกำหนดให้คืนค่าธรรมเนียมภายใน 5 วัน, แยกกำไร 80/20 หรือพัฒนาตัวเองตอนเที่ยงคืน ยังไม่มี implementation ครบใน engine Guard นับ fundingTimestamp ที่แตกต่างกัน ไม่รับรองว่ารอบจ่ายของทุกตลาดเท่ากับ 8 ชั่วโมง
 
-OpenSpace ถูกเตรียมเป็น dependency แต่ไม่มีโค้ดใน repo นี้ที่เรียก evolution API ตามเวลา Hummingbot ถูก clone source ไว้แต่ executor ที่ใช้งานใน repo เป็น CCXT Python โดยตรง ไม่ได้เรียก Hummingbot controller/Gateway จำนวน tools/strategies, ค่าใช้บริการ AI และความสามารถของ client ต้องตรวจจาก upstream/บัญชีที่ใช้ ไม่รับรองว่าใช้งาน LLM ได้ฟรีหรือมีจำนวน tools คงที่
+OpenSpace ถูกเตรียมเป็น dependency แต่ไม่มีโค้ดใน repo นี้ที่เรียก evolution API ตามเวลา Yield/Cross executors เดิมยังใช้ CCXT โดยตรง ส่วนแท็บ Hummingbot เรียก API, scripts/controllers และ Gateway เป็นอีกเส้นทางหนึ่ง จำนวน tools/strategies, ค่าใช้บริการ AI และความสามารถของ client ต้องตรวจจาก upstream/บัญชีที่ใช้ ไม่รับรองว่าใช้งาน LLM ได้ฟรีหรือมีจำนวน tools คงที่
 
 <a id="data-and-api"></a>
 ## 9. ไฟล์ข้อมูลและ API
@@ -497,6 +514,7 @@ Quant-Dream-Team/
 ├── setup-keys.sh                   # wizard ตั้งค่าคีย์ Crypto
 ├── dashboard/
 │   ├── server.py                  # FastAPI และ API orchestration
+│   ├── hummingbot_routes.py       # authenticated Hummingbot API routes + guard
 │   ├── preview.py                 # static preview ที่ไม่ import trading code
 │   ├── index.html
 │   ├── requirements.txt
@@ -508,6 +526,8 @@ Quant-Dream-Team/
 │   ├── job_worker.py
 │   └── etf_barbell_engine.py
 ├── quant_core/                    # journal, locks, crypto execution, accounting
+├── deploy/hummingbot/             # pinned Docker stack, patches, guarded scripts
+├── scripts/setup_hummingbot.py    # ติดตั้ง infrastructure โดยไม่เริ่มบอท
 ├── requirements/                  # pinned dependency locks
 ├── .github/workflows/tests.yml
 ├── strategies/AlphaRocketPyramiding.py
@@ -543,6 +563,10 @@ Quant-Dream-Team/
 | `~/.vibe-trading/signals/etf_portfolio_state.json` | ผลวิเคราะห์ ETF ล่าสุด ไม่ใช่ holdings จาก broker |
 | `~/.vibe-trading/skills/`, `memory/` | policy/skill และ memory files สำหรับเครื่องมือภายนอก |
 | `~/OpenSpace`, `~/hummingbot`, `~/hummingbot-deploy` | dependencies/source สำหรับต่อยอด |
+| `~/hummingbot-stack/` | Hummingbot runtime, config, credentials, scripts และ archives |
+| `~/.vibe-trading/hummingbot_connection.json` | การเชื่อมต่อ API และ Live gate; มีรหัส ห้าม commit |
+| `~/.vibe-trading/hummingbot_operations.json` | คำขอ, ผล unknown/submitted, การสำรองวงเงิน |
+| `~/.vibe-trading/hummingbot-guard/lease.json` | สิทธิ์ทำงานแบบหมดอายุที่ bot containers อ่านได้ |
 
 ไฟล์ source กับ runtime เป็นคนละชุด การแก้ strategy ใน repository ไม่ได้แก้ไฟล์ที่ Freqtrade service โหลดอยู่ทันที และ dashboard ที่รันจาก repo ยังอ้าง runtime paths ใต้ home หลายจุด
 
@@ -690,7 +714,8 @@ git diff --check
 4. ไม่ดึงธุรกรรมรับ Funding ของ Yield; ไม่แสดง fixed interest เป็นกำไรจริง รายงาน % ใช้ทุนอ้างอิง ไม่ใช่ account return ที่ปรับเงินฝาก/ถอน
 5. ETF daily feed มี freshness ceiling 5 วัน และ tolerance rebalance $5; ต้องทดสอบ fractionability, settled cash, holidays และ order fills ใน Alpaca Paper ก่อน
 6. Equity history เริ่มจาก snapshots ที่บันทึกหลังอัปเดต ไม่มีการ backfill เส้นสมมติ; Yield snapshot ครอบคู่ล่าสุดที่ตรวจ ไม่ใช่รวมทุกคู่ทุกบัญชี
-7. ยังไม่ได้ทดสอบติดตั้ง full stack บน VPS หรือ end-to-end ของ external AI/MCP/OpenSpace/Hummingbot; installer ไม่ได้สร้าง AI scheduler
+7. ยังไม่ได้ทดสอบติดตั้ง full stack บน VPS หรือ end-to-end ของ external AI/MCP/OpenSpace; installer ไม่ได้สร้าง AI scheduler ส่วน Hummingbot ผ่าน API/MQTT/CEX Paper/Gateway quote smoke tests บน macOS แต่ยังไม่ผ่าน Live/wallet/LP UAT
 8. Backtest callbacks ที่ต้องใช้ fresh ticker/runtime policy ต้องจัด data provider ให้เหมาะกับช่วง historical; ยังไม่อ้างผลกำไรหรือ validation จาก backtest
+9. Hummingbot ยังไม่มี daily loss ที่คงข้าม restart, risk cap รวมทุก engine, market-data freshness policy ทุก connector และบัญชีผลตอบแทนรวมที่รวม Funding/gas/เงินฝากถอน; ดู [สิ่งที่ต้องทำก่อนใช้เงินจริง](docs/capital-preservation.md)
 
-เอกสารปรับตาม source เมื่อ **29 ตุลาคม 2026** การเปลี่ยนเป็น private ควบคุมการเข้าถึง repository แต่ไม่ได้ปิด public dashboard หรือเพิกถอนสำเนาที่ผู้อื่นเคย clone
+เอกสารปรับตาม source เมื่อ **30 ตุลาคม 2026** การเปลี่ยนเป็น private ควบคุมการเข้าถึง repository แต่ไม่ได้ปิด public dashboard หรือเพิกถอนสำเนาที่ผู้อื่นเคย clone

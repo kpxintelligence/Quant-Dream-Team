@@ -85,6 +85,44 @@ python3 -m venv "${FT_DIR}/.venv"
 
 cp "${REPO_ROOT}/strategies/AlphaRocketPyramiding.py" "${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
 
+if [ ! -f "${FT_DIR}/user_data/config.json" ]; then
+    cat > "${FT_DIR}/user_data/config.json" <<'FTEOF'
+{
+  "max_open_trades": 3,
+  "stake_currency": "USDT",
+  "stake_amount": 100,
+  "tradable_balance_ratio": 0.99,
+  "fiat_display_currency": "USD",
+  "dry_run": true,
+  "dry_run_wallet": 1000,
+  "cancel_open_orders_on_exit": true,
+  "trading_mode": "futures",
+  "margin_mode": "isolated",
+  "exchange": {
+    "name": "binance",
+    "key": "",
+    "secret": "",
+    "pair_whitelist": [
+      "BTC/USDT:USDT",
+      "ETH/USDT:USDT",
+      "SOL/USDT:USDT"
+    ],
+    "pair_blacklist": []
+  },
+  "pairlists": [
+    {"method": "StaticPairList"}
+  ],
+  "bot_name": "quant-dream-alpha-rocket",
+  "initial_state": "running",
+  "force_entry_enable": true,
+  "internals": {
+    "process_throttle_secs": 5
+  }
+}
+FTEOF
+    chmod 600 "${FT_DIR}/user_data/config.json"
+fi
+
 if [ ! -f "${SIGNALS_DIR}/alpha_rocket_signals.json" ]; then
     cat > "${SIGNALS_DIR}/alpha_rocket_signals.json" <<'SIGEOF'
 {
@@ -134,6 +172,26 @@ SVCEOF
     sudo systemctl daemon-reload
     sudo systemctl enable quant-dream-dashboard.service
     sudo systemctl restart quant-dream-dashboard.service
+
+    sudo tee /etc/systemd/system/quant-dream-freqtrade.service > /dev/null <<FTSVCEOF
+[Unit]
+Description=Quant Dream Team Port 2 Freqtrade Alpha-Rocket Engine
+After=network.target
+
+[Service]
+Type=simple
+User=${USER}
+WorkingDirectory=${FT_DIR}
+ExecStart=${FT_DIR}/.venv/bin/freqtrade trade --config ${FT_DIR}/user_data/config.json --strategy AlphaRocketPyramiding --strategy-path ${FT_DIR}/user_data/strategies
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+FTSVCEOF
+    sudo systemctl daemon-reload
+    sudo systemctl enable quant-dream-freqtrade.service
+    sudo systemctl restart quant-dream-freqtrade.service || true
 fi
 
 # --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ Grokbot / Claude / Cursor ---

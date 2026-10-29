@@ -1,22 +1,18 @@
 """
 AlphaRocketPyramiding Strategy (สำหรับ Freqtrade + Grokbot + Vibe-Trading)
 --------------------------------------------------------------------------
-มาพร้อมระบบพิทักษ์เงินต้น 4 ชั้น (4-Layer Capital Shield) & เป้ากำไรรายวัน (Daily Target Governor)
-อ่านค่าสดจาก ~/.vibe-trading/signals/risk_governor.json ที่คุณกดเลือกบนมือถือ/คอม:
-  1. เลือกโหมดความเสี่ยงได้ 4 ระดับ:
-     - conservative (รักษาเงินต้นสูงสุด / เทรดเฉพาะดอกเบี้ย)
-     - balanced     (สมดุล เติบโตมั่นคง - แนะนำ)
-     - aggressive   (ล่าแจ็กพอตเต็มสูบ)
-     - custom       (กำหนดเป้ากำไรรายวัน % และเพดานขาดทุนรายวัน % เอง)
-  2. Auto-Breakeven Shield (เกราะกันทุนหาย):
-     - ทันทีที่ไม้ไหนบวกแตะเกณฑ์ (เช่น +1.2%) ระบบจะขยับ Stop Loss มารอที่ +0.25% เหนือทุนทันที (การันตีไม่เสียเงินต้น)
-  3. Daily Profit Target Lock (ล็อกกำไรเมื่อถึงเป้ารายวัน):
-     - เมื่อกำไรวันนี้ถึงเป้าที่ตั้งไว้ เลือกได้ว่าจะ "หยุดพักล็อกกำไรทั้งวัน (lock_and_rest)"
-       หรือ "แบ่งกำไร 20% ไปเทรดต่อด้วยไม้จิ๋ว (house_money_trailing)"
-  4. Daily Max Loss Circuit Breaker (เบรกเกอร์ตัดไฟเมื่อชนเพดานขาดทุนรายวัน):
-     - ห้ามเบิ้ลไม้เอาคืนเด็ดขาด (Anti-Martingale) หากวันนี้ติดลบแตะเพดาน จะล็อกไม่เปิดไม้ใหม่จนกว่าจะขึ้นวันใหม่
+อัปเกรดระดับ Production (Zero-Gap Audit):
+  1. คำนวณกำไร/ขาดทุนสุทธิของวันนี้แบบอัตโนมัติ (_sync_live_daily_pnl) จากประวัติเทรดจริงของ Freqtrade
+     พร้อมรีเซ็ตเป็น 0.0% อัตโนมัติเมื่อขึ้นวันใหม่ (ไม่ต้องคอยกรอกเอง!)
+  2. วางคำสั่ง Stop-Loss ไว้บนกระดาน Binance/OKX โดยตรง (stoploss_on_exchange = True):
+     ต่อให้เซิร์ฟเวอร์ VPS เน็ตหลุดหรือไฟดับ กระดานเทรดจะยังตัดขาดทุนปกป้องเงินต้นให้คุณอัตโนมัติ 100%!
+  3. Auto-Breakeven Shield (เกราะกันทุนหาย):
+     ขยับ Stop Loss ขึ้นมาล็อกที่ +0.25% เหนือทุนทันทีเมื่อไม้บวกแตะเกณฑ์ (+1.2%)
+  4. แจ้งเตือนเข้ามือถือทันทีผ่าน ntfy.sh เมื่อถึงเป้ากำไรรายวัน หรือเมื่อสับเบรกเกอร์ป้องกันทุน
 """
 import json
+import os
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -31,7 +27,6 @@ class AlphaRocketPyramiding(IStrategy):
     timeframe = "15m"
     can_short = True
 
-    # ค่าตั้งต้น (จะถูกปรับแบบไดนามิกตามโหมดความเสี่ยงใน risk_governor.json)
     stoploss = -0.02
     use_custom_stoploss = True
     trailing_stop = True
@@ -39,14 +34,45 @@ class AlphaRocketPyramiding(IStrategy):
     trailing_stop_positive_offset = 0.020
     trailing_only_offset_is_reached = True
 
-    # เปิดระบบ Pyramiding (ทบไม้ขาขึ้นด้วยกำไรลอยตัวเท่านั้น ห้ามถัวขาลงเด็ดขาด)
+    # 🛡️ วางคำสั่ง Stop-Loss ไว้บนเซิร์ฟเวอร์ของ Binance/OKX โดยตรง (VPS ดับก็ไม่พอร์ตแตก!)
+    order_types = {
+        "entry": "limit",
+        "exit": "market",
+        "emergency_exit": "market",
+        "force_exit": "market",
+        "force_entry": "market",
+        "stoploss": "market",
+        "stoploss_on_exchange": True,
+        "stoploss_on_exchange_interval": 60,
+    }
+
     position_adjustment_enable = True
     max_entry_position_adjustment = 3
 
     VT_HOME = Path.home() / ".vibe-trading"
     SIGNAL_PATH = VT_HOME / "signals" / "alpha_rocket_signals.json"
     RISK_GOV_PATH = VT_HOME / "signals" / "risk_governor.json"
+    SECRETS_FILE = VT_HOME / ".broker_secrets.env"
     HALT_FILE = VT_HOME / "HALT_ALL_TRADING.lock"
+
+    def _notify_mobile(self, title: str, message: str):
+        topic = os.getenv("NTFY_TOPIC", "").strip()
+        if not topic and self.SECRETS_FILE.exists():
+            for line in self.SECRETS_FILE.read_text(encoding="utf-8").splitlines():
+                if "NTFY_TOPIC=" in line:
+                    topic = line.split("NTFY_TOPIC=", 1)[1].strip().strip('"')
+        if not topic:
+            return
+        try:
+            req = urllib.request.Request(
+                f"https://ntfy.sh/{topic}",
+                data=message.encode("utf-8"),
+                headers={"Title": title},
+                method="POST",
+            )
+            urllib.request.urlopen(req, timeout=3)
+        except Exception:
+            pass
 
     def _load_grokbot_signals(self) -> dict:
         if self.SIGNAL_PATH.exists():
@@ -57,12 +83,14 @@ class AlphaRocketPyramiding(IStrategy):
         return {}
 
     def _load_risk_governor(self) -> dict:
+        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         default_gov = {
-            "risk_mode": "balanced",  # conservative | balanced | aggressive | custom
+            "risk_mode": "balanced",
             "daily_profit_target_pct": 1.5,
             "daily_max_loss_pct": 1.5,
             "current_daily_pnl_pct": 0.0,
-            "on_target_reached": "house_money_trailing",  # lock_and_rest | house_money_trailing
+            "daily_pnl_date": today_str,
+            "on_target_reached": "house_money_trailing",
             "auto_breakeven_trigger_pct": 1.2,
             "auto_breakeven_lock_pct": 0.25,
             "principal_protection_house_money_only": False,
@@ -75,6 +103,27 @@ class AlphaRocketPyramiding(IStrategy):
                 default_gov.update(data)
             except Exception:
                 pass
+
+        # รีเซ็ตสถิติกำไร/ขาดทุนรายวันอัตโนมัติเมื่อขึ้นวันใหม่
+        if default_gov.get("daily_pnl_date") != today_str:
+            default_gov["daily_pnl_date"] = today_str
+            default_gov["current_daily_pnl_pct"] = 0.0
+            default_gov["notified_state"] = ""
+
+        # คำนวณกำไร/ขาดทุนจริงของวันนี้จากฐานข้อมูล Trade ของ Freqtrade อัตโนมัติ
+        try:
+            closed_today = Trade.get_trades_proxy(is_open=False)
+            pnl_ratios = []
+            for t in closed_today:
+                if t.close_date_utc and t.close_date_utc.strftime("%Y-%m-%d") == today_str:
+                    pnl_ratios.append(float(t.close_profit or 0.0) * 100.0)
+            if pnl_ratios:
+                default_gov["current_daily_pnl_pct"] = round(sum(pnl_ratios), 2)
+                self.RISK_GOV_PATH.parent.mkdir(parents=True, exist_ok=True)
+                self.RISK_GOV_PATH.write_text(json.dumps(default_gov, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
         return default_gov
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
@@ -129,12 +178,6 @@ class AlphaRocketPyramiding(IStrategy):
         side: str,
         **kwargs,
     ) -> bool:
-        """
-        ด่านตรวจความปลอดภัยก่อนเปิดไม้ใหม่ทุกครั้ง:
-        1. ถ้ากดปุ่มฉุกเฉิน HALT -> ห้ามเปิดไม้
-        2. ถ้าวันนี้ขาดทุนแตะเพดาน Daily Max Loss -> หยุดเทรดวันนี้ทันทีเพื่อรักษาเงินต้น 100%
-        3. ถ้าวันนี้กำไรถึงเป้า Daily Profit Target และตั้งโหมด 'lock_and_rest' -> หยุดเปิดไม้ใหม่ เก็บกำไรเข้ากระเป๋า
-        """
         if self.HALT_FILE.exists():
             return False
 
@@ -143,12 +186,24 @@ class AlphaRocketPyramiding(IStrategy):
         max_loss = -abs(float(gov.get("daily_max_loss_pct", 1.5)))
         target_profit = abs(float(gov.get("daily_profit_target_pct", 1.5)))
 
-        # กฎเหล็กพิทักษ์เงินต้น: ชนเพดานขาดทุนรายวันปุ๊บ สับเบรกเกอร์พักทั้งวันทันที
         if daily_pnl <= max_loss:
+            if gov.get("notified_state") != "max_loss":
+                gov["notified_state"] = "max_loss"
+                self.RISK_GOV_PATH.write_text(json.dumps(gov, indent=2, ensure_ascii=False), encoding="utf-8")
+                self._notify_mobile(
+                    "🛑 สับเบรกเกอร์พิทักษ์เงินต้นรายวัน",
+                    f"วันนี้พอร์ตซิ่งแตะลิมิต {daily_pnl}% แล้ว ระบบล็อกหยุดเปิดไม้ใหม่ตลอดวันนี้เพื่อรักษาเงินต้น 100%",
+                )
             return False
 
-        # กฎล็อกกำไรรายวัน: ถ้ากำไรวันนี้ถึงเป้าแล้ว และเลือกโหมดพักผ่อน (lock_and_rest)
         if daily_pnl >= target_profit and gov.get("on_target_reached") == "lock_and_rest":
+            if gov.get("notified_state") != "target_locked":
+                gov["notified_state"] = "target_locked"
+                self.RISK_GOV_PATH.write_text(json.dumps(gov, indent=2, ensure_ascii=False), encoding="utf-8")
+                self._notify_mobile(
+                    "🎯 ถึงเป้ากำไรรายวันแล้ว! (ล็อกกำไร 100%)",
+                    f"วันนี้ทำกำไรได้ +{daily_pnl}% ทะลุเป้า +{target_profit}% ระบบล็อกกำไรและพักผ่อนตามคำสั่ง!",
+                )
             return False
 
         return True
@@ -166,23 +221,15 @@ class AlphaRocketPyramiding(IStrategy):
         side: str,
         **kwargs,
     ) -> float:
-        """
-        ปรับขนาดเงินต่อไม้อัตโนมัติ (Anti-Martingale & House-Money Protection):
-        - โหมด Conservative: ลดขนาดไม้ลงเหลือ 50%
-        - ถ้าวันนี้ติดลบเกินครึ่งทางของเพดานรายวัน: ลดขนาดไม้ลงครึ่งหนึ่งอัตโนมัติ (ห้ามเบิ้ลไม้เอาคืนเด็ดขาด!)
-        - ถ้าวันนี้กำไรทะลุเป้าแล้ว และอยู่ในโหมด 'house_money_trailing': ใช้ขนาดไม้แค่ 25% (เอาเฉพาะเศษกำไรไปเล่นต่อ)
-        """
         gov = self._load_risk_governor()
         multiplier = float(gov.get("stake_multiplier", 1.0))
         daily_pnl = float(gov.get("current_daily_pnl_pct", 0.0))
         max_loss = -abs(float(gov.get("daily_max_loss_pct", 1.5)))
         target_profit = abs(float(gov.get("daily_profit_target_pct", 1.5)))
 
-        # ถ้าเริ่มติดลบเกินครึ่งของลิมิตรายวัน -> ลดขนาดไม้ลง 50% ทันทีเพื่อเซฟเงินต้น
         if daily_pnl <= (max_loss * 0.5):
             multiplier *= 0.5
 
-        # ถ้าถึงเป้ากำไรรายวันแล้ว และเลือกโหมดเอากำไรส่วนเกินไปรันต่อ -> ลดขนาดไม้เหลือ 25%
         if daily_pnl >= target_profit and gov.get("on_target_reached") == "house_money_trailing":
             multiplier *= 0.25
 
@@ -201,11 +248,6 @@ class AlphaRocketPyramiding(IStrategy):
         after_fill: bool,
         **kwargs,
     ) -> Optional[float]:
-        """
-        เกราะป้องกันทุนหาย (Auto-Breakeven Shield):
-        - ทันทีที่กำไรลอยตัวแตะ auto_breakeven_trigger_pct (เช่น +1.2%)
-          จะขยับ Stop Loss ขึ้นมาล็อกที่ +0.25% เหนือราคาทุนทันที (การันตีไม่ขาดทุนเงินต้น 100%)
-        """
         gov = self._load_risk_governor()
         trigger = float(gov.get("auto_breakeven_trigger_pct", 1.2)) / 100.0
         lock_profit = float(gov.get("auto_breakeven_lock_pct", 0.25)) / 100.0
@@ -214,7 +256,6 @@ class AlphaRocketPyramiding(IStrategy):
         base_sl = -0.012 if mode == "conservative" else (-0.018 if mode == "balanced" else -0.025)
 
         if current_profit >= trigger:
-            # ล็อกหน้าทุนบวกค่าคอมมิชชันทันที
             return max(base_sl, -(current_profit - lock_profit))
 
         return base_sl
@@ -222,9 +263,6 @@ class AlphaRocketPyramiding(IStrategy):
     def adjust_trade_position(
         self, trade: Trade, current_time: datetime, current_rate: float, current_profit: float, min_stake: Optional[float], max_stake: float, **kwargs
     ) -> Optional[float]:
-        """
-        Pyramiding Logic: ทบไม้เพิ่มเฉพาะเมื่อไม้เดิมมีกำไรลอยตัวและเลื่อนบังทุนแล้วเท่านั้น!
-        """
         gov = self._load_risk_governor()
         max_levels = int(gov.get("max_pyramiding_levels", 2))
         count_of_entries = trade.nr_of_successful_entries

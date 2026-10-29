@@ -111,10 +111,12 @@ class KeysPayload(BaseModel):
     yield_api_secret: Optional[str] = None
     alpha_api_key: Optional[str] = None
     alpha_api_secret: Optional[str] = None
+    ntfy_topic: Optional[str] = None
 
 
 class YieldConfigPayload(BaseModel):
     exchange: str = "binance"
+    action: str = "open"
     symbol_spot: str = "BTC/USDT"
     symbol_perp: str = "BTC/USDT:USDT"
     total_notional_usdt: float = 1000.0
@@ -218,6 +220,7 @@ def get_overview():
             "exchange": secrets.get("BROKER_EXCHANGE", "binance"),
             "yield_key_masked": _mask(secrets.get("YIELD_API_KEY", "")),
             "alpha_key_masked": _mask(secrets.get("ALPHA_API_KEY", "")),
+            "ntfy_topic": secrets.get("NTFY_TOPIC", ""),
             "has_yield_key": bool(secrets.get("YIELD_API_KEY")),
             "has_alpha_key": bool(secrets.get("ALPHA_API_KEY")),
         },
@@ -279,6 +282,7 @@ def save_keys(payload: KeysPayload):
     y_sec = payload.yield_api_secret.strip() if payload.yield_api_secret else current.get("YIELD_API_SECRET", "")
     a_key = payload.alpha_api_key.strip() if payload.alpha_api_key else current.get("ALPHA_API_KEY", "")
     a_sec = payload.alpha_api_secret.strip() if payload.alpha_api_secret else current.get("ALPHA_API_SECRET", "")
+    ntfy_topic = payload.ntfy_topic.strip() if payload.ntfy_topic is not None else current.get("NTFY_TOPIC", "")
 
     umask_prev = os.umask(0o077)
     try:
@@ -287,23 +291,38 @@ def save_keys(payload: KeysPayload):
             f'export YIELD_API_KEY="{y_key}"\n'
             f'export YIELD_API_SECRET="{y_sec}"\n'
             f'export ALPHA_API_KEY="{a_key or y_key}"\n'
-            f'export ALPHA_API_SECRET="{a_sec or y_sec}"\n',
+            f'export ALPHA_API_SECRET="{a_sec or y_sec}"\n'
+            f'export NTFY_TOPIC="{ntfy_topic}"\n',
             encoding="utf-8",
         )
         os.chmod(SECRETS_FILE, 0o600)
+
+        # ซิงค์ API Key พอร์ตที่ 2 เข้ากับไฟล์ตั้งค่าของ Freqtrade อัตโนมัติ
+        ft_cfg_path = FT_DIR / "user_data" / "config.json"
+        if ft_cfg_path.exists():
+            try:
+                ft_cfg = json.loads(ft_cfg_path.read_text(encoding="utf-8"))
+                ft_cfg.setdefault("exchange", {})["name"] = exchange
+                ft_cfg["exchange"]["key"] = a_key or y_key
+                ft_cfg["exchange"]["secret"] = a_sec or y_sec
+                ft_cfg_path.write_text(json.dumps(ft_cfg, indent=2), encoding="utf-8")
+                os.chmod(ft_cfg_path, 0o600)
+            except Exception:
+                pass
     finally:
         os.umask(umask_prev)
 
-    return {"status": "ok", "message": "บันทึก API Key ลงตู้เซฟ (chmod 600) เรียบร้อยแล้ว!"}
+    return {"status": "ok", "message": "บันทึก API Key + ตั้งค่าแจ้งเตือนมือถือลงตู้เซฟ (chmod 600) เรียบร้อยแล้ว!"}
 
 
 @app.post("/api/yield-config", dependencies=[Depends(verify_access)])
 def update_yield_config(payload: YieldConfigPayload):
-    if HALT_FILE.exists() and not payload.dry_run:
+    if HALT_FILE.exists() and not payload.dry_run and payload.action == "open":
         raise HTTPException(status_code=400, detail="ระบบติดสถานะ HALT (หยุดฉุกเฉิน) กรุณาปลดล็อกก่อนรันโหมดเงินจริง")
 
     cfg = {
         "exchange": payload.exchange,
+        "action": payload.action,
         "symbol_spot": payload.symbol_spot,
         "symbol_perp": payload.symbol_perp,
         "total_notional_usdt": payload.total_notional_usdt,
@@ -319,7 +338,8 @@ def update_yield_config(payload: YieldConfigPayload):
         if not Path(py_bin).exists():
             py_bin = "python3"
         subprocess.Popen([py_bin, str(HB_DIR / "delta_neutral_executor.py")])
-        return {"status": "ok", "message": "บันทึกการตั้งค่าและเริ่มรันซอยไม้ TWAP ทันที!"}
+        action_label = "เปิดพอร์ตซอยไม้ TWAP" if payload.action == "open" else "ปิดรวบ 2 ขา (Unwind TWAP กลับเป็น USDT)"
+        return {"status": "ok", "message": f"บันทึกการตั้งค่าและเริ่มรัน {action_label} ทันที!"}
 
     return {"status": "ok", "message": "บันทึกการตั้งค่าพอร์ตที่ 1 (Yield-Vault) เรียบร้อยแล้ว!"}
 
@@ -546,6 +566,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <input id="alphaSecret" type="password" placeholder="วาง Secret Key พอร์ตที่ 2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2" />
           </div>
 
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <div class="font-semibold text-sky-400 mb-1">📲 แจ้งเตือนเข้ามือถือฟรี (แอป ntfy)</div>
+            <input id="ntfyTopic" type="text" placeholder="ตั้งชื่อหัวข้อส่วนตัว เช่น ball-quant-alert-99" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+          </div>
+
           <button onclick="saveKeys()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl transition">
             🔒 บันทึก API Key เข้าตู้เซฟ
           </button>
@@ -610,11 +635,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           </div>
         </div>
         <div class="flex flex-wrap gap-3 mt-3">
-          <button onclick="saveYieldConfig(false)" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-medium">
+          <button onclick="saveYieldConfig(false, 'open')" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-medium">
             💾 บันทึกค่าตั้งต้น
           </button>
-          <button onclick="saveYieldConfig(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-sm font-bold">
-            ▶️ สั่งรันซอยไม้ TWAP ทันที
+          <button onclick="saveYieldConfig(true, 'open')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-sm font-bold">
+            ▶️ สั่งเปิดซอยไม้ TWAP (Buy Spot + Short Perp)
+          </button>
+          <button onclick="saveYieldConfig(true, 'close')" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-xl text-sm font-bold">
+            🔄 สั่งปิดรวบ 2 ขา (Unwind กลับเป็น USDT)
           </button>
         </div>
 
@@ -706,6 +734,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         document.getElementById('keyExchange').value = data.keys_status.exchange || 'binance';
         document.getElementById('maskedYieldKey').textContent = data.keys_status.yield_key_masked;
         document.getElementById('maskedAlphaKey').textContent = data.keys_status.alpha_key_masked;
+        if (data.keys_status.ntfy_topic && !document.getElementById('ntfyTopic').value) {
+          document.getElementById('ntfyTopic').value = data.keys_status.ntfy_topic;
+        }
 
         const yc = data.yield_config;
         document.getElementById('stYieldMode').textContent = yc.dry_run
@@ -874,6 +905,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         yield_api_secret: document.getElementById('yieldSecret').value,
         alpha_api_key: document.getElementById('alphaKey').value,
         alpha_api_secret: document.getElementById('alphaSecret').value,
+        ntfy_topic: document.getElementById('ntfyTopic').value,
       };
       const res = await apiFetch('/api/keys', {
         method: 'POST',
@@ -888,10 +920,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       loadOverview();
     }
 
-    async function saveYieldConfig(runNow) {
+    async function saveYieldConfig(runNow, actionType = 'open') {
       const [spot, perp] = document.getElementById('ySymbol').value.split('|');
       const payload = {
         exchange: document.getElementById('keyExchange').value,
+        action: actionType,
         symbol_spot: spot,
         symbol_perp: perp,
         total_notional_usdt: parseFloat(document.getElementById('yNotional').value || '1000'),

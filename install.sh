@@ -75,7 +75,8 @@ echo "🛡️ [3/5] กำลังติดตั้งระบบมือป
 mkdir -p "${HB_DIR}"
 cp "${REPO_ROOT}/executors/delta_neutral_executor.py" "${HB_DIR}/delta_neutral_executor.py"
 cp "${REPO_ROOT}/executors/etf_barbell_engine.py" "${HB_DIR}/etf_barbell_engine.py"
-chmod +x "${HB_DIR}/delta_neutral_executor.py" "${HB_DIR}/etf_barbell_engine.py"
+cp "${REPO_ROOT}/executors/yield_auto_guard_daemon.py" "${HB_DIR}/yield_auto_guard_daemon.py"
+chmod +x "${HB_DIR}/delta_neutral_executor.py" "${HB_DIR}/etf_barbell_engine.py" "${HB_DIR}/yield_auto_guard_daemon.py"
 
 # --- 5. ติดตั้ง Freqtrade + กลยุทธ์ Pyramiding (พอร์ตที่ 2: ล่าแจ็กพอต) ---
 echo "🚀 [4/5] กำลังติดตั้ง Freqtrade สำหรับพอร์ตซิ่ง (Alpha-Rocket)..."
@@ -193,6 +194,34 @@ FTSVCEOF
     sudo systemctl daemon-reload
     sudo systemctl enable quant-dream-freqtrade.service
     sudo systemctl restart quant-dream-freqtrade.service || true
+
+    sudo tee /etc/systemd/system/quant-dream-yield-guard.service > /dev/null <<YGSVCEOF
+[Unit]
+Description=Quant Dream Team Port 1 24/7 Yield Auto-Guard & Cross-Exchange Arbitrage Daemon
+After=network.target
+
+[Service]
+Type=simple
+User=${USER}
+WorkingDirectory=${HB_DIR}
+ExecStart=${VT_DIR}/.venv/bin/python ${HB_DIR}/yield_auto_guard_daemon.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+YGSVCEOF
+    sudo systemctl daemon-reload
+    sudo systemctl enable quant-dream-yield-guard.service
+    sudo systemctl restart quant-dream-yield-guard.service || true
+fi
+
+# --- (ทางเลือกเสริมสำหรับ VPS RAM 8GB+) ติดตั้ง Hummingbot Full + DeFi Gateway เมื่อใส่ --with-hummingbot ---
+if [[ " $* " == *" --with-hummingbot "* ]]; then
+    echo "🐝 กำลังติดตั้ง Hummingbot V2 Full Stack + DeFi Gateway (สำหรับ VPS สเปกแรง RAM 8GB+)..."
+    if [ ! -d "${HOME}/hummingbot-deploy" ]; then
+        git clone https://github.com/hummingbot/deploy.git "${HOME}/hummingbot-deploy" || true
+    fi
 fi
 
 # --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ x.ai/bot (Grok Bot ~/.grok/config.toml & JSON) ---

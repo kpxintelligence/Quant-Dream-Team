@@ -401,6 +401,23 @@ def get_etf_barbell():
         return {"status": "error", "error": str(e)}
 
 
+@app.get("/api/yield-guard", dependencies=[Depends(verify_access)])
+def get_yield_guard_status(refresh: bool = False):
+    try:
+        import sys
+        exec_dir = str(Path(__file__).resolve().parent.parent / "executors")
+        if exec_dir not in sys.path:
+            sys.path.insert(0, exec_dir)
+        if str(HB_DIR) not in sys.path:
+            sys.path.insert(0, str(HB_DIR))
+        from yield_auto_guard_daemon import GUARD_STATE_FILE, run_guard_cycle
+        if refresh or not GUARD_STATE_FILE.exists():
+            return {"status": "ok", "data": run_guard_cycle()}
+        return {"status": "ok", "data": json.loads(GUARD_STATE_FILE.read_text(encoding="utf-8"))}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+
 @app.post("/api/etf-rebalance", dependencies=[Depends(verify_access)])
 def run_etf_rebalance(payload: ETFRebalancePayload):
     try:
@@ -979,6 +996,65 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <div id="yieldLogsBox" class="bg-slate-950 border border-slate-800 rounded-xl p-3 h-36 overflow-y-auto font-mono text-xs text-slate-300 space-y-1">
             ยังไม่มีประวัติการรัน
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 24/7 Yield Auto-Guard + Cross-Exchange Arbitrage & DeFi LP Section -->
+    <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-5 mt-6">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-emerald-400 flex items-center gap-2">
+            🤖 ระบบเฝ้ายามพอร์ตที่ 1 อัตโนมัติ 24 ชม. + สแกน Cross-Exchange Arbitrage &amp; DeFi LP
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            ตรวจเรตติดลบทุก 15 นาที (สั่ง Auto-Unwind ปิดรวบ 2 ขาอัตโนมัติเมื่อเรตติดลบครบ 3 รอบ) + เทียบส่วนต่างดอกเบี้ยข้ามกระดาน (Binance vs OKX vs Bybit) และพูล DeFi
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="guardStatusBadge" class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-full font-bold">
+            🛡️ 24/7 Auto-Guard: กำลังตรวจสอบ...
+          </span>
+          <button onclick="loadYieldGuard(true)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">
+            🔄 สแกนข้ามกระดานสด
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
+        <div class="overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-xs font-bold text-sky-300 mb-2">💱 1. ตารางส่วนต่าง Funding Rate ข้ามกระดาน (Cross-Exchange Arbitrage: เปิด Long เว็บถูก + Short เว็บแพง)</div>
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-1.5">เหรียญ</th>
+                <th class="py-1.5">เปิด Long ที่</th>
+                <th class="py-1.5">เปิด Short ที่</th>
+                <th class="py-1.5">APY ข้ามกระดาน</th>
+                <th class="py-1.5">คำแนะนำกลยุทธ์</th>
+              </tr>
+            </thead>
+            <tbody id="crossArbBody" class="divide-y divide-slate-800/60">
+              <tr><td colspan="5" class="py-3 text-slate-500">กำลังเทียบเรต Binance vs OKX vs Bybit...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-xs font-bold text-amber-300 mb-2">🌐 2. สระสภาพคล่อง DeFi Gateway (Delta-Neutral LP คู่กับ Short Perp ล็อกเงินต้น)</div>
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-1.5">เชน / โปรโตคอล</th>
+                <th class="py-1.5">คู่เหรียญ LP</th>
+                <th class="py-1.5">ผลตอบแทนสุทธิ (Hedged APY)</th>
+                <th class="py-1.5">วิธีล็อกเงินต้น (Delta-Neutral)</th>
+              </tr>
+            </thead>
+            <tbody id="defiPoolsBody" class="divide-y divide-slate-800/60">
+              <tr><td colspan="4" class="py-3 text-slate-500">กำลังโหลดข้อมูลสระสภาพคล่อง DeFi...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1635,9 +1711,41 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       showToast(out.message);
     }
 
+    async function loadYieldGuard(refresh = false) {
+      try {
+        const res = await apiFetch(`/api/yield-guard?refresh=${refresh}`);
+        const out = await res.json();
+        if (out.status !== 'ok' || !out.data) return;
+        const d = out.data;
+        document.getElementById('guardStatusBadge').textContent = `🛡️ 24/7 Auto-Guard (${d.active_pair}): ${d.guard_status}`;
+
+        const arbBody = document.getElementById('crossArbBody');
+        arbBody.innerHTML = (d.cross_exchange_arb || []).map(item => `
+          <tr>
+            <td class="py-2 font-bold text-white">${item.symbol}</td>
+            <td class="py-2 text-emerald-400 font-semibold">${item.long_exchange}</td>
+            <td class="py-2 text-purple-400 font-semibold">${item.short_exchange}</td>
+            <td class="py-2 font-bold text-amber-300">${item.cross_arb_apy_pct}% / ปี</td>
+            <td class="py-2 text-slate-300">${item.strategy_hint}</td>
+          </tr>
+        `).join('');
+
+        const defiBody = document.getElementById('defiPoolsBody');
+        defiBody.innerHTML = (d.defi_lp_pools || []).map(p => `
+          <tr>
+            <td class="py-2 font-semibold text-white">${p.chain} — <span class="text-sky-300">${p.protocol}</span></td>
+            <td class="py-2 font-bold text-amber-300">${p.pool}</td>
+            <td class="py-2 font-extrabold text-emerald-400">+${p.net_hedged_apy_pct}% / ปี</td>
+            <td class="py-2 text-slate-300">${p.hedge_action}</td>
+          </tr>
+        `).join('');
+      } catch (e) {}
+    }
+
     loadOverview();
     loadFundingRates();
     loadETFBarbell();
+    loadYieldGuard(false);
     loadDailyReport(true);
     loadTVChart('BINANCE:BTCUSDT');
     setInterval(loadOverview, 8000);

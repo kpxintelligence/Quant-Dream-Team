@@ -279,3 +279,32 @@ class AlphaRocketPyramiding(IStrategy):
         if count_of_entries == 3 and current_profit >= 0.10:
             return base_stake * 0.5
         return None
+
+    def custom_exit(
+        self,
+        pair: str,
+        trade: Trade,
+        current_time: datetime,
+        current_rate: float,
+        current_profit: float,
+        **kwargs,
+    ) -> Optional[str]:
+        """
+        ⏱️ Hummingbot Triple-Barrier Time-Stop (ตัดจบเมื่อหมดเวลา):
+        หากถือไม้ซิ่งเกินเวลาที่กำหนด (เช่น 6 ชั่วโมง) แล้วกราฟยังซึมไม่วิ่งไปถึงจุดเลื่อนบังทุน (+1.2%)
+        ให้สั่งปิดไม้คืนเงินต้นออกมาทันที ไม่ปล่อยให้เงินจมหรือรอจนโดนทุบ!
+        """
+        gov = self._load_risk_governor()
+        max_hours = float(gov.get("time_stop_hours", 6.0))
+        trigger_pct = float(gov.get("auto_breakeven_trigger_pct", 1.2)) / 100.0
+
+        if trade.open_date_utc:
+            open_dt = trade.open_date_utc
+            if open_dt.tzinfo is None:
+                open_dt = open_dt.replace(tzinfo=timezone.utc)
+            now_dt = current_time if current_time.tzinfo else current_time.replace(tzinfo=timezone.utc)
+            elapsed_hours = (now_dt - open_dt).total_seconds() / 3600.0
+            if elapsed_hours >= max_hours and current_profit < trigger_pct:
+                return "triple_barrier_time_stop"
+
+        return None

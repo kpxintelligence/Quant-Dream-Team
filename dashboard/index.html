@@ -10,8 +10,9 @@
     />
     <title>Quant Dream Team — Portfolio workspace</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/static/dashboard.css?v=execution-3" />
-    <script src="/static/dashboard.js?v=execution-3" defer></script>
+    <link rel="stylesheet" href="/static/dashboard.css?v=hummingbot-1" />
+    <script src="/static/dashboard.js?v=hummingbot-1" defer></script>
+    <script src="/static/hummingbot.js?v=1" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
@@ -109,6 +110,8 @@
         <a href="#etf" data-view="etf" class="nav-link"
           ><svg><use href="#i-etf" /></svg>US ETF</a
         >
+        <a href="#hummingbot" data-view="hummingbot" class="nav-link"
+          ><svg><use href="#i-settings" /></svg>Hummingbot</a>
         <div class="nav-label nav-divider">MANAGEMENT</div>
         <a href="#risk" data-view="risk" class="nav-link"
           ><svg><use href="#i-shield" /></svg>ควบคุมความเสี่ยง</a
@@ -669,6 +672,92 @@
             </form>
             <div id="etfResult" class="result-box" hidden></div>
           </article>
+        </section>
+
+        <section class="view" id="view-hummingbot" aria-label="Hummingbot" hidden>
+          <div class="notice"><strong>เริ่มจากทุนจำลอง</strong><span>Paper ใช้เงินสมมติและราคาตลาดจริง · DeFi อ่านราคาได้โดยไม่ส่งธุรกรรม · กำไรและ stop loss ไม่ใช่การรับประกันเงินต้น</span></div>
+          <article class="panel form-panel section-gap">
+            <div class="panel-heading"><div><p class="eyebrow">HUMMINGBOT WORKSPACE</p><h2>การเชื่อมต่อและตัวควบคุม</h2></div><button class="button" id="hbRefresh">ตรวจสถานะ</button></div>
+            <div id="hbStatus" class="hb-status" aria-live="polite">ยังไม่ได้ตรวจ Hummingbot API</div>
+            <details class="hb-details"><summary>ตั้งค่าการเชื่อมต่อ API</summary>
+              <form id="hbConnection"><div class="form-grid">
+                <label>Hummingbot API URL<input id="hbURL" value="http://127.0.0.1:8090" required></label>
+                <label>ชื่อผู้ใช้<input id="hbUser" value="qdt" autocomplete="username" required></label>
+                <label>รหัส API<input id="hbPassword" type="password" autocomplete="new-password" placeholder="เว้นว่างเพื่อใช้รหัสเดิม"></label>
+              </div><button class="button" type="submit" data-mutation disabled>บันทึกการเชื่อมต่อ</button></form>
+              <p class="muted">ติดตั้งชุดบริการด้วย <code>python3 scripts/setup_hummingbot.py</code> แล้วระบบจะบันทึกการเชื่อมต่อให้ รหัสผ่านอยู่เฉพาะฝั่ง server</p>
+            </details>
+          </article>
+          <div class="two-column section-gap">
+            <article class="panel form-panel">
+              <p class="eyebrow">CEX & CROSS-MARKET</p><h2>สร้างบอททดลอง</h2>
+              <form id="hbBotForm"><div class="form-grid">
+                <label>กลยุทธ์<select id="hbStrategy"><option value="market_making">Market making — ส่วนต่างซื้อขาย</option><option value="arbitrage">Arbitrage — ส่วนต่างระหว่างตลาด</option></select></label>
+                <label>โหมด<select id="hbMode"><option value="paper">Paper · เงินสมมติ</option><option value="live">Live · ต้องปลดล็อกแยก</option></select></label>
+                <label>กระดานแรก<select id="hbExchange"><option>binance</option><option>kucoin</option><option>kraken</option><option>gate_io</option><option>okx</option><option>bybit</option><option>coinbase_advanced_trade</option></select></label>
+                <label>คู่สินทรัพย์<input id="hbPair" value="ETH-USDT" pattern="[A-Z0-9]+-(USDT|USDC|USD|DAI)" required></label>
+                <label>งบต่อกลยุทธ์ (quote)<input id="hbBudget" type="number" min="1" max="1000000" value="1000" required></label>
+                <label>หยุดเมื่อ Drawdown ถึง (quote)<input id="hbLoss" type="number" min="0.01" step="0.01" value="20" required></label>
+                <label>Spread / กำไรขั้นต่ำ (%)<input id="hbSpread" type="number" min="0.01" max="10" step="0.01" value="0.5" required></label>
+              </div><div id="hbArbFields" class="form-grid" hidden>
+                <label>ตลาดที่สอง<select id="hbExchange2"><option>kucoin</option><option>binance</option><option>gate_io</option><option>kraken</option><option>jupiter/router</option><option>uniswap/router</option><option>pancakeswap/router</option><option>raydium/amm</option></select></label>
+                <label>คู่สินทรัพย์ที่สอง<input id="hbPair2" value="ETH-USDT" required></label>
+              </div><p class="muted" id="hbModeNote">วงเงินข้างต้นเป็นทุนจำลอง ตัวเลขเริ่มต้นไม่ได้เป็นคำแนะนำการลงทุน</p>
+              <button class="button primary" id="hbCreate" type="submit" data-mutation disabled>สร้างและเริ่ม Paper bot</button></form>
+              <div id="hbCreateResult" class="result-box" hidden aria-live="polite"></div>
+            </article>
+            <article class="panel form-panel">
+              <p class="eyebrow">EXCHANGE ACCOUNT</p><h2>บัญชีทดลองแยกจากเงินหลัก</h2>
+              <p class="muted">Paper ไม่ต้องใส่ API key ส่วน Live ใช้ profile แยกชื่อ qdt-live การบันทึก key ยังไม่เปิดการเทรด</p>
+              <details class="hb-details"><summary>เชื่อมบัญชีกระดาน Crypto</summary>
+                <form id="hbKeysForm"><label>กระดาน<select id="hbKeyExchange"><option>binance</option><option>kucoin</option><option>kraken</option><option>gate_io</option><option>okx</option><option>bybit</option><option>coinbase_advanced_trade</option></select></label>
+                  <button class="button" id="hbLoadFields" type="button">โหลดช่องเชื่อมต่อ</button><div id="hbKeyFields" class="form-grid"></div>
+                  <button class="button" type="submit" data-mutation disabled>บันทึกไว้ใน Hummingbot</button></form>
+                <p class="muted">ใช้ key สำหรับบัญชีทดลองที่ไม่อนุญาตถอนเงิน อย่าส่ง key ผ่านแชต</p>
+              </details>
+              <div class="inline-actions"><button class="button" id="hbPortfolio">ดูยอดบัญชี</button><button class="button" id="hbOrders">ดูออเดอร์</button><button class="button" id="hbTrades">ดูรายการซื้อขาย</button></div>
+              <div id="hbAccountResult" class="hb-data" aria-live="polite">ยังไม่ได้โหลดข้อมูลบัญชี</div>
+            </article>
+          </div>
+          <article class="panel section-gap">
+            <div class="panel-heading"><div><p class="eyebrow">MANAGED INSTANCES</p><h2>บอทของโปรเจกต์นี้</h2></div></div>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="บอท Hummingbot"><table><thead><tr><th>บอท / โหมด</th><th>สถานะ</th><th>ผลจาก Hummingbot</th><th>จัดการ</th></tr></thead><tbody id="hbBots"><tr><td colspan="4">ยังไม่ได้โหลดสถานะ</td></tr></tbody></table></div>
+            <p class="panel-footnote">Paper แสดงมูลค่าพอร์ตตามราคาปัจจุบัน รวม fee จำลอง แต่ยังไม่หักค่าเดินระบบ · Drawdown นับเฉพาะรอบที่รันนี้ · หยุดบอทไม่ได้ขายสินทรัพย์ที่ถือออกทั้งหมด · ผล Hummingbot แยกจากรายงาน Alpha</p>
+            <div id="hbHistory" class="hb-data" hidden></div>
+          </article>
+          <div class="two-column section-gap">
+            <article class="panel form-panel">
+              <p class="eyebrow">DEFI • GATEWAY</p><h2>ดูราคา Swap ก่อนตัดสินใจ</h2>
+              <div class="inline-actions"><button class="button" id="hbGatewayStart" data-mutation disabled>เปิด Gateway</button><button class="button" id="hbNetworks">ดูเครือข่ายและ DEX</button></div>
+              <form id="hbQuoteForm"><div class="form-grid">
+                <label>DEX connector<input id="hbDex" value="jupiter" required></label>
+                <label>เครือข่าย<input id="hbNetwork" value="solana-mainnet-beta" required></label>
+                <label>คู่เหรียญ<input id="hbDexPair" value="SOL-USDC" required></label>
+                <label>ด้าน<select id="hbSide"><option value="BUY">BUY · ซื้อ base</option><option value="SELL">SELL · ขาย base</option></select></label>
+                <label>จำนวน base token<input id="hbAmount" type="number" min="0.000001" step="any" value="0.1" required></label>
+                <label>Slippage สูงสุด (%)<input id="hbSlippage" type="number" min="0.01" max="1" step="0.01" value="0.5" required></label>
+              </div><button class="button" id="hbQuote" type="submit">ขอราคา · ไม่ส่งธุรกรรม</button></form>
+              <div id="hbQuoteResult" class="result-box" hidden aria-live="polite"></div>
+              <button class="button" id="hbExecute" data-mutation data-live-gated="true" disabled>ยืนยัน Swap ด้วยเงินจริง</button>
+              <p class="muted">ไม่มี Paper fill สำหรับ DeFi · Quote ไม่รวม gas · การทำ LP มีความเสี่ยงจากราคา, smart contract และ impermanent loss</p>
+            </article>
+            <article class="panel form-panel">
+              <p class="eyebrow">WALLET & LIQUIDITY</p><h2>Wallet และสถานะ LP</h2>
+              <button class="button" id="hbWallets">ดู wallet ที่เชื่อมแล้ว</button>
+              <details class="hb-details"><summary>เชื่อม wallet ทดลอง</summary>
+                <form id="hbWalletForm"><label>Chain<select id="hbChain"><option>solana</option><option>ethereum</option></select></label>
+                <label>Private key ของ wallet ทดลอง<input id="hbWalletKey" type="password" autocomplete="new-password" required></label>
+                <p class="muted">Gateway จะเข้ารหัส key และใช้ wallet นี้ลงนามได้ ควรเป็น wallet แยกที่มีเฉพาะวงเงินทดลอง</p>
+                <button class="button" type="submit" data-mutation disabled>เชื่อม wallet · ไม่ส่งเหรียญ</button></form>
+              </details>
+              <form id="hbLPForm"><div class="form-grid">
+                <label>LP connector<input id="hbLPConnector" value="uniswap" required></label>
+                <label>LP network<input id="hbLPNetwork" value="ethereum-mainnet" required></label>
+                <label>Wallet address (เว้นว่างใช้ default)<input id="hbLPWallet" autocomplete="off"></label>
+              </div><button class="button" type="submit">อ่านสถานะและค่าธรรมเนียม LP</button></form>
+              <div id="hbDefiResult" class="hb-data" aria-live="polite">ยังไม่ได้โหลดข้อมูล DeFi</div>
+            </article>
+          </div>
         </section>
 
         <section

@@ -1,0 +1,9 @@
+{
+  "reviewed_at": "2026-10-29",
+  "api_source": "7ae108f11bf20651682dbdff639a8717068c5883",
+  "api": "hummingbot/hummingbot-api@sha256:c2406ccccd943bc361e3fb4cd06394ae27bae9318c71e30d079e7328c8103c14",
+  "client": "hummingbot/hummingbot@sha256:b676cb7279ca147b76a510777abf515a0d2f1b17e45a70da4831bb03a587c8e1",
+  "gateway": "hummingbot/gateway@sha256:e64b8239be81644190aaedeba14b7a04f7c5c2acdc07894e00e5f733183dbecd",
+  "postgres": "postgres@sha256:1beaa3084eee2676f20a9cd9928f0bf2c5bf674f8e49f81017912183d377c61c",
+  "emqx": "emqx@sha256:b4b428290e4bfa6fc4d823ab068715c657bb3084085db5ae679ca863593dd440"
+}

@@ -15,8 +15,10 @@ jobs:
       - run: pip install -r requirements/test.lock
       - run: python tests/test_system.py
       - run: bash -n install.sh setup-keys.sh harden-security.sh
+      - run: python -m compileall -q dashboard quant_core scripts deploy/hummingbot
       - run: python -m playwright install --with-deps chromium
       - run: python tests/test_dashboard_browser.py
+      - run: python tests/test_hummingbot_browser.py
   freqtrade-compatibility:
     runs-on: ubuntu-latest
     steps:

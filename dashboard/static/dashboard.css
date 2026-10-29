@@ -1935,3 +1935,7 @@ main:focus-visible {
 #hbBots td:first-child {max-width:260px;overflow-wrap:anywhere;}
 #view-hummingbot .inline-actions {flex-wrap:wrap;}
 #view-hummingbot .form-grid[hidden] {display:none;}
+@media (max-width: 360px) {
+  /* Long view names need their own row with wider Linux fallback fonts. */
+  .page-heading {flex-wrap:wrap;}
+}

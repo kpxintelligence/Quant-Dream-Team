@@ -12,6 +12,7 @@ AlphaRocketPyramiding Strategy (สำหรับ Freqtrade + Grokbot + Vibe-Tr
 """
 import json
 import os
+import re
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +21,8 @@ from typing import Optional
 from freqtrade.persistence import Trade
 from freqtrade.strategy import IStrategy
 from pandas import DataFrame
+
+SAFE_NTFY_RE = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
 
 
 class AlphaRocketPyramiding(IStrategy):
@@ -61,13 +64,14 @@ class AlphaRocketPyramiding(IStrategy):
             for line in self.SECRETS_FILE.read_text(encoding="utf-8").splitlines():
                 if "NTFY_TOPIC=" in line:
                     topic = line.split("NTFY_TOPIC=", 1)[1].strip().strip('"')
-        if not topic:
+        if not topic or not SAFE_NTFY_RE.fullmatch(topic):
             return
+        safe_title = title.replace("\r", " ").replace("\n", " ")[:120]
         try:
             req = urllib.request.Request(
                 f"https://ntfy.sh/{topic}",
                 data=message.encode("utf-8"),
-                headers={"Title": title},
+                headers={"Title": safe_title},
                 method="POST",
             )
             urllib.request.urlopen(req, timeout=3)

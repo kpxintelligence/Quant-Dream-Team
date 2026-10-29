@@ -34,7 +34,7 @@ EXEC_DIR = Path(__file__).resolve().parent
 if str(EXEC_DIR) not in sys.path:
     sys.path.insert(0, str(EXEC_DIR))
 
-from delta_neutral_executor import execute_twap_delta_neutral, log_event, send_mobile_alert
+from delta_neutral_executor import ALLOWED_EXCHANGES, execute_twap_delta_neutral, log_event, send_mobile_alert
 
 
 def scan_cross_exchange_arbitrage() -> list[dict]:
@@ -150,7 +150,9 @@ def run_guard_cycle(auto_unwind_enabled: bool = True) -> dict:
             pass
 
     active_perp = active_cfg.get("symbol_perp", "BTC/USDT:USDT")
-    active_ex_id = active_cfg.get("exchange", "binance")
+    active_ex_id = str(active_cfg.get("exchange", "binance")).strip().lower()
+    if active_ex_id not in ALLOWED_EXCHANGES:
+        active_ex_id = "binance"
     current_rate_8h_pct = 0.01
 
     try:

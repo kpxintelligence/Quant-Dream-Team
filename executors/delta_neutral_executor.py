@@ -13,12 +13,16 @@ Delta-Neutral Funding Rate & TWAP Executor (Port 1: Yield-Vault)
 """
 import json
 import os
+import re
 import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 import ccxt
+
+ALLOWED_EXCHANGES = {"binance", "okx", "bybit", "bitget", "gate", "kucoin", "hyperliquid"}
+SAFE_NTFY_RE = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
 
 VT_HOME = Path.home() / ".vibe-trading"
 SIGNAL_FILE = VT_HOME / "signals" / "yield_vault_target.json"
@@ -37,13 +41,15 @@ if SECRETS_FILE.exists():
 def send_mobile_alert(title: str, message: str, priority: str = "default"):
     """ส่งแจ้งเตือนเข้าแอป ntfy บนมือถือฟรีทันที (หากผู้ใช้ตั้งค่า NTFY_TOPIC ไว้)"""
     topic = os.getenv("NTFY_TOPIC", "").strip()
-    if not topic:
+    if not topic or not SAFE_NTFY_RE.fullmatch(topic):
         return
+    safe_title = title.replace("\r", " ").replace("\n", " ")[:120]
+    safe_prio = priority.replace("\r", "").replace("\n", "")[:20]
     try:
         req = urllib.request.Request(
             f"https://ntfy.sh/{topic}",
             data=message.encode("utf-8"),
-            headers={"Title": title, "Priority": priority},
+            headers={"Title": safe_title, "Priority": safe_prio},
             method="POST",
         )
         urllib.request.urlopen(req, timeout=4)
@@ -103,7 +109,21 @@ def execute_twap_delta_neutral(
         )
         return
 
-    slice_usdt = total_notional_usdt / max(slices, 1)
+    exchange_id = exchange_id.strip().lower()
+    if exchange_id not in ALLOWED_EXCHANGES:
+        log_event(
+            {
+                "status": "BLOCKED_INVALID_EXCHANGE",
+                "message": f"🛡️ ปฏิเสธคำสั่ง: กระดานเทรด '{exchange_id}' ไม่อยู่ในรายการที่อนุญาต",
+            },
+            notify=True,
+            priority="high",
+        )
+        return
+
+    slices = max(1, min(int(slices), 50))
+    interval_sec = max(0, min(int(interval_sec), 300))
+    slice_usdt = total_notional_usdt / slices
     ex_class = getattr(ccxt, exchange_id)
     spot_ex = ex_class(
         {

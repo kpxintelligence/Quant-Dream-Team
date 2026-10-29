@@ -17,7 +17,7 @@ from pathlib import Path
 
 import ccxt
 
-from delta_neutral_executor import HALT_FILE, SECRETS_FILE, log_event, send_mobile_alert
+from delta_neutral_executor import ALLOWED_EXCHANGES, HALT_FILE, SECRETS_FILE, log_event, send_mobile_alert
 
 
 def execute_cross_exchange_arb_twap(
@@ -41,8 +41,17 @@ def execute_cross_exchange_arb_twap(
         log_event({"status": "BLOCKED_BY_RISK_CAP", "message": msg}, notify=True, priority="high")
         return {"status": "blocked", "message": msg}
 
-    long_ex_cls = getattr(ccxt, long_exchange_id.lower())
-    short_ex_cls = getattr(ccxt, short_exchange_id.lower())
+    long_id = long_exchange_id.strip().lower()
+    short_id = short_exchange_id.strip().lower()
+    if long_id not in ALLOWED_EXCHANGES or short_id not in ALLOWED_EXCHANGES:
+        msg = f"🛡️ ปฏิเสธคำสั่ง: กระดานเทรด ({long_id}, {short_id}) ไม่อยู่ในรายการที่อนุญาต"
+        log_event({"status": "BLOCKED_INVALID_EXCHANGE", "message": msg}, notify=True, priority="high")
+        return {"status": "blocked", "message": msg}
+
+    slices = max(1, min(int(slices), 50))
+    interval_sec = max(0, min(int(interval_sec), 300))
+    long_ex_cls = getattr(ccxt, long_id)
+    short_ex_cls = getattr(ccxt, short_id)
 
     long_ex = long_ex_cls(
         {

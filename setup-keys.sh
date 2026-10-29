@@ -54,13 +54,33 @@ else
 fi
 
 umask 077
-cat > "${SECRETS_FILE}" <<EOF
-export BROKER_EXCHANGE="${BROKER_NAME}"
-export YIELD_API_KEY="${YIELD_KEY}"
-export YIELD_API_SECRET="${YIELD_SECRET}"
-export ALPHA_API_KEY="${ALPHA_KEY:-${YIELD_KEY}}"
-export ALPHA_API_SECRET="${ALPHA_SECRET:-${YIELD_SECRET}}"
-EOF
+python3 - "${SECRETS_FILE}" "${BROKER_NAME}" "${YIELD_KEY}" "${YIELD_SECRET}" "${ALPHA_KEY:-${YIELD_KEY}}" "${ALPHA_SECRET:-${YIELD_SECRET}}" <<'PYEOF'
+import os
+import sys
+
+secrets_path, broker, y_key, y_sec, a_key, a_sec = sys.argv[1:7]
+allowed = {"binance", "okx", "bybit", "bitget", "gate", "kucoin", "hyperliquid"}
+broker = broker.strip().lower() or "binance"
+if broker not in allowed:
+    raise SystemExit(f"Unsupported exchange: {broker}")
+
+def clean(v: str) -> str:
+    v = v.strip()
+    if any(ch in v for ch in ('\r', '\n', '\0', '"', '$', '`', '\\')):
+        raise SystemExit("Invalid characters detected in API key/secret")
+    return v
+
+lines = [
+    f'export BROKER_EXCHANGE="{broker}"',
+    f'export YIELD_API_KEY="{clean(y_key)}"',
+    f'export YIELD_API_SECRET="{clean(y_sec)}"',
+    f'export ALPHA_API_KEY="{clean(a_key)}"',
+    f'export ALPHA_API_SECRET="{clean(a_sec)}"',
+]
+with open(secrets_path, "w", encoding="utf-8") as fh:
+    fh.write("\n".join(lines) + "\n")
+os.chmod(secrets_path, 0o600)
+PYEOF
 chmod 600 "${SECRETS_FILE}"
 
 cat > "${SIGNALS_FILE}" <<EOF

@@ -12,6 +12,8 @@
 import hmac
 import json
 import os
+import re
+import secrets as py_secrets
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -22,13 +24,29 @@ import ccxt
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 app = FastAPI(title="Quant Dream Team Master Dashboard")
+
+ALLOWED_EXCHANGES = {"binance", "okx", "bybit", "bitget", "gate", "kucoin", "hyperliquid"}
+SAFE_NTFY_RE = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
+UNSAFE_SECRET_CHARS = set('\r\n\0"$`\\')
 
 _FAILED_PIN_ATTEMPTS: dict[str, list[float]] = {}
 MAX_PIN_FAILURES = 5
 LOCKOUT_SECONDS = 900  # 15 นาที
+MAX_TRACKED_IPS = 1024
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 HOME = Path.home()
 VT_DIR = HOME / "Vibe-Trading"
@@ -53,17 +71,40 @@ def _get_expected_token() -> str:
     if env_tok:
         return env_tok
     if DASHBOARD_TOKEN_FILE.exists():
-        return DASHBOARD_TOKEN_FILE.read_text(encoding="utf-8").strip()
-    return ""
+        tok = DASHBOARD_TOKEN_FILE.read_text(encoding="utf-8").strip()
+        if tok:
+            return tok
+    if os.getenv("DASHBOARD_ALLOW_UNAUTH_TEST") == "1":
+        return ""
+    # 🛡️ Fail-Closed: หากยังไม่มีไฟล์รหัสผ่าน ให้สร้างรหัสผ่าน 128-bit อัตโนมัติทันที (ห้ามเปิดโล่ง!)
+    DASHBOARD_TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    generated = py_secrets.token_hex(16)
+    umask_prev = os.umask(0o077)
+    try:
+        DASHBOARD_TOKEN_FILE.write_text(generated + "\n", encoding="utf-8")
+        os.chmod(DASHBOARD_TOKEN_FILE, 0o600)
+    finally:
+        os.umask(umask_prev)
+    return generated
 
 
 def verify_access(request: Request, x_dashboard_key: Optional[str] = Header(default=None)):
     expected = _get_expected_token()
-    if not expected:
+    if not expected and os.getenv("DASHBOARD_ALLOW_UNAUTH_TEST") == "1":
         return True
 
     client_ip = request.client.host if request.client else "unknown"
     now = time.time()
+
+    # ล้างรายการ IP ที่หมดเวลาล็อกแล้วหากตารางใหญ่เกินกำหนด (ป้องกัน Memory Exhaustion)
+    if len(_FAILED_PIN_ATTEMPTS) >= MAX_TRACKED_IPS:
+        expired_ips = [
+            ip for ip, ts_list in _FAILED_PIN_ATTEMPTS.items()
+            if not any(now - t < LOCKOUT_SECONDS for t in ts_list)
+        ]
+        for ip in expired_ips:
+            _FAILED_PIN_ATTEMPTS.pop(ip, None)
+
     recent_fails = [t for t in _FAILED_PIN_ATTEMPTS.get(client_ip, []) if now - t < LOCKOUT_SECONDS]
     _FAILED_PIN_ATTEMPTS[client_ip] = recent_fails
 
@@ -80,6 +121,16 @@ def verify_access(request: Request, x_dashboard_key: Optional[str] = Header(defa
 
     _FAILED_PIN_ATTEMPTS.pop(client_ip, None)
     return True
+
+
+def _sanitize_secret_val(val: str, field_name: str = "secret") -> str:
+    cleaned = (val or "").strip()
+    if any(ch in UNSAFE_SECRET_CHARS for ch in cleaned):
+        raise HTTPException(
+            status_code=400,
+            detail=f"ไม่อนุญาตให้มีอักขระพิเศษที่เป็นอันตรายในช่อง {field_name}",
+        )
+    return cleaned
 
 
 def _read_secrets() -> dict:
@@ -121,9 +172,9 @@ class YieldConfigPayload(BaseModel):
     action: str = "open"
     symbol_spot: str = "BTC/USDT"
     symbol_perp: str = "BTC/USDT:USDT"
-    total_notional_usdt: float = 1000.0
-    twap_slices: int = 5
-    interval_sec: int = 10
+    total_notional_usdt: float = Field(default=1000.0, gt=0.0, le=5000.0)
+    twap_slices: int = Field(default=5, ge=1, le=50)
+    interval_sec: int = Field(default=10, ge=1, le=300)
     dry_run: bool = True
     run_now: bool = False
 
@@ -133,25 +184,25 @@ class AlphaSignalsPayload(BaseModel):
 
 
 class SkillUpdatePayload(BaseModel):
-    content: str
+    content: str = Field(..., max_length=200000)
 
 
 class RiskGovernorPayload(BaseModel):
     risk_mode: str = "balanced"
-    daily_profit_target_pct: float = 1.5
-    daily_max_loss_pct: float = 1.5
+    daily_profit_target_pct: float = Field(default=1.5, gt=0.0, le=50.0)
+    daily_max_loss_pct: float = Field(default=1.5, gt=0.0, le=50.0)
     on_target_reached: str = "house_money_trailing"
-    auto_breakeven_trigger_pct: float = 1.2
-    auto_breakeven_lock_pct: float = 0.25
+    auto_breakeven_trigger_pct: float = Field(default=1.2, gt=0.0, le=20.0)
+    auto_breakeven_lock_pct: float = Field(default=0.25, ge=0.0, le=10.0)
     principal_protection_house_money_only: bool = False
-    max_pyramiding_levels: int = 2
-    stake_multiplier: float = 1.0
-    port1_ratio_pct: int = 85
-    port2_ratio_pct: int = 15
+    max_pyramiding_levels: int = Field(default=2, ge=0, le=5)
+    stake_multiplier: float = Field(default=1.0, gt=0.0, le=5.0)
+    port1_ratio_pct: int = Field(default=85, ge=0, le=100)
+    port2_ratio_pct: int = Field(default=15, ge=0, le=100)
 
 
 class ETFRebalancePayload(BaseModel):
-    total_budget_usd: float = 1000.0
+    total_budget_usd: float = Field(default=1000.0, gt=0.0, le=100000.0)
     dry_run: bool = True
 
 
@@ -159,8 +210,8 @@ class CrossArbPayload(BaseModel):
     long_exchange_id: str = "okx"
     short_exchange_id: str = "binance"
     symbol_perp: str = "BTC/USDT:USDT"
-    total_notional_usdt: float = 1000.0
-    slices: int = 3
+    total_notional_usdt: float = Field(default=1000.0, gt=0.0, le=5000.0)
+    slices: int = Field(default=3, ge=1, le=50)
     dry_run: bool = True
     action: str = "open"
 
@@ -297,13 +348,21 @@ def get_live_funding_rates():
 def save_keys(payload: KeysPayload):
     current = _read_secrets()
     exchange = payload.exchange.strip().lower() or "binance"
-    y_key = payload.yield_api_key.strip() if payload.yield_api_key else current.get("YIELD_API_KEY", "")
-    y_sec = payload.yield_api_secret.strip() if payload.yield_api_secret else current.get("YIELD_API_SECRET", "")
-    a_key = payload.alpha_api_key.strip() if payload.alpha_api_key else current.get("ALPHA_API_KEY", "")
-    a_sec = payload.alpha_api_secret.strip() if payload.alpha_api_secret else current.get("ALPHA_API_SECRET", "")
-    alp_key = payload.alpaca_api_key.strip() if payload.alpaca_api_key else current.get("ALPACA_API_KEY", "")
-    alp_sec = payload.alpaca_api_secret.strip() if payload.alpaca_api_secret else current.get("ALPACA_API_SECRET", "")
-    ntfy_topic = payload.ntfy_topic.strip() if payload.ntfy_topic is not None else current.get("NTFY_TOPIC", "")
+    if exchange not in ALLOWED_EXCHANGES:
+        raise HTTPException(status_code=400, detail=f"ไม่รองรับกระดานเทรด '{exchange}' กรุณาเลือกจากรายการที่อนุญาต")
+
+    y_key = _sanitize_secret_val(payload.yield_api_key, "yield_api_key") if payload.yield_api_key else current.get("YIELD_API_KEY", "")
+    y_sec = _sanitize_secret_val(payload.yield_api_secret, "yield_api_secret") if payload.yield_api_secret else current.get("YIELD_API_SECRET", "")
+    a_key = _sanitize_secret_val(payload.alpha_api_key, "alpha_api_key") if payload.alpha_api_key else current.get("ALPHA_API_KEY", "")
+    a_sec = _sanitize_secret_val(payload.alpha_api_secret, "alpha_api_secret") if payload.alpha_api_secret else current.get("ALPHA_API_SECRET", "")
+    alp_key = _sanitize_secret_val(payload.alpaca_api_key, "alpaca_api_key") if payload.alpaca_api_key else current.get("ALPACA_API_KEY", "")
+    alp_sec = _sanitize_secret_val(payload.alpaca_api_secret, "alpaca_api_secret") if payload.alpaca_api_secret else current.get("ALPACA_API_SECRET", "")
+    ntfy_topic = _sanitize_secret_val(payload.ntfy_topic, "ntfy_topic") if payload.ntfy_topic is not None else current.get("NTFY_TOPIC", "")
+    if ntfy_topic and not SAFE_NTFY_RE.fullmatch(ntfy_topic):
+        raise HTTPException(
+            status_code=400,
+            detail="ชื่อหัวข้อ ntfy ต้องประกอบด้วยตัวอักษรภาษาอังกฤษ ตัวเลข ขีดกลาง (-) หรือขีดล่าง (_) ความยาว 3-64 ตัวอักษรเท่านั้น",
+        )
 
     umask_prev = os.umask(0o077)
     try:
@@ -340,12 +399,16 @@ def save_keys(payload: KeysPayload):
 
 @app.post("/api/yield-config", dependencies=[Depends(verify_access)])
 def update_yield_config(payload: YieldConfigPayload):
+    exchange = payload.exchange.strip().lower()
+    if exchange not in ALLOWED_EXCHANGES:
+        raise HTTPException(status_code=400, detail=f"ไม่รองรับกระดานเทรด '{exchange}'")
+
     if HALT_FILE.exists() and not payload.dry_run and payload.action == "open":
         raise HTTPException(status_code=400, detail="ระบบติดสถานะ HALT (หยุดฉุกเฉิน) กรุณาปลดล็อกก่อนรันโหมดเงินจริง")
 
     cfg = {
-        "exchange": payload.exchange,
-        "action": payload.action,
+        "exchange": exchange,
+        "action": payload.action if payload.action in ("open", "close") else "open",
         "symbol_spot": payload.symbol_spot,
         "symbol_perp": payload.symbol_perp,
         "total_notional_usdt": payload.total_notional_usdt,
@@ -596,7 +659,7 @@ def notify_daily_report(demo: bool = False):
         f"🏆 กำไรสุทธิเข้ากระเป๋า (Net PnL): ${rep['net_pnl_usd']} ({rep['net_pnl_pct']}%)\n"
         f"🎯 ความคืบหน้าเป้าวันนี้: {rep['target_progress_pct']}% (Win Rate: {rep['win_rate_pct']}%)"
     )
-    if topic:
+    if topic and SAFE_NTFY_RE.fullmatch(topic):
         try:
             import urllib.request
             req = urllib.request.Request(
@@ -1181,6 +1244,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   <script>
     let currentAlphaSignals = {};
 
+    function escapeHtml(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function getHeaders() {
       const pin = localStorage.getItem('quant_dashboard_pin') || '';
       return {
@@ -1250,7 +1322,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         const logBox = document.getElementById('yieldLogsBox');
         if (data.yield_logs && data.yield_logs.length > 0) {
           logBox.innerHTML = data.yield_logs.map(l =>
-            `<div><span class="text-slate-500">[${(l.timestamp || '').slice(11, 19)}]</span> <span class="text-emerald-400">${l.status}</span>: ${l.message}</div>`
+            `<div><span class="text-slate-500">[${escapeHtml((l.timestamp || '').slice(11, 19))}]</span> <span class="text-emerald-400">${escapeHtml(l.status)}</span>: ${escapeHtml(l.message)}</div>`
           ).join('');
         }
 
@@ -1259,10 +1331,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         container.innerHTML = Object.entries(currentAlphaSignals).map(([pair, info]) => `
           <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5">
             <div>
-              <div class="font-bold text-white">${pair}</div>
-              <div class="text-xs text-slate-400">${info.reason || ''}</div>
+              <div class="font-bold text-white">${escapeHtml(pair)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(info.reason || '')}</div>
             </div>
-            <select data-pair="${pair}" class="alpha-bias-select bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
+            <select data-pair="${escapeHtml(pair)}" class="alpha-bias-select bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
               <option value="long" ${info.bias === 'long' ? 'selected' : ''}>🟢 Long (ล่าขาขึ้น)</option>
               <option value="short" ${info.bias === 'short' ? 'selected' : ''}>🔴 Short (ล่าขาลง)</option>
               <option value="neutral" ${info.bias === 'neutral' ? 'selected' : ''}>⚪ Neutral (ชะลอ)</option>
@@ -1820,6 +1892,6 @@ def index():
 
 
 if __name__ == "__main__":
-    host = os.getenv("DASHBOARD_HOST", "0.0.0.0")
+    host = os.getenv("DASHBOARD_HOST", "127.0.0.1")
     port = int(os.getenv("DASHBOARD_PORT", "8800"))
     uvicorn.run(app, host=host, port=port)

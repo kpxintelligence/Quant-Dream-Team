@@ -15,9 +15,16 @@
 """
 import json
 import os
+import re
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+ALLOWED_ALPACA_BASES = {
+    "https://paper-api.alpaca.markets",
+    "https://api.alpaca.markets",
+}
+SAFE_YAHOO_SYMBOL_RE = re.compile(r"^[A-Za-z0-9^.%=-]{1,16}$")
 
 VT_HOME = Path.home() / ".vibe-trading"
 SIGNALS_DIR = VT_HOME / "signals"
@@ -36,6 +43,12 @@ if SECRETS_FILE.exists():
 
 def fetch_yahoo_chart(symbol: str, range_str: str = "1y", interval: str = "1d") -> list[dict]:
     """ดึงข้อมูลราคาย้อนหลังจาก Yahoo Finance โดยไม่ต้องใช้ API Key"""
+    if not SAFE_YAHOO_SYMBOL_RE.fullmatch(symbol):
+        raise ValueError(f"Invalid symbol: {symbol}")
+    if range_str not in ("1mo", "3mo", "6mo", "1y", "2y"):
+        range_str = "1y"
+    if interval not in ("1d", "1h", "1wk"):
+        interval = "1d"
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range={range_str}&interval={interval}"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=8) as resp:
@@ -179,6 +192,8 @@ def execute_alpaca_etf_rebalance(total_budget_usd: float = 1000.0, dry_run: bool
     alpaca_key = os.getenv("ALPACA_API_KEY", "").strip()
     alpaca_secret = os.getenv("ALPACA_API_SECRET", "").strip()
     alpaca_base = os.getenv("ALPACA_BASE_URL", "https://paper-api.alpaca.markets").rstrip("/")
+    if alpaca_base not in ALLOWED_ALPACA_BASES:
+        alpaca_base = "https://paper-api.alpaca.markets"
 
     if dry_run or not alpaca_key or not alpaca_secret:
         return {

@@ -115,12 +115,42 @@ def run_all_tests():
     yg_data = res_yg.json()["data"]
     assert "cross_exchange_arb" in yg_data and "defi_lp_pools" in yg_data
     print(
-        f"✅ [TEST 8/8] ระบบเฝ้ายามพอร์ตที่ 1 อัตโนมัติ 24 ชม. + สแกน Cross-Exchange Arbitrage ({len(yg_data['cross_exchange_arb'])} คู่) "
+        f"✅ [TEST 8/9] ระบบเฝ้ายามพอร์ตที่ 1 อัตโนมัติ 24 ชม. + สแกน Cross-Exchange Arbitrage ({len(yg_data['cross_exchange_arb'])} คู่) "
         f"& DeFi LP ({len(yg_data['defi_lp_pools'])} พูล) ทำงานสมบูรณ์!"
     )
 
+    # 9. ทดสอบเกราะความปลอดภัย (Security Audit Hardening Checks)
+    assert res_ov.headers.get("X-Content-Type-Options") == "nosniff"
+    assert res_ov.headers.get("X-Frame-Options") == "DENY"
+    assert res_ov.headers.get("Cache-Control") == "no-store"
+
+    # ทดสอบบล็อกการฉีดคำสั่งใน .broker_secrets.env
+    res_bad_key = client.post(
+        "/api/keys",
+        headers=headers,
+        json={"exchange": "binance", "yield_api_key": 'bad"\nexport HACK=1'},
+    )
+    assert res_bad_key.status_code == 400
+
+    # ทดสอบบล็อกกระดานเทรดปลอม (Invalid Exchange Allowlist)
+    res_bad_ex = client.post(
+        "/api/keys",
+        headers=headers,
+        json={"exchange": "fake_exchange_xyz"},
+    )
+    assert res_bad_ex.status_code == 400
+
+    # ทดสอบบล็อก ntfy_topic ที่พยายามทำ Path Traversal / SSRF
+    res_bad_ntfy = client.post(
+        "/api/keys",
+        headers=headers,
+        json={"exchange": "binance", "ntfy_topic": "../evil?x=1"},
+    )
+    assert res_bad_ntfy.status_code == 400
+    print("✅ [TEST 9/9] เกราะป้องกันช่องโหว่ (Secret Injection, SSRF, Exchange Allowlist, Security Headers) ผ่านครบ 100%!")
+
     print("============================================================")
-    print("🎉 ผลการทดสอบทั้งหมด: ผ่าน 100% (ALL 8 TEST SUITES PASSED!)")
+    print("🎉 ผลการทดสอบทั้งหมด: ผ่าน 100% (ALL 9 TEST SUITES PASSED!)")
     print("============================================================")
 
 

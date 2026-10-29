@@ -136,9 +136,13 @@ if [ ! -f "${SIGNALS_DIR}/alpha_rocket_signals.json" ]; then
 SIGEOF
 fi
 
-# --- 6. ติดตั้งคัมภีร์ Skill (barbell-master-policy) ---
+# --- 6. ติดตั้งคัมภีร์ Skill (barbell-master-policy + security-audit) ---
 mkdir -p "${VT_HOME}/skills/barbell-master-policy"
 cp "${REPO_ROOT}/skills/barbell-master-policy/SKILL.md" "${VT_HOME}/skills/barbell-master-policy/SKILL.md"
+if [ -d "${REPO_ROOT}/skills/security-audit" ]; then
+    mkdir -p "${VT_HOME}/skills/security-audit"
+    cp -R "${REPO_ROOT}/skills/security-audit/." "${VT_HOME}/skills/security-audit/"
+fi
 
 # --- 7. ติดตั้งและเปิดรัน Master Command Center Dashboard (Port 8800) ---
 echo "🌐 [5/5] กำลังติดตั้งหน้าเว็บ Master Command Center Dashboard (พอร์ต ${DASHBOARD_PORT})..."
@@ -147,7 +151,7 @@ cp "${REPO_ROOT}/dashboard/server.py" "${DB_DIR}/server.py"
 chmod +x "${DB_DIR}/server.py"
 
 if [ ! -f "${VT_HOME}/.dashboard_token" ]; then
-    DASHBOARD_PIN="$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
+    DASHBOARD_PIN="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
     echo "${DASHBOARD_PIN}" > "${VT_HOME}/.dashboard_token"
     chmod 600 "${VT_HOME}/.dashboard_token"
 else

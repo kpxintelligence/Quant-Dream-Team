@@ -217,12 +217,18 @@ YGSVCEOF
     sudo systemctl restart quant-dream-yield-guard.service || true
 fi
 
-# --- (ทางเลือกเสริมสำหรับ VPS RAM 8GB+) ติดตั้ง Hummingbot Full + DeFi Gateway เมื่อใส่ --with-hummingbot ---
-if [[ " $* " == *" --with-hummingbot "* ]]; then
-    echo "🐝 กำลังติดตั้ง Hummingbot V2 Full Stack + DeFi Gateway (สำหรับ VPS สเปกแรง RAM 8GB+)..."
-    if [ ! -d "${HOME}/hummingbot-deploy" ]; then
-        git clone https://github.com/hummingbot/deploy.git "${HOME}/hummingbot-deploy" || true
-    fi
+# --- 7.5 ดึง Git ของ Hummingbot ตัวเต็ม 100% (hummingbot/hummingbot + hummingbot/deploy + DeFi Gateway) ---
+echo "🐝 กำลังดึง Git ของ Hummingbot ตัวเต็ม 100% (Core + Controllers + Scripts + DeFi Gateway)..."
+if [ ! -d "${HOME}/hummingbot" ]; then
+    git clone --depth 1 https://github.com/hummingbot/hummingbot.git "${HOME}/hummingbot" || true
+else
+    (cd "${HOME}/hummingbot" && git pull) || true
+fi
+
+if [ ! -d "${HOME}/hummingbot-deploy" ]; then
+    git clone --depth 1 https://github.com/hummingbot/deploy.git "${HOME}/hummingbot-deploy" || true
+else
+    (cd "${HOME}/hummingbot-deploy" && git pull) || true
 fi
 
 # --- 8. สร้างไฟล์ตั้งค่า MCP สำหรับ x.ai/bot (Grok Bot ~/.grok/config.toml & JSON) ---
@@ -231,7 +237,7 @@ cat > "${HOME}/.grok/config.toml" <<TOMLEOF
 [mcp_servers.vibe-trading]
 command = "${VT_DIR}/.venv/bin/vibe-trading-mcp"
 args = ["--enable-shell-tools"]
-env = { VIBE_TRADING_ENABLE_SHELL_TOOLS = "1", VIBE_TRADING_DATA_CACHE = "1", VIBE_TRADING_ALLOWED_WRITE_ROOTS = "${SIGNALS_DIR},${FT_DIR}/user_data/strategies,${HB_DIR}", VT_MEMORY = "full", VT_MEMORY_CONSOLIDATION = "1", VT_MEMORY_GC = "1", VT_MEMORY_DECAY = "1" }
+env = { VIBE_TRADING_ENABLE_SHELL_TOOLS = "1", VIBE_TRADING_DATA_CACHE = "1", VIBE_TRADING_ALLOWED_WRITE_ROOTS = "${SIGNALS_DIR},${FT_DIR}/user_data/strategies,${HB_DIR},${HOME}/hummingbot/scripts,${HOME}/hummingbot/controllers", VT_MEMORY = "full", VT_MEMORY_CONSOLIDATION = "1", VT_MEMORY_GC = "1", VT_MEMORY_DECAY = "1" }
 TOMLEOF
 
 cat > "${VT_HOME}/grokbot_mcp_config.json" <<MCPEOF
@@ -266,8 +272,9 @@ echo "   🔑 รหัสผ่านเข้าหน้าเว็บ (Dash
 echo "   (หากต้องการดูรหัสผ่านนี้อีกครั้ง พิมพ์: cat ~/.vibe-trading/.dashboard_token)"
 echo ""
 echo "1. 🔬 Vibe-Trading (วิจัย + Alpha 478 ตัว) : ${VT_DIR}"
-echo "2. 🛡️ Yield TWAP Executor (พอร์ตเก็บค่าเช่า) : ${HB_DIR}/delta_neutral_executor.py"
-echo "3. 🚀 Freqtrade Pyramiding (พอร์ตล่าแจ็กพอต): ${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
+echo "2. 🐝 Hummingbot Full Git + DeFi Gateway  : ${HOME}/hummingbot & ${HOME}/hummingbot-deploy"
+echo "3. 🛡️ Yield TWAP & 24/7 Auto-Guard        : ${HB_DIR}/yield_auto_guard_daemon.py"
+echo "4. 🚀 Freqtrade Pyramiding (พอร์ตล่าแจ็กพอต): ${FT_DIR}/user_data/strategies/AlphaRocketPyramiding.py"
 echo ""
 echo "🤖 ตั้งค่าเชื่อม x.ai/bot (Grok Bot) ให้แล้วอัตโนมัติที่: ~/.grok/config.toml"
 echo "============================================================"

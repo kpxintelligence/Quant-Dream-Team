@@ -155,6 +155,16 @@ class ETFRebalancePayload(BaseModel):
     dry_run: bool = True
 
 
+class CrossArbPayload(BaseModel):
+    long_exchange_id: str = "okx"
+    short_exchange_id: str = "binance"
+    symbol_perp: str = "BTC/USDT:USDT"
+    total_notional_usdt: float = 1000.0
+    slices: int = 3
+    dry_run: bool = True
+    action: str = "open"
+
+
 def _load_risk_gov() -> dict:
     default_gov = {
         "risk_mode": "balanced",
@@ -416,6 +426,30 @@ def get_yield_guard_status(refresh: bool = False):
         return {"status": "ok", "data": json.loads(GUARD_STATE_FILE.read_text(encoding="utf-8"))}
     except Exception as e:
         return {"status": "error", "error": str(e)}
+
+
+@app.post("/api/cross-exchange-arb", dependencies=[Depends(verify_access)])
+def trigger_cross_exchange_arb(payload: CrossArbPayload):
+    try:
+        import sys
+        exec_dir = str(Path(__file__).resolve().parent.parent / "executors")
+        if exec_dir not in sys.path:
+            sys.path.insert(0, exec_dir)
+        if str(HB_DIR) not in sys.path:
+            sys.path.insert(0, str(HB_DIR))
+        from cross_exchange_arb_executor import execute_cross_exchange_arb_twap
+        return execute_cross_exchange_arb_twap(
+            long_exchange_id=payload.long_exchange_id,
+            short_exchange_id=payload.short_exchange_id,
+            symbol_perp=payload.symbol_perp,
+            total_notional_usdt=payload.total_notional_usdt,
+            slices=payload.slices,
+            interval_sec=1,
+            dry_run=payload.dry_run,
+            action=payload.action,
+        )
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 
 @app.post("/api/etf-rebalance", dependencies=[Depends(verify_access)])
@@ -1726,7 +1760,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <td class="py-2 text-emerald-400 font-semibold">${item.long_exchange}</td>
             <td class="py-2 text-purple-400 font-semibold">${item.short_exchange}</td>
             <td class="py-2 font-bold text-amber-300">${item.cross_arb_apy_pct}% / ปี</td>
-            <td class="py-2 text-slate-300">${item.strategy_hint}</td>
+            <td class="py-2 text-slate-300 flex items-center justify-between gap-2">
+              <span>${item.strategy_hint}</span>
+              <button onclick="runCrossArb('${item.long_exchange}', '${item.short_exchange}', '${item.symbol}:USDT')" class="bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded-lg font-bold whitespace-nowrap">
+                ⚡ ยิงคู่ Arbitrage
+              </button>
+            </td>
           </tr>
         `).join('');
 
@@ -1740,6 +1779,26 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           </tr>
         `).join('');
       } catch (e) {}
+    }
+
+    async function runCrossArb(longEx, shortEx, symPerp) {
+      const notional = parseFloat(document.getElementById('yNotional').value || '1000');
+      const dryRun = document.getElementById('yDryRun').value === 'true';
+      const res = await apiFetch('/api/cross-exchange-arb', {
+        method: 'POST',
+        body: JSON.stringify({
+          long_exchange_id: longEx.toLowerCase(),
+          short_exchange_id: shortEx.toLowerCase(),
+          symbol_perp: symPerp,
+          total_notional_usdt: notional,
+          slices: 3,
+          dry_run: dryRun,
+          action: 'open'
+        })
+      });
+      const out = await res.json();
+      showToast(out.message || 'ส่งคำสั่ง Cross-Exchange Arbitrage สำเร็จ!');
+      setTimeout(loadOverview, 1000);
     }
 
     loadOverview();

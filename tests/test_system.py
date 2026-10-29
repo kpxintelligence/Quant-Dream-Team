@@ -105,12 +105,22 @@ def run_all_tests():
     rep_data = res_rep.json()
     assert "net_pnl_pct" in rep_data and "gross_profit_usd" in rep_data and "gross_loss_usd" in rep_data
     print(
-        f"✅ [TEST 7/7] ระบบ 3D Daily PnL Report ทำงานสำเร็จ: กำไรรวม +${rep_data['gross_profit_usd']} "
+        f"✅ [TEST 7/8] ระบบ 3D Daily PnL Report ทำงานสำเร็จ: กำไรรวม +${rep_data['gross_profit_usd']} "
         f"| ขาดทุน ${rep_data['gross_loss_usd']} | กำไรสุทธิ +${rep_data['net_pnl_usd']} (+{rep_data['net_pnl_pct']}%)"
     )
 
+    # 8. ทดสอบระบบเฝ้ายาม 24 ชม. (Yield Auto-Guard) + สแกน Cross-Exchange Arbitrage & DeFi LP
+    res_yg = client.get("/api/yield-guard?refresh=true", headers=headers)
+    assert res_yg.status_code == 200 and res_yg.json()["status"] == "ok"
+    yg_data = res_yg.json()["data"]
+    assert "cross_exchange_arb" in yg_data and "defi_lp_pools" in yg_data
+    print(
+        f"✅ [TEST 8/8] ระบบเฝ้ายามพอร์ตที่ 1 อัตโนมัติ 24 ชม. + สแกน Cross-Exchange Arbitrage ({len(yg_data['cross_exchange_arb'])} คู่) "
+        f"& DeFi LP ({len(yg_data['defi_lp_pools'])} พูล) ทำงานสมบูรณ์!"
+    )
+
     print("============================================================")
-    print("🎉 ผลการทดสอบทั้งหมด: ผ่าน 100% (ALL 7 TEST SUITES PASSED!)")
+    print("🎉 ผลการทดสอบทั้งหมด: ผ่าน 100% (ALL 8 TEST SUITES PASSED!)")
     print("============================================================")
 
 

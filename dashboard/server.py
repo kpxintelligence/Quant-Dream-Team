@@ -148,6 +148,11 @@ class RiskGovernorPayload(BaseModel):
     port2_ratio_pct: int = 15
 
 
+class ETFRebalancePayload(BaseModel):
+    total_budget_usd: float = 1000.0
+    dry_run: bool = True
+
+
 def _load_risk_gov() -> dict:
     default_gov = {
         "risk_mode": "balanced",
@@ -371,6 +376,36 @@ def update_risk_governor(payload: RiskGovernorPayload):
             f"ลิมิตขาดทุนสูงสุด -{payload.daily_max_loss_pct}% เรียบร้อยแล้ว!"
         ),
     }
+
+
+@app.get("/api/etf-barbell", dependencies=[Depends(verify_access)])
+def get_etf_barbell():
+    try:
+        import sys
+        exec_dir = str(Path(__file__).resolve().parent.parent / "executors")
+        if exec_dir not in sys.path:
+            sys.path.insert(0, exec_dir)
+        if str(HB_DIR) not in sys.path:
+            sys.path.insert(0, str(HB_DIR))
+        from etf_barbell_engine import analyze_etf_barbell
+        return {"status": "ok", "data": analyze_etf_barbell()}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+
+@app.post("/api/etf-rebalance", dependencies=[Depends(verify_access)])
+def run_etf_rebalance(payload: ETFRebalancePayload):
+    try:
+        import sys
+        exec_dir = str(Path(__file__).resolve().parent.parent / "executors")
+        if exec_dir not in sys.path:
+            sys.path.insert(0, exec_dir)
+        if str(HB_DIR) not in sys.path:
+            sys.path.insert(0, str(HB_DIR))
+        from etf_barbell_engine import execute_alpaca_etf_rebalance
+        return execute_alpaca_etf_rebalance(total_budget_usd=payload.total_budget_usd, dry_run=payload.dry_run)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 
 @app.post("/api/halt", dependencies=[Depends(verify_access)])
@@ -680,6 +715,65 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </button>
       </div>
     </div>
+
+    <!-- US ETF Barbell & Covered Call + Macro Shield Section -->
+    <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 mt-6">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-amber-400 flex items-center gap-2">
+            🏛️ พอร์ต ETF สหรัฐฯ & ทองคำ (US ETF Shield + Covered Call + ETF 3x Breakout)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            ปกป้องเงินต้นด้วยระบบสลับสินทรัพย์อัตโนมัติ (SPY / QQQ / ทองคำ GLD / พันธบัตรสหรัฐฯ SGOV กินดอก ~5%/ปี) + คำนวณราคาขาย Covered Call ปลอดภัย + ดักสัญญาณซิ่ง TQQQ/SOXL
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="etfRegimeBadge" class="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 px-3 py-1.5 rounded-full font-bold">
+            กำลังเช็คสภาวะตลาดโลก (VIX & SMA200)...
+          </span>
+          <button onclick="loadETFBarbell()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">
+            🔄 สแกน ETF สด
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-4">
+        <div class="lg:col-span-2 overflow-x-auto">
+          <div class="text-xs font-semibold text-emerald-300 mb-2">🛡️ ฝั่งที่ 1: ETF เกราะรักษาเงินต้น + เก็บค่าเช่า Covered Call & ดอกเบี้ยพันธบัตร</div>
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2">ETF</th>
+                <th class="py-2">ราคาล่าสุด</th>
+                <th class="py-2">เส้น SMA200</th>
+                <th class="py-2">เทรนด์ใหญ่</th>
+                <th class="py-2">Strike ขาย Call ปลอดภัย</th>
+                <th class="py-2">คำแนะนำพิทักษ์ทุน</th>
+              </tr>
+            </thead>
+            <tbody id="etfCoreBody" class="divide-y divide-slate-800/60">
+              <tr><td colspan="6" class="py-3 text-slate-500">กำลังดึงข้อมูล ETF สหรัฐฯ สดจากตลาด...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-semibold text-purple-300 mb-2">🚀 ฝั่งที่ 2: ETF ล่าแจ็กพอต (3x Leveraged Breakout)</div>
+          <div id="etfAlphaBox" class="space-y-2 text-xs text-slate-300">กำลังสแกน TQQQ / SOXL / IBIT...</div>
+
+          <div class="mt-4 pt-3 border-t border-slate-800">
+            <label class="block text-xs text-slate-400 mb-1">งบจัดพอร์ต ETF รวม (USD)</label>
+            <div class="flex gap-2">
+              <input id="etfBudget" type="number" value="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+              <button onclick="rebalanceETF(true)" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap">
+                ⚖️ คำนวณ/จัดพอร์ต ETF
+              </button>
+            </div>
+            <div id="etfAllocResult" class="mt-2 text-xs text-emerald-300 font-mono"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -975,8 +1069,62 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       loadOverview();
     }
 
+    async function loadETFBarbell() {
+      try {
+        const res = await apiFetch('/api/etf-barbell');
+        const out = await res.json();
+        if (out.status !== 'ok' || !out.data) return;
+        const d = out.data;
+        document.getElementById('etfRegimeBadge').textContent = `${d.macro_regime} | VIX: ${d.vix}`;
+        const tbody = document.getElementById('etfCoreBody');
+        tbody.innerHTML = (d.core_etfs || []).map(c => {
+          if (c.error) return `<tr><td class="py-2 font-bold">${c.symbol}</td><td colspan="5" class="text-red-400">${c.error}</td></tr>`;
+          return `
+            <tr>
+              <td class="py-2 font-bold text-white">${c.symbol}</td>
+              <td class="py-2">$${c.price}</td>
+              <td class="py-2 text-slate-400">$${c.sma200}</td>
+              <td class="py-2">${c.trend}</td>
+              <td class="py-2 font-mono text-amber-300">${c.safe_call_strike ? '$' + c.safe_call_strike : '-'}</td>
+              <td class="py-2">${c.verdict}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const alphaBox = document.getElementById('etfAlphaBox');
+        alphaBox.innerHTML = (d.alpha_etfs || []).map(a => {
+          if (a.error) return `<div>${a.symbol}: ${a.error}</div>`;
+          return `
+            <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800 flex justify-between items-center">
+              <div>
+                <span class="font-bold text-white">${a.symbol}</span> <span class="text-slate-400">$${a.price}</span>
+                <div class="text-[11px] text-slate-400">SL -2%: $${a.stop_loss_2pct} | เลื่อนบังทุน: $${a.breakeven_trigger}</div>
+              </div>
+              <span class="font-semibold">${a.signal}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function rebalanceETF(dryRun) {
+      const budget = parseFloat(document.getElementById('etfBudget').value || '1000');
+      const res = await apiFetch('/api/etf-rebalance', {
+        method: 'POST',
+        body: JSON.stringify({total_budget_usd: budget, dry_run: dryRun})
+      });
+      const out = await res.json();
+      showToast(out.message || 'คำนวณสัดส่วน ETF สำเร็จ');
+      if (out.orders) {
+        document.getElementById('etfAllocResult').innerHTML = out.orders
+          .map(o => `${o.symbol}: $${o.usd} (${o.pct || ''}%)`)
+          .join(' | ');
+      }
+    }
+
     loadOverview();
     loadFundingRates();
+    loadETFBarbell();
     setInterval(loadOverview, 8000);
   </script>
 </body>

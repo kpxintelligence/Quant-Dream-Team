@@ -74,7 +74,8 @@ fi
 echo "🛡️ [3/5] กำลังติดตั้งระบบมือปืนพอร์ตที่ 1 (Delta-Neutral + TWAP ซอยไม้ใหญ่)..."
 mkdir -p "${HB_DIR}"
 cp "${REPO_ROOT}/executors/delta_neutral_executor.py" "${HB_DIR}/delta_neutral_executor.py"
-chmod +x "${HB_DIR}/delta_neutral_executor.py"
+cp "${REPO_ROOT}/executors/etf_barbell_engine.py" "${HB_DIR}/etf_barbell_engine.py"
+chmod +x "${HB_DIR}/delta_neutral_executor.py" "${HB_DIR}/etf_barbell_engine.py"
 
 # --- 5. ติดตั้ง Freqtrade + กลยุทธ์ Pyramiding (พอร์ตที่ 2: ล่าแจ็กพอต) ---
 echo "🚀 [4/5] กำลังติดตั้ง Freqtrade สำหรับพอร์ตซิ่ง (Alpha-Rocket)..."

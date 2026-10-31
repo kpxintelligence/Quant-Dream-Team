@@ -35,3 +35,6 @@ hummingbot_quotes.json
 hummingbot-guard/
 installation.json
 auth-bootstrap.csv
+
+# Private day-trader workspace, separate from the pinned vendor/ source.
+/trader/

@@ -164,6 +164,7 @@ if [ -d "${REPO_ROOT}/skills/security-audit" ]; then
     mkdir -p "${VT_HOME}/skills/security-audit"
     cp -R "${REPO_ROOT}/skills/security-audit/." "${VT_HOME}/skills/security-audit/"
 fi
+python3 "${REPO_ROOT}/scripts/install_day_trader.py" --dest "${VT_HOME}/skills"
 
 # --- 7. ติดตั้งและเปิดรัน Master Command Center Dashboard (Port 8800) ---
 echo "🌐 [5/5] กำลังติดตั้งหน้าเว็บ Master Command Center Dashboard (พอร์ต ${DASHBOARD_PORT})..."

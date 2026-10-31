@@ -1,0 +1,70 @@
+{
+  "tested_at": "2026-10-31T13:59:49.364006+00:00",
+  "commit": "3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd",
+  "scope": "read_only_public_endpoints_no_credentials_or_orders",
+  "results": {
+    "scanner": {
+      "exit_code": 0,
+      "status": "passed",
+      "command": [
+        "trader-scanner/scan.py",
+        "universe",
+        "--no-write",
+        "--json"
+      ],
+      "note": "",
+      "records": 5942,
+      "source_rows": 13286
+    },
+    "news": {
+      "exit_code": 0,
+      "status": "passed",
+      "command": [
+        "trader-news/news.py",
+        "--tickers",
+        "TSLA",
+        "--no-sec",
+        "--no-moves",
+        "--dry-run",
+        "--json"
+      ],
+      "note": "",
+      "records": 15,
+      "notes": []
+    },
+    "alerts": {
+      "exit_code": 0,
+      "status": "passed",
+      "command": [
+        "trader-alerts/alerts.py",
+        "quote",
+        "TSLA",
+        "--json"
+      ],
+      "note": "",
+      "records": 1,
+      "errors": []
+    },
+    "pelosi": {
+      "exit_code": 0,
+      "status": "passed",
+      "command": [
+        "trader-pelosi/ptr.py",
+        "index",
+        "--year",
+        "2026",
+        "--member",
+        "pelosi",
+        "--limit",
+        "5",
+        "--json"
+      ],
+      "note": "",
+      "records": 4
+    },
+    "analyst": {
+      "status": "not_attempted",
+      "note": "SEC identity not configured for this check; offline parser tested separately"
+    }
+  }
+}

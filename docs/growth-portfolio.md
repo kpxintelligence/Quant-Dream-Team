@@ -58,7 +58,7 @@ Stop และงบเสี่ยงเป็นค่าตามแผน �
 
 ## Day trader: นำเข้าเป็นแผนจำลอง
 
-อ้างอิงรูปแบบ `orders.json` ของ [kpxintelligence/day-trader-skill](https://github.com/kpxintelligence/day-trader-skill) ที่ตรวจ ณ commit `3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd` โครงการต้นทางเป็น MIT และออกแบบเป็น 11 skills สำหรับ Claude การเชื่อมรุ่นนี้อ่านข้อมูล JSON เท่านั้น ไม่ติดตั้ง skill ทั่วเครื่อง ไม่รันคำสั่งใน SKILL.md และไม่เรียก broker MCP
+มีชุด [Day Trader ครบ 11 skills พร้อมวิธีติดตั้งและผลทดสอบรายตัว](day-trader-skills.md) จากต้นฉบับ MIT ที่ commit `3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd` เก็บใน `vendor/day-trader/` ส่วนตัวนำเข้าของ Dashboard ยังคงอ่าน `orders.json` เป็นข้อมูลเท่านั้น ไม่รันคำสั่งใน SKILL.md และไม่เรียก broker MCP
 
 1. จัดสรรบัญชี `day_trader` สกุล **USD** แล้วเลือกบัญชีนั้น
 2. เปิด **ทดสอบแผน Day trader ด้วยราคาสมมติ** เลือก `orders.json` ขนาดไม่เกิน 100 KB

@@ -1,0 +1,4 @@
+# Preserve upstream fixture bytes; CRLF is part of the recorded public response.
+vendor/day-trader/tests/fixtures/trader-scanner/symdir/*.txt -text whitespace=cr-at-eol
+# Unified patches require a space on blank context lines.
+vendor/day-trader-qdt.patch whitespace=-blank-at-eol

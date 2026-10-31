@@ -19,6 +19,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/test_dashboard_browser.py
       - run: python tests/test_hummingbot_browser.py
+      - run: python tests/test_growth_browser.py
   freqtrade-compatibility:
     runs-on: ubuntu-latest
     steps:

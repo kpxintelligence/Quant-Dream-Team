@@ -53,6 +53,7 @@
     custom: "กำหนดเอง",
   };
   const views = {
+    growth: ["พอร์ตเติบโต", "COMPOUND WITH DISCIPLINE", "ทุน ความเสี่ยง และผลตอบแทนในบัญชีเดียว · Paper only", "พอร์ตเติบโต"],
     overview: [
       "ภาพรวมพอร์ต",
       "YOUR PORTFOLIO, IN FOCUS",
@@ -169,7 +170,10 @@
           typeof data.detail === "string"
             ? data.detail
             : "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบค่าที่กรอก";
-        throw new Error(detail);
+        const error = new Error(detail);
+        error.httpStatus = response.status;
+        error.definitive = response.status >= 400 && response.status < 500;
+        throw error;
       }
       if (data.status === "error")
         throw new Error(

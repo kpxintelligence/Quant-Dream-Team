@@ -6,6 +6,9 @@ import os
 import re
 import sys
 import urllib.request
+import hashlib
+import uuid
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -30,6 +33,7 @@ from quant_core.state import (
     state_dir,
 )
 from quant_core.accounting import reference_capital, risk_numbers, utc_day
+from quant_core.growth import GrowthBook, live_increase_guard
 
 SAFE_NTFY_RE = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
 
@@ -133,6 +137,7 @@ class AlphaRocketPyramiding(IStrategy):
         total_closed = sum(number(t.close_profit_abs) for t in closed)
         unrealized = 0.0
         positions = []
+        portfolio_risk = 0.0
         for trade in opened:
             ticker = self.dp.ticker(trade.pair)
             stamp = number(ticker.get("timestamp"), minimum=1) / 1000
@@ -143,6 +148,10 @@ class AlphaRocketPyramiding(IStrategy):
             )
             pnl = number(trade.calc_profit(price))
             unrealized += pnl
+            stop = number(getattr(trade, "stop_loss", 0) or 0, minimum=0)
+            # Missing protection is charged as full exposure, never as zero risk.
+            risk_per_unit = abs(price - stop) if stop else price
+            portfolio_risk += number(trade.amount, minimum=0) * (risk_per_unit + price * .002)
             positions.append(
                 {
                     "symbol": trade.pair,
@@ -150,6 +159,7 @@ class AlphaRocketPyramiding(IStrategy):
                     "stake_usd": number(trade.stake_amount, minimum=0),
                     "unrealized_usd": pnl,
                     "notional_usd": number(trade.amount, minimum=0) * price,
+                    "notional_native": number(trade.amount, minimum=0) * price,
                 }
             )
         partial_realized = sum(number(getattr(t, "realized_profit", 0)) for t in opened)
@@ -198,15 +208,69 @@ class AlphaRocketPyramiding(IStrategy):
             "updated_at": current_time.replace(second=0, microsecond=0).isoformat(),
         }
         Journal(self.VT_HOME).snapshot(mode, "alpha", snapshot)
+        self._growth_report(current_time, runtime, portfolio_risk)
         return gov, runtime
+
+    def _growth_report(self, current_time, runtime, risk, settled=None):
+        book = GrowthBook(self.VT_HOME)
+        if not book.configured or not self.config.get("dry_run", True):
+            return
+        account_id = self.config.get("growth_account_id", "alpha-paper")
+        accounts = {a['id']: a for a in book.status()['accounts']}
+        account = accounts.get(account_id)
+        if not account or account['engine'] != 'alpha' or account['currency'] != self.config.get('stake_currency', 'USDT'):
+            raise SafetyError('Growth: allocate a dedicated Alpha paper account first')
+        if abs(account['capital_native'] - reference_capital(self.config)) > .000001:
+            raise SafetyError('Growth: Freqtrade paper wallet must match its allocation')
+        payload = {'equity': runtime['equity_usd'], 'open_risk': risk,
+                   'as_of': current_time.timestamp(), 'positions': runtime['positions'],
+                   'source': 'freqtrade_paper_ledger_fees_included', 'settled_intents': settled or [],
+                   'costs': {'fees': None, 'funding': None, 'gas': 0, 'infrastructure': None}}
+        digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:32]
+        book.report(account_id, 'alpha-' + digest, **payload)
+        self._growth_latest = (runtime, risk)
+
+    def _growth_reserve(self, pair, notional, current_time):
+        book = GrowthBook(self.VT_HOME)
+        if not book.configured:
+            return
+        account_id = self.config.get('growth_account_id', 'alpha-paper')
+        if book.pending(account_id, pair):
+            raise SafetyError('Growth: unresolved entry for this pair')
+        book.reserve(account_id, 'alpha-order-' + uuid.uuid4().hex, pair,
+                     number(notional, minimum=0) * .022, notional,
+                     protective_stop=self.order_types.get('stoploss_on_exchange') is True)
+
+    def order_filled(self, pair, trade, order, current_time, **kwargs):
+        book = GrowthBook(self.VT_HOME)
+        if not book.configured or not self.config.get('dry_run', True):
+            return
+        entry_side = 'sell' if trade.is_short else 'buy'
+        if getattr(order, 'ft_order_side', None) != entry_side or (getattr(order, 'remaining', 0) or 0) > 0:
+            return
+        try:
+            self._risk_state(current_time)
+            runtime, risk = self._growth_latest
+            pending = book.pending(self.config.get('growth_account_id', 'alpha-paper'), pair)
+            self._growth_report(current_time, runtime, risk, pending)
+        except Exception:
+            # Reservation survives failed reconciliation and blocks subsequent entries.
+            pass
+
+    def leverage(self, pair, current_time, current_rate, proposed_leverage, max_leverage, entry_tag, side, **kwargs):
+        return 1.0 if GrowthBook(self.VT_HOME).configured else min(proposed_leverage, max_leverage)
 
     def _increase_gate(self, current_time):
         try:
+            live_increase_guard('paper' if self.config.get('dry_run', True) else 'live')
             if self.HALT_FILE.exists():
                 return None
             gov, state = self._risk_state(current_time)
             if state["loss_locked"] or state["profit_locked"]:
                 return None
+            book = GrowthBook(self.VT_HOME)
+            if book.configured:
+                book.assert_increase()
             return gov, state
         except Exception:
             return None
@@ -224,6 +288,13 @@ class AlphaRocketPyramiding(IStrategy):
         amount = min(
             number(proposed, minimum=0) * multiplier, number(maximum, minimum=0)
         )
+        book = GrowthBook(self.VT_HOME)
+        if book.configured:
+            summary = book.status()
+            fx = number(summary['fx'].get(self.config.get('stake_currency', 'USDT')), minimum=.000001)
+            # 2% initial stop plus 0.2% cost allowance, measured in base currency.
+            amount = min(amount, summary['per_trade_limit_thb'] / fx / .022,
+                         max(0, summary['open_risk_limit_thb'] - summary['open_risk_thb']) / fx / .022)
         if gov.get("principal_protection_house_money_only"):
             committed = sum(p["stake_usd"] for p in state["positions"])
             amount = min(
@@ -296,7 +367,15 @@ class AlphaRocketPyramiding(IStrategy):
         side: str,
         **kwargs,
     ) -> bool:
-        return self._increase_gate(current_time) is not None
+        if self._increase_gate(current_time) is None:
+            return False
+        try:
+            if GrowthBook(self.VT_HOME).configured and side != 'long':
+                return False
+            self._growth_reserve(pair, number(amount, minimum=0) * number(rate, minimum=.000001), current_time)
+            return True
+        except Exception:
+            return False
 
     def custom_stake_amount(
         self,
@@ -373,6 +452,10 @@ class AlphaRocketPyramiding(IStrategy):
             amount = self._stake_limit(
                 trade.stake_amount / count * 0.5, min_stake, max_stake, gov, state
             )
+            if amount > 0 and GrowthBook(self.VT_HOME).configured:
+                if trade.leverage != 1 or trade.is_short:
+                    return None
+                self._growth_reserve(trade.pair, amount, current_time)
             return amount if amount > 0 else None
         except Exception:
             return None

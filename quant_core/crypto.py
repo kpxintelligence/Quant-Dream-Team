@@ -6,6 +6,7 @@ import os
 import time
 
 import ccxt
+from .growth import live_increase_guard
 
 from .state import (
     utc_now,
@@ -345,6 +346,8 @@ def _execute_pair(payload, kind="delta", request_id=None, root=None, logger=None
     try:
         if action not in {"open", "close"}:
             raise SafetyError("Invalid action")
+        if not dry and action == "open":
+            live_increase_guard("live")
         if not dry and action == "open" and halted(root):
             raise SafetyError("HALT blocks new exposure")
         budget = number(payload.get("total_notional_usdt", 1000), minimum=0.01)

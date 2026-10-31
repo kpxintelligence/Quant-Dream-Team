@@ -170,6 +170,7 @@ echo "🌐 [5/5] กำลังติดตั้งหน้าเว็บ Ma
 mkdir -p "${DB_DIR}"
 cp "${REPO_ROOT}/dashboard/server.py" "${DB_DIR}/server.py"
 cp "${REPO_ROOT}/dashboard/hummingbot_routes.py" "${DB_DIR}/hummingbot_routes.py"
+cp "${REPO_ROOT}/dashboard/growth_routes.py" "${DB_DIR}/growth_routes.py"
 cp "${REPO_ROOT}/dashboard/index.html" "${DB_DIR}/index.html"
 cp -R "${REPO_ROOT}/dashboard/static" "${DB_DIR}/"
 chmod +x "${DB_DIR}/server.py"

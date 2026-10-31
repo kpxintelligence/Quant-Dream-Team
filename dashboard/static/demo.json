@@ -221,5 +221,996 @@
     "history": [],
     "latest": null,
     "data_status": "unavailable"
+  },
+  "/api/growth": {
+    "configured": true,
+    "mode": "paper",
+    "live_enabled": false,
+    "status": "ready",
+    "reasons": [],
+    "data_issues": [],
+    "policy": {
+      "per_trade_pct": 0.5,
+      "open_risk_pct": 2,
+      "daily_loss_pct": 2,
+      "soft_drawdown_pct": 5,
+      "hard_drawdown_pct": 10,
+      "report_max_age_seconds": 120,
+      "max_capital_thb": 5000000
+    },
+    "capital_thb": 1000000.0,
+    "equity_thb": 1015057.81,
+    "unallocated_thb": 648600.0,
+    "net_pnl_thb": 15057.81,
+    "return_pct": 1.505781000000006,
+    "nav": 1.01505781,
+    "high_nav": 1.01685781,
+    "drawdown_pct": 0.1770158995976101,
+    "daily_return_pct": -0.0721654455524412,
+    "risk_multiplier": 1,
+    "per_trade_limit_thb": 5075.28905,
+    "open_risk_limit_thb": 20301.1562,
+    "open_risk_thb": 4892.0,
+    "daily_loss_limit_thb": 20315.8172,
+    "expenses_thb": 1800.0,
+    "fx": {
+      "THB": 1,
+      "USD": 35.0,
+      "USDT": 34.9
+    },
+    "fx_source": "explicit_paper_assumption",
+    "accounts": [
+      {
+        "allocated_cents": 13960000,
+        "as_of": 1793462400.0,
+        "capital_native": 4000.0,
+        "closed": false,
+        "costs": {
+          "fees": null,
+          "funding": 0.0,
+          "gas": 0.0,
+          "infrastructure": null
+        },
+        "currency": "USDT",
+        "data_status": "fresh",
+        "engine": "hummingbot",
+        "equity_native": 4086.9,
+        "id": "crypto-mm-paper",
+        "pending_deployment": false,
+        "positions": [],
+        "realized_native": null,
+        "risk_limit_native": 80.0,
+        "risk_native": 80.0,
+        "source": "demo_only",
+        "equity_thb": 142632.81,
+        "net_pnl_thb": 3032.81,
+        "risk_thb": 2792.0,
+        "age_seconds": 0
+      },
+      {
+        "allocated_cents": 21000000,
+        "as_of": 1793462400.0,
+        "capital_native": 6000.0,
+        "cash_native": 6000.0,
+        "closed": false,
+        "costs": {
+          "fees": 31.0,
+          "funding": 0.0,
+          "gas": 0.0,
+          "infrastructure": null
+        },
+        "currency": "USD",
+        "data_status": "fresh",
+        "engine": "day_trader",
+        "equity_native": 6395.0,
+        "fees_native": 0,
+        "id": "us-momentum-paper",
+        "pending_deployment": false,
+        "positions": [],
+        "realized_native": 237.0,
+        "risk_limit_native": null,
+        "risk_native": 60.0,
+        "source": "demo_only",
+        "equity_thb": 223825.0,
+        "net_pnl_thb": 13825.0,
+        "risk_thb": 2100.0,
+        "age_seconds": 0
+      }
+    ],
+    "pending_intents": [],
+    "day": "2026-10-31",
+    "day_timezone": "UTC",
+    "observed_at": 1793462400.0,
+    "objective": "compound_growth",
+    "history": [
+      {
+        "at": 1792252800.0,
+        "equity_thb": 1000000.0,
+        "return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792252800.0,
+        "equity_thb": 1000000.0,
+        "return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792252800.0,
+        "equity_thb": 1000000.0,
+        "return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792252800.0,
+        "equity_thb": 1000000.0,
+        "return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792252800.0,
+        "equity_thb": 1000000.0,
+        "return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792339200.0,
+        "equity_thb": 1000000.0,
+        "return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792339200.0,
+        "equity_thb": 1000000.0,
+        "return_pct": 0.0,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792425600.0,
+        "equity_thb": 1001050.0,
+        "return_pct": 0.10499999999999954,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792425600.0,
+        "equity_thb": 1001280.34,
+        "return_pct": 0.128033999999988,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792512000.0,
+        "equity_thb": 1003205.34,
+        "return_pct": 0.32053400000000565,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792512000.0,
+        "equity_thb": 1003627.63,
+        "return_pct": 0.3627629999999993,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792598400.0,
+        "equity_thb": 1002402.63,
+        "return_pct": 0.24026299999999612,
+        "drawdown_pct": 0.12205722156135579
+      },
+      {
+        "at": 1792598400.0,
+        "equity_thb": 1002133.9,
+        "return_pct": 0.2133900000000022,
+        "drawdown_pct": 0.14883308862271294
+      },
+      {
+        "at": 1792684800.0,
+        "equity_thb": 1005283.9,
+        "return_pct": 0.5283900000000008,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792684800.0,
+        "equity_thb": 1005974.92,
+        "return_pct": 0.5974920000000106,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792771200.0,
+        "equity_thb": 1007024.92,
+        "return_pct": 0.7024920000000101,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792771200.0,
+        "equity_thb": 1007255.26,
+        "return_pct": 0.7255259999999986,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792857600.0,
+        "equity_thb": 1005855.26,
+        "return_pct": 0.5855259999999918,
+        "drawdown_pct": 0.1389915799496655
+      },
+      {
+        "at": 1792857600.0,
+        "equity_thb": 1005548.14,
+        "return_pct": 0.5548139999999924,
+        "drawdown_pct": 0.16948236140261752
+      },
+      {
+        "at": 1792944000.0,
+        "equity_thb": 1007998.14,
+        "return_pct": 0.7998139999999987,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1792944000.0,
+        "equity_thb": 1008535.6,
+        "return_pct": 0.8535600000000088,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793030400.0,
+        "equity_thb": 1009935.6,
+        "return_pct": 0.9935599999999933,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793030400.0,
+        "equity_thb": 1010242.72,
+        "return_pct": 1.0242719999999927,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793116800.0,
+        "equity_thb": 1009542.72,
+        "return_pct": 0.9542720000000005,
+        "drawdown_pct": 0.06929027907273122
+      },
+      {
+        "at": 1793116800.0,
+        "equity_thb": 1009389.16,
+        "return_pct": 0.9389160000000007,
+        "drawdown_pct": 0.08449058657902242
+      },
+      {
+        "at": 1793203200.0,
+        "equity_thb": 1012539.16,
+        "return_pct": 1.2539159999999994,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793203200.0,
+        "equity_thb": 1013230.18,
+        "return_pct": 1.3230180000000091,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793289600.0,
+        "equity_thb": 1014280.18,
+        "return_pct": 1.4280180000000087,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793289600.0,
+        "equity_thb": 1014510.52,
+        "return_pct": 1.4510519999999971,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793376000.0,
+        "equity_thb": 1015560.52,
+        "return_pct": 1.5560519999999967,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793376000.0,
+        "equity_thb": 1015790.86,
+        "return_pct": 1.5790860000000073,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793462400.0,
+        "equity_thb": 1016665.86,
+        "return_pct": 1.6665860000000032,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793462400.0,
+        "equity_thb": 1016857.81,
+        "return_pct": 1.6857810000000084,
+        "drawdown_pct": 0.0
+      },
+      {
+        "at": 1793462400.0,
+        "equity_thb": 1015057.81,
+        "return_pct": 1.505781000000006,
+        "drawdown_pct": 0.1770158995976101
+      }
+    ],
+    "ledger": [
+      {
+        "seq": 34,
+        "id": "demo-hosting",
+        "kind": "expense",
+        "at": 1793462400.0,
+        "payload": {
+          "amount_thb": 1800.0,
+          "category": "infrastructure"
+        }
+      },
+      {
+        "seq": 33,
+        "id": "demo-mm-13",
+        "kind": "valuation",
+        "at": 1793462400.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1793462400.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4086.9,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 32,
+        "id": "demo-us-13",
+        "kind": "valuation",
+        "at": 1793462400.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1793462400.0,
+          "costs": {
+            "fees": 31.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6395.0,
+          "positions": [],
+          "realized": 237.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 31,
+        "id": "demo-mm-12",
+        "kind": "valuation",
+        "at": 1793376000.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1793376000.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4081.4,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 30,
+        "id": "demo-us-12",
+        "kind": "valuation",
+        "at": 1793376000.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1793376000.0,
+          "costs": {
+            "fees": 30.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6370.0,
+          "positions": [],
+          "realized": 222.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 29,
+        "id": "demo-mm-11",
+        "kind": "valuation",
+        "at": 1793289600.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1793289600.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4074.8,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 28,
+        "id": "demo-us-11",
+        "kind": "valuation",
+        "at": 1793289600.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1793289600.0,
+          "costs": {
+            "fees": 29.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6340.0,
+          "positions": [],
+          "realized": 204.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 27,
+        "id": "demo-mm-10",
+        "kind": "valuation",
+        "at": 1793203200.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1793203200.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4068.2,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 26,
+        "id": "demo-us-10",
+        "kind": "valuation",
+        "at": 1793203200.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1793203200.0,
+          "costs": {
+            "fees": 28.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6310.0,
+          "positions": [],
+          "realized": 186.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 25,
+        "id": "demo-mm-9",
+        "kind": "valuation",
+        "at": 1793116800.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1793116800.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4048.4,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 24,
+        "id": "demo-us-9",
+        "kind": "valuation",
+        "at": 1793116800.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1793116800.0,
+          "costs": {
+            "fees": 27.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6220.0,
+          "positions": [],
+          "realized": 132.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 23,
+        "id": "demo-mm-8",
+        "kind": "valuation",
+        "at": 1793030400.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1793030400.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4052.8,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 22,
+        "id": "demo-us-8",
+        "kind": "valuation",
+        "at": 1793030400.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1793030400.0,
+          "costs": {
+            "fees": 26.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6240.0,
+          "positions": [],
+          "realized": 144.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 21,
+        "id": "demo-mm-7",
+        "kind": "valuation",
+        "at": 1792944000.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792944000.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4044.0,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 20,
+        "id": "demo-us-7",
+        "kind": "valuation",
+        "at": 1792944000.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792944000.0,
+          "costs": {
+            "fees": 25.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6200.0,
+          "positions": [],
+          "realized": 120.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 19,
+        "id": "demo-mm-6",
+        "kind": "valuation",
+        "at": 1792857600.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792857600.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4028.6,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 18,
+        "id": "demo-us-6",
+        "kind": "valuation",
+        "at": 1792857600.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792857600.0,
+          "costs": {
+            "fees": 24.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6130.0,
+          "positions": [],
+          "realized": 78.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 17,
+        "id": "demo-mm-5",
+        "kind": "valuation",
+        "at": 1792771200.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792771200.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4037.4,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 16,
+        "id": "demo-us-5",
+        "kind": "valuation",
+        "at": 1792771200.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792771200.0,
+          "costs": {
+            "fees": 23.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6170.0,
+          "positions": [],
+          "realized": 102.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 15,
+        "id": "demo-mm-4",
+        "kind": "valuation",
+        "at": 1792684800.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792684800.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4030.8,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 14,
+        "id": "demo-us-4",
+        "kind": "valuation",
+        "at": 1792684800.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792684800.0,
+          "costs": {
+            "fees": 22.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6140.0,
+          "positions": [],
+          "realized": 84.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 13,
+        "id": "demo-mm-3",
+        "kind": "valuation",
+        "at": 1792598400.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792598400.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4011.0,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 12,
+        "id": "demo-us-3",
+        "kind": "valuation",
+        "at": 1792598400.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792598400.0,
+          "costs": {
+            "fees": 21.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6050.0,
+          "positions": [],
+          "realized": 30.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 11,
+        "id": "demo-mm-2",
+        "kind": "valuation",
+        "at": 1792512000.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792512000.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4018.7,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 10,
+        "id": "demo-us-2",
+        "kind": "valuation",
+        "at": 1792512000.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792512000.0,
+          "costs": {
+            "fees": 20.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6085.0,
+          "positions": [],
+          "realized": 51.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 9,
+        "id": "demo-mm-1",
+        "kind": "valuation",
+        "at": 1792425600.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792425600.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4006.6,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 8,
+        "id": "demo-us-1",
+        "kind": "valuation",
+        "at": 1792425600.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792425600.0,
+          "costs": {
+            "fees": 19.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6030.0,
+          "positions": [],
+          "realized": 18.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 7,
+        "id": "demo-mm-0",
+        "kind": "valuation",
+        "at": 1792339200.0,
+        "payload": {
+          "account": "crypto-mm-paper",
+          "as_of": 1792339200.0,
+          "costs": {
+            "fees": null,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 4000.0,
+          "positions": [],
+          "realized": null,
+          "risk": 80.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 6,
+        "id": "demo-us-0",
+        "kind": "valuation",
+        "at": 1792339200.0,
+        "payload": {
+          "account": "us-momentum-paper",
+          "as_of": 1792339200.0,
+          "costs": {
+            "fees": 18.0,
+            "funding": 0.0,
+            "gas": 0.0,
+            "infrastructure": null
+          },
+          "equity": 6000.0,
+          "positions": [],
+          "realized": 0.0,
+          "risk": 60.0,
+          "settled": [],
+          "source": "demo_only"
+        }
+      },
+      {
+        "seq": 5,
+        "id": "demo-crypto",
+        "kind": "allocation",
+        "at": 1792252800.0,
+        "payload": {
+          "account_id": "crypto-mm-paper",
+          "amount": 4000.0,
+          "currency": "USDT",
+          "engine": "hummingbot",
+          "risk_limit": 80.0
+        }
+      },
+      {
+        "seq": 4,
+        "id": "demo-stocks",
+        "kind": "allocation",
+        "at": 1792252800.0,
+        "payload": {
+          "account_id": "us-momentum-paper",
+          "amount": 6000.0,
+          "currency": "USD",
+          "engine": "day_trader",
+          "risk_limit": null
+        }
+      },
+      {
+        "seq": 3,
+        "id": "demo-fx-usdt",
+        "kind": "paper_fx",
+        "at": 1792252800.0,
+        "payload": {
+          "currency": "USDT",
+          "rate": 34.9
+        }
+      },
+      {
+        "seq": 2,
+        "id": "demo-fx-usd",
+        "kind": "paper_fx",
+        "at": 1792252800.0,
+        "payload": {
+          "currency": "USD",
+          "rate": 35.0
+        }
+      },
+      {
+        "seq": 1,
+        "id": "demo-init",
+        "kind": "initialize",
+        "at": 1792252800.0,
+        "payload": {
+          "capital_thb": 1000000.0
+        }
+      }
+    ],
+    "is_demo": true
   }
 }

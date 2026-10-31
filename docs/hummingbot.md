@@ -1,5 +1,7 @@
 # Hummingbot: ติดตั้ง ใช้ Paper และเชื่อม CEX / DeFi
 
+**Growth Portfolio:** เมื่อเปิดบัญชีรวมแล้ว ต้องตั้ง Paper FX ของ quote currency ก่อนสร้างบอท ทุนและ loss limit จะผ่าน gate รวม รายงาน equity Paper ถูกบันทึกเข้าบัญชี THB และ lease ถูกระงับเมื่อผิดเงื่อนไข อ่าน [คู่มือ Growth](growth-portfolio.md) รุ่นนี้ล็อก Live เพิ่มเติมที่โค้ดส่วนกลาง การแก้ `live_enabled` ในไฟล์ไม่ปลดล็อกเส้นทาง QDT
+
 QDT ต่อกับ Hummingbot API จริงผ่าน backend และเพิ่มหน้า **Hummingbot** ใน Dashboard ใช้ official images ที่ pin digest ไม่ได้รันจาก source ที่ clone ไว้ การติดตั้งเปิด API, database และ MQTT แต่ **ไม่เริ่ม trading strategy**; Live ปิดและวงเงิน Live เป็นศูนย์ในการติดตั้งใหม่
 
 ขอบเขตปัจจุบันคือระบบทดลองและติดตามงาน มี CEX Paper ที่รันได้และ DeFi quote ที่ตรวจแล้ว ยังไม่ใช่ระบบรายได้เกษียณที่รับรองผล ดู [หลักการรักษาทุน](capital-preservation.md) และ [กลไกรายได้แต่ละตัว](repositories-and-income-th.md)

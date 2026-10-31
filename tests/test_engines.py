@@ -414,6 +414,28 @@ class StrategyTests(unittest.TestCase):
             "triple_barrier_time_stop",
         )
 
+    def test_growth_reserves_alpha_entry_and_blocks_duplicate_or_live(self):
+        from quant_core.growth import GrowthBook
+        book = GrowthBook(self.root)
+        book.initialize(1e6, 'init')
+        book.set_fx('USDT', 35, 'fx')
+        book.allocate('alpha-paper', 'alpha', 'USDT', 1000, 'allocation')
+        self.now = datetime.now(timezone.utc)
+        self.assertTrue(self.bot.confirm_trade_entry('BTC/USDT', 'limit', 1, 100, 'gtc', self.now, None, 'long'))
+        self.assertEqual(book.status()['open_risk_thb'], 77)
+        self.assertFalse(self.bot.confirm_trade_entry('BTC/USDT', 'limit', 1, 100, 'gtc', self.now, None, 'long'))
+        self.position.pair, self.position.stop_loss, self.position.leverage = 'BTC/USDT', 98, 1
+        self.position.calc_profit = lambda price: -.2
+        self.trade.get_trades_proxy = lambda **kw: [self.position] if kw['is_open'] else []
+        self.bot.dp = types.SimpleNamespace(ticker=lambda pair: {'timestamp': self.now.timestamp() * 1000, 'bid':100})
+        self.bot.order_filled('BTC/USDT', self.position, types.SimpleNamespace(ft_order_side='buy', remaining=.5), self.now)
+        self.assertEqual(len(book.pending('alpha-paper')), 1)
+        self.bot.order_filled('BTC/USDT', self.position, types.SimpleNamespace(ft_order_side='buy', remaining=0), self.now)
+        self.assertEqual(book.pending('alpha-paper'), [])
+        self.assertEqual(book.status()['open_risk_thb'], 77)
+        self.bot.config['dry_run'] = False
+        self.assertIsNone(self.bot._increase_gate(self.now))
+
     def test_loss_and_profit_limits_block_adjustments_and_latch_today(self):
         closed = types.SimpleNamespace(close_profit_abs=-20, close_date_utc=self.now)
         self.trade.get_trades_proxy = lambda **kw: [] if kw["is_open"] else [closed]

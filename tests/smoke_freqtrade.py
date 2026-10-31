@@ -13,6 +13,7 @@ from freqtrade.persistence import Trade, init_db
 from freqtrade.strategy import stoploss_from_open
 from strategies.AlphaRocketPyramiding import AlphaRocketPyramiding
 from quant_core.state import atomic_json
+from quant_core.growth import GrowthBook
 
 with (
     tempfile.TemporaryDirectory() as tmp,
@@ -71,6 +72,25 @@ with (
     assert (
         bot.custom_stake_amount(trade.pair, now, 110, 100, 5, 100, 2, None, "long") == 0
     )
+    bot.HALT_FILE.unlink()
+    trade.leverage, trade.stake_amount, trade.stop_loss = 1, 100, 98
+    trade.recalc_open_trade_value()
+    Trade.session.commit()
+    book = GrowthBook(root)
+    book.initialize(1_000_000, 'init')
+    book.set_fx('USDT', 35, 'fx')
+    book.allocate('alpha-paper', 'alpha', 'USDT', 1000, 'alpha')
+    now = datetime.now(timezone.utc)
+    bot.dp = SimpleNamespace(ticker=lambda pair: {'timestamp':now.timestamp() * 1000, 'bid':100})
+    bot._growth_reserve(trade.pair, 100, now)
+    assert len(book.pending('alpha-paper')) == 1
+    bot.order_filled(trade.pair, trade, SimpleNamespace(ft_order_side='buy', remaining=0), now)
+    assert not book.pending('alpha-paper'), book.status()
+    assert abs(book.status()['open_risk_thb'] - 77) < .01, book.status()
+    assert abs(book.status()['net_pnl_thb'] + 7) < .01, book.status()
+    assert bot.leverage(trade.pair, now, 100, 5, 10, None, 'long') == 1
+    bot.config['dry_run'] = False
+    assert bot._increase_gate(now) is None
     print(
-        "PASS Freqtrade 2026.9: real Trade accounting, isolated state, strategy load, stop helper, HALT gate"
+        "PASS Freqtrade 2026.9: real Trade accounting, Growth fill reconciliation, leverage/live/HALT gates"
     )

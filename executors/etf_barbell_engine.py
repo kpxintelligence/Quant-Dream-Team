@@ -374,6 +374,7 @@ def execute_alpaca_etf_rebalance(
 
 
 def _execute_rebalance(total_budget_usd=1000.0, dry_run=True, request_id=None):
+    from quant_core.growth import GrowthBook, live_increase_guard
     journal = Journal(VT_HOME)
     job = journal.create(
         "etf", {"total_budget_usd": total_budget_usd, "dry_run": dry_run}, request_id
@@ -436,6 +437,12 @@ def _execute_rebalance(total_budget_usd=1000.0, dry_run=True, request_id=None):
                 )
                 journal.release(job_id)
                 return result
+            # The legacy rebalance has no protective orders or unified fill/fee
+            # adapter. Preview remains available; it cannot increase exposure.
+            if any(item["side"] == "buy" for item in plan):
+                live_increase_guard(client.mode)
+                if GrowthBook(VT_HOME).configured:
+                    raise SafetyError("Growth: ETF rebalance is preview-only until its protective-order adapter is validated")
             if not client.request("/v2/clock").get("is_open"):
                 raise SafetyError(
                     "Market is closed; no queued market orders will be submitted"

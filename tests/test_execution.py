@@ -139,6 +139,10 @@ class ExecutionTests(unittest.TestCase):
             side_effect=lambda config: FakeExchange(self.f, config),
         )
         self.factory.start()
+        # These legacy tests exercise CCXT reconciliation with an in-memory
+        # exchange. Production Live entry is now locked by the growth gate.
+        self.growth_gate = patch("quant_core.crypto.live_increase_guard")
+        self.growth_gate.start()
         self.sleep = patch("quant_core.crypto.time.sleep")
         self.sleep.start()
         self.payload = {
@@ -153,6 +157,7 @@ class ExecutionTests(unittest.TestCase):
         }
 
     def tearDown(self):
+        self.growth_gate.stop()
         self.factory.stop()
         self.sleep.stop()
         self.temp.cleanup()
@@ -167,6 +172,13 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(result["status"], "completed")
         self.assertEqual(result["filled_base"], 10)
         self.assertEqual((self.f["spot"], self.f["short"]), (0, 0))
+
+    def test_production_growth_live_guard_blocks_before_exchange_access(self):
+        self.growth_gate.stop()
+        result = self.run_pair()
+        self.assertEqual(result['status'], 'blocked')
+        self.assertIn('Live increases are locked', result['message'])
+        self.assertEqual(self.f['calls'], [])
 
     def test_partial_first_fill_hedges_only_actual_filled_amount(self):
         self.f["plans"] = [{"fraction": 0.5, "pending": True}]

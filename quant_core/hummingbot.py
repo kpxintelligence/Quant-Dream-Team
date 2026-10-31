@@ -18,11 +18,16 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 import uuid
 
 from .state import SafetyError, atomic_json, file_lock, halted, read_json, state_dir, utc_now
+from .growth import GrowthBook, live_increase_guard
 
 NAME = re.compile(r'^[a-zA-Z0-9_-]{1,80}$')
 PAIR = re.compile(r'^[A-Z0-9]{2,15}-(USDT|USDC|USD|DAI)$')
 SPOT = {'binance', 'binance_us', 'kucoin', 'kraken', 'gate_io', 'okx', 'bybit', 'coinbase_advanced_trade'}
 PAPER = {'binance', 'kucoin', 'kraken', 'gate_io'}
+
+
+def encode_growth_report(report):
+    return json.dumps(report, sort_keys=True, allow_nan=False)
 
 
 def positive(value, maximum=1_000_000):
@@ -65,7 +70,7 @@ class Hummingbot:
         return {k: cfg.get(k, default) for k, default in (
             ('url', 'http://127.0.0.1:8090'), ('username', 'qdt'), ('live_enabled', False),
             ('live_budget_quote', 0), ('install_dir', ''),
-        )} | {'configured': bool(cfg.get('password'))}
+        )} | {'configured': bool(cfg.get('password')), 'live_enabled': False, 'live_lock_reason': 'growth_paper_only'}
 
     def configure(self, data):
         with file_lock('hummingbot-control', self.root):
@@ -156,6 +161,14 @@ class Hummingbot:
         if halted(self.root):
             atomic_json(self.lease_path, {'updated_at': time.time(), 'allow': False, 'reason': 'HALT'})
             return
+        book = GrowthBook(self.root)
+        if book.configured:
+            try:
+                self.sync_growth()
+                book.assert_increase()
+            except SafetyError:
+                atomic_json(self.lease_path, {'updated_at': time.time(), 'allow': False, 'reason': 'growth_risk_gate'})
+                return
         try:
             mqtt = self.call('GET', '/bot-orchestration/mqtt', timeout=4)
             allow = mqtt.get('data', {}).get('mqtt_connected') is True and not halted(self.root)
@@ -170,8 +183,12 @@ class Hummingbot:
         lease = read_json(self.lease_path)
         if halted(self.root) or lease.get('allow') is not True or not 0 <= time.time() - lease.get('updated_at', 0) < 45:
             raise SafetyError('HALT ทำงาน หรือ guard ไม่ได้ยืนยันการเชื่อมต่อล่าสุด')
+        book = GrowthBook(self.root)
+        if book.configured:
+            book.assert_increase()
 
     def live_gate(self, amount):
+        live_increase_guard('live')
         self.require_lease()
         cfg = self.settings()
         budget = float(cfg.get('live_budget_quote', 0))
@@ -275,17 +292,59 @@ class Hummingbot:
             script_cfg = dict(script_file_name=script + '.py', controllers_config=[config_name + '.yml'],
                               max_global_drawdown_quote=loss, max_controller_drawdown_quote=loss)
 
+        book = GrowthBook(self.root)
+        account_id = 'hb-' + hashlib.sha256(request_id.encode()).hexdigest()[:24]
+        if book.configured and request_id not in read_json(self.operations_path):
+            live_increase_guard(mode)
+            # Both paper scripts seed TOTAL inventory+cash equal to budget.
+            # Definitive allocation errors occur before an upstream operation.
+            book.allocate(account_id, 'hummingbot', pair.split('-')[1], budget,
+                          'allocate-' + account_id, risk_limit=loss)
+
         def work():
             if controller:
                 self.call('POST', '/controllers/configs/' + config_name, controller)
             self.call('POST', '/scripts/configs/' + config_name, script_cfg)
             self.require_lease()
-            return self.call('POST', '/bot-orchestration/deploy-v2-script', {
+            out = self.call('POST', '/bot-orchestration/deploy-v2-script', {
                 'instance_name': 'qdt-' + mode + '-' + suffix, 'credentials_profile': 'qdt-' + mode,
                 'image': image, 'script': script, 'script_config': config_name + '.yml', 'headless': True,
             }, timeout=20)
+            if book.configured and isinstance(out, dict) and out.get('unique_instance_name'):
+                book.bind_bot(account_id, out['unique_instance_name'])
+            return out
         return self.mutate_once(request_id, 'deploy_' + strategy, data, work, mode=mode,
                                 reserve=budget * (4 if strategy == 'arbitrage' else 1))
+
+    def sync_growth(self):
+        book = GrowthBook(self.root)
+        accounts = [a for a in book.status()['accounts'] if a['engine'] == 'hummingbot' and not a['closed']]
+        if not accounts:
+            return
+        raw = self.call('GET', '/bot-orchestration/status', timeout=4).get('data', {})
+        if not isinstance(raw, dict):
+            raise SafetyError('Growth: unknown Hummingbot report format')
+        for a in accounts:
+            if not a.get('bot_name'):
+                continue  # reservation becomes stale; never silently release it
+            bot = raw.get(a['bot_name'], {})
+            reports = bot.get('performance', {})
+            report = reports.get('qdt-paper', {}) if isinstance(reports, dict) else {}
+            info, perf = report.get('custom_info', {}), report.get('performance', {})
+            stamp = info.get('qdt_updated_at')
+            lifecycle = reports.get('qdt-lifecycle', {}).get('custom_info', {}) if isinstance(reports, dict) else {}
+            if lifecycle.get('qdt_updated_at', 0) >= (stamp or 0) and lifecycle.get('qdt_state') in {'stopped', 'stopping'}:
+                book.unknown(a['id'], 'bot_stopped_inventory_requires_review')
+                continue
+            if info.get('mode') != 'paper' or info.get('qdt_state') != 'running' or perf.get('equity_quote') is None:
+                if not a.get('pending_deployment'):
+                    book.unknown(a['id'], 'missing_paper_equity_report')
+                continue
+            digest = hashlib.sha256(encode_growth_report(report).encode()).hexdigest()[:32]
+            book.report(a['id'], 'hb-report-' + a['id'] + '-' + digest,
+                        equity=perf['equity_quote'], open_risk=a['risk_limit_native'], as_of=stamp,
+                        source='hummingbot_paper_mark_to_market_fees_included',
+                        costs={'fees': None, 'funding': 0, 'gas': 0, 'infrastructure': None})
 
     def owned(self, name):
         if not NAME.fullmatch(name) or not name.startswith('qdt-'):

@@ -4,6 +4,8 @@
 
 Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเก็บ Funding / วิเคราะห์ ETF ออกจากการเทรดตามแนวโน้ม แล้วใช้ dashboard และไฟล์นโยบายร่วมกันควบคุมระบบ สัดส่วนเริ่มต้น 85/15 เป็นนโยบายที่ตั้งไว้ ไม่ใช่การแบ่งเงินระหว่างบัญชีให้อัตโนมัติ
 
+**โจทย์ใหม่: Growth Portfolio ทุนบอท 1–5 ล้านบาท** — เพิ่มบัญชีรวมเป็นบาท กราฟผลตอบแทนที่ปรับเงินฝาก–ถอน งบเสี่ยงต่อครั้ง/รวม ล็อกขาดทุนข้าม restart และนำเข้าแผน `day-trader-skill` เป็นสถานการณ์ Paper เชื่อมรายงาน Alpha/Hummingbot Paper; การเพิ่มสถานะ Live ถูกล็อกในรุ่นนี้ อ่าน [วิธีเริ่มใช้และข้อจำกัด](docs/growth-portfolio.md) แล้วเปิดหน้า **พอร์ตเติบโต** (`/#growth`) นโยบาย Growth แยกจาก preset Barbell เดิม
+
 > **สถานะปัจจุบัน:** เหมาะสำหรับศึกษา ทดลองหน้าเว็บ และทดสอบ Dry-run / Paper แก้ execution lifecycle, HALT, accounting และ ETF rebalance พร้อมชุดทดสอบแบบแยกจาก broker แล้ว แต่ยังไม่ได้ทดสอบส่งคำสั่ง live หรือ full VPS deployment ดู [ข้อจำกัดและงานที่ต้องแก้](#known-limitations) คำอธิบายนี้ไม่ได้รับประกันผลตอบแทนหรือการรักษาเงินต้น และการติดตั้งสำเร็จไม่ได้ยืนยันว่าเชื่อมต่อ broker หรือจับคู่คำสั่งสำเร็จ
 
 **เพิ่ม Hummingbot CEX / DeFi:** มีตัวติดตั้ง API + MQTT + database, บอท CEX Paper, การจัดการบอทและ Gateway quote ผ่าน Dashboard ทดสอบ Docker runtime บน macOS แล้ว; Live ปิดและยังไม่ได้ทดสอบเงินจริง อ่าน [ติดตั้งและใช้งาน](docs/hummingbot.md) กับ [หลักฐานและข้อจำกัด](docs/hummingbot-validation.md)
@@ -28,6 +30,7 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 12. [ข้อจำกัดและงานที่ต้องแก้](#known-limitations)
 13. [Hummingbot: ติดตั้ง CEX Paper / Gateway DeFi](docs/hummingbot.md)
 14. [Repository และกลไกรายได้ พร้อมภาพประกอบ](docs/repositories-and-income-th.md)
+15. [Growth Portfolio: ทุน 1–5 ล้านบาท บัญชีรวม และ day-trader-skill](docs/growth-portfolio.md)
 
 <a id="architecture"></a>
 ## 1. ภาพรวมและองค์ประกอบ

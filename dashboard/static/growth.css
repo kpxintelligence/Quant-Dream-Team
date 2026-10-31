@@ -1,0 +1,47 @@
+#view-growth { --growth-paper: #fcfcf8; }
+.growth-toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+.growth-mode { font-size:11px; letter-spacing:.12em; background:var(--green-soft); color:var(--green); padding:4px 8px; margin-right:8px; font-weight:700; }
+.growth-message { padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-bottom:24px; overflow-wrap:anywhere; }
+.growth-message[data-state="locked"] { color:#944333; }
+.growth-totals { display:grid; grid-template-columns:1.35fr 1fr 1fr 1fr; gap:24px; margin:0 0 32px; padding:8px 0 24px; border-bottom:1px solid var(--line); }
+.growth-totals div { min-width:0; }
+.growth-totals dt, .growth-totals small { color:var(--muted); font-size:12px; }
+.growth-totals dd { font-size:clamp(22px, 2.15vw, 34px); margin:8px 0 4px; letter-spacing:-.7px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.growth-main-grid { display:grid; grid-template-columns:minmax(0, 1.8fr) minmax(260px, 1fr); gap:20px; }
+.growth-chart-panel, .growth-controls { min-width:0; }
+.growth-controls, #growthSetup { padding:24px; }
+.growth-controls .panel-footnote { padding:12px 0 0; }
+#view-growth .table-scroll { padding:0 24px 12px; }
+#view-growth .panel:has(#growthLedger) .table-scroll { max-height:420px; overflow:auto; }
+.growth-detail { padding:20px 24px; }
+#growthChart { display:block; width:100%; height:auto; min-height:160px; color:var(--green); stroke:none; }
+#growthChart text { font-family:var(--font); font-size:12px; fill:var(--muted); stroke:none; }
+#growthChart .growth-line { fill:none; stroke:var(--green); stroke-width:2.5; stroke-linejoin:round; }
+.growth-limit { padding:14px 0; border-bottom:1px solid var(--line); }
+.growth-limit:last-child { border:0; }
+.growth-limit-line { display:flex; justify-content:space-between; gap:12px; font-size:12px; }
+.growth-limit-line strong { text-align:right; font-variant-numeric:tabular-nums; }
+.growth-meter { height:4px; background:var(--line); margin-top:8px; overflow:hidden; }
+.growth-meter span { display:block; height:100%; background:var(--green); }
+.growth-meter .growth-danger { background:var(--red); }
+.growth-table { width:100%; border-collapse:collapse; font-size:13px; }
+.growth-table th { text-align:left; font-weight:500; color:var(--muted); font-size:11px; letter-spacing:.02em; }
+.growth-table th,.growth-table td { padding:14px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+.growth-table th:first-child,.growth-table td:first-child { padding-left:0; }
+.growth-table td { font-variant-numeric:tabular-nums; }
+.growth-table td small { display:block; color:var(--muted); font-size:11px; max-width:270px; overflow-wrap:anywhere; }
+.growth-table .growth-negative { color:#944333; }
+.growth-table .growth-positive { color:var(--green); }
+.growth-detail summary { cursor:pointer; font-weight:600; padding:2px 0; }
+.growth-detail[open] summary { margin-bottom:20px; }
+.growth-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; }
+.growth-form-grid form { min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:12px; }
+.growth-form-grid form .button { align-self:flex-start; }
+.growth-form-grid label,.growth-inline label { display:flex; flex-direction:column; gap:6px; font-size:12px; }
+.growth-form-grid input,.growth-form-grid select,.growth-form-grid textarea,.growth-inline input { width:100%; min-width:0; padding:9px 11px; border:1px solid #ced5c8; border-radius:5px; background:var(--growth-paper); color:var(--ink); }
+.growth-form-grid p { font-size:12px; }
+.growth-two-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.growth-inline { display:flex; gap:16px; align-items:end; margin-top:20px; flex-wrap:wrap; }
+#growthPositionInputs { display:grid; gap:12px; }
+@media(max-width:1100px) { .growth-main-grid { grid-template-columns:1fr; } .growth-totals { grid-template-columns:1fr 1fr; } }
+@media(max-width:600px) { .growth-form-grid { grid-template-columns:1fr; } .growth-totals { gap:20px 12px; } .growth-totals dd { font-size:23px; } .growth-table { min-width:620px; } .growth-limit-line { flex-wrap:wrap; } }

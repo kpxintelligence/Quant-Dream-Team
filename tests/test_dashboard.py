@@ -59,12 +59,47 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
 
     def test_reads_and_mutations_require_authentication(self):
+        self.assertEqual(self.client.get('/api/growth').status_code, 401)
+        self.assertEqual(self.client.post('/api/growth/initialize', json={}).status_code, 401)
+        self.server._FAILED_PIN_ATTEMPTS.clear()
         self.assertEqual(self.client.get("/api/overview").status_code, 401)
         response = self.client.post("/api/risk-governor", json={})
         self.assertEqual(response.status_code, 401)
         self.assertFalse(self.server.RISK_GOV_FILE.exists())
         self.assertEqual(self.client.get('/api/hummingbot/status').status_code, 401)
         self.assertEqual(self.client.post('/api/hummingbot/gateway/start', json={}).status_code, 401)
+
+    def test_growth_paper_account_import_and_protective_exit(self):
+        def post(path, body):
+            return self.client.post('/api/growth' + path, headers=self.headers, json=body)
+        self.assertFalse(self.client.get('/api/growth', headers=self.headers).json()['configured'])
+        self.assertEqual(post('/initialize', {'request_id':'bad', 'capital_thb':1e6, 'live':True}).status_code, 422)
+        response = post('/initialize', {'request_id':'init', 'capital_thb':1e6})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()['live_enabled'])
+        self.assertEqual(response.json()['per_trade_limit_thb'], 5000)
+        post('/fx', {'request_id':'fx', 'currency':'USD', 'rate':35})
+        self.assertEqual(post('/accounts', {'request_id':'alloc', 'account_id':'desk', 'engine':'day_trader', 'currency':'USD', 'amount':5000}).status_code, 200)
+        doc = {'paper':True, 'created_by':'trader-budget', 'orders':[{'symbol':'TSLA','side':'buy','qty':'8','type':'market',
+               'order_class':'bracket','plan':{'entry':100,'stop':95,'target':110},'take_profit_limit_price':'110'}]}
+        response = post('/paper/import', {'account_id':'desk','request_id':'research','document':doc})
+        self.assertEqual(response.status_code, 409)
+        doc['orders'][0]['stop_loss_stop_price'] = '95'
+        response = post('/paper/import', {'account_id':'desk','request_id':'research','document':doc})
+        self.assertEqual(response.status_code, 200)
+        self.assertLess(response.json()['net_pnl_thb'], 0)
+        response = post('/paper/marks', {'account_id':'desk','request_id':'gap','prices':{'TSLA':50}})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['accounts'][0]['positions'], [])
+        self.assertLess(response.json()['net_pnl_thb'], -14000)
+        status = self.client.get('/api/growth', headers=self.headers).json()
+        self.assertTrue(any(e['payload'].get('provenance',{}).get('source') == 'day-trader-skill' for e in status['ledger'] if e['kind']=='paper_fill'))
+
+    def test_growth_initialization_does_not_ignore_existing_bot(self):
+        from quant_core.state import atomic_json
+        atomic_json(self.server.VT_HOME / 'hummingbot_operations.json', {'old':{'state':'unknown', 'mode':'paper'}})
+        response = self.client.post('/api/growth/initialize', headers=self.headers, json={'request_id':'init', 'capital_thb':1e6})
+        self.assertEqual(response.status_code, 409)
 
     def test_hummingbot_unconfigured_is_explicit_and_live_is_locked(self):
         data = self.client.get('/api/hummingbot/status', headers=self.headers).json()

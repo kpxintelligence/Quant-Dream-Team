@@ -39,9 +39,55 @@ class HummingbotTests(unittest.TestCase):
         self.assertEqual(result['state'], 'submitted')
 
     def test_live_is_locked_and_never_sends_deploy(self):
+        atomic_json(self.hb.settings_path, self.hb.settings() | {'live_enabled': True, 'live_budget_quote':100000})
         with patch.object(self.hb, 'call') as call, self.assertRaises(SafetyError):
             self.hb.deploy(self.payload | {'mode': 'live'})
         call.assert_not_called()
+
+    def test_growth_allocation_and_equity_report_use_one_capital_book(self):
+        from quant_core.growth import GrowthBook
+        book = GrowthBook(self.root)
+        book.initialize(1e6, 'init')
+        book.set_fx('USDT', 35, 'fx')
+        with patch.object(self.hb, 'call', return_value={'success':True,'unique_instance_name':'qdt-paper-test'}):
+            self.hb.deploy(self.payload)
+        self.assertEqual(book.status()['unallocated_thb'], 965000)
+        self.assertEqual(book.status()['open_risk_thb'], 700)
+        stamp = time.time()
+        def response(method, path, **kwargs):
+            if path.endswith('/mqtt'):
+                return {'data':{'mqtt_connected':True}}
+            return {'data':{'qdt-paper-test':{'performance':{'qdt-paper':{
+                'performance':{'equity_quote':990},
+                'custom_info':{'mode':'paper','qdt_state':'running','qdt_updated_at':stamp}}}}}}
+        with patch.object(self.hb, 'call', side_effect=response):
+            self.hb.guard_tick()
+        s = book.status()
+        self.assertEqual(s['net_pnl_thb'], -350)
+        self.assertEqual(s['accounts'][0]['source'], 'hummingbot_paper_mark_to_market_fees_included')
+        book.expense(25000, 'infrastructure', 'cost')
+        with patch.object(self.hb, 'call', side_effect=response):
+            self.hb.guard_tick()
+        self.assertFalse(json.loads(self.hb.lease_path.read_text())['allow'])
+
+    def test_growth_ambiguous_deployment_keeps_capital_reserved(self):
+        from quant_core.growth import GrowthBook
+        book = GrowthBook(self.root)
+        book.initialize(1e6, 'init')
+        book.set_fx('USDT', 35, 'fx')
+        with patch.object(self.hb, 'call', side_effect=SafetyError('unknown network outcome')):
+            self.assertEqual(self.hb.deploy(self.payload)['state'], 'unknown')
+        self.assertEqual(book.status()['unallocated_thb'], 965000)
+
+    def test_growth_missing_fx_fails_before_any_upstream_mutation(self):
+        from quant_core.growth import GrowthBook
+        book = GrowthBook(self.root)
+        book.initialize(1e6, 'init')
+        with patch.object(self.hb, 'call') as call, self.assertRaises(SafetyError):
+            self.hb.deploy(self.payload)
+        call.assert_not_called()
+        self.assertFalse(self.hb.operations_path.exists())
+        self.assertEqual(book.status()['unallocated_thb'], 1e6)
 
     def test_halt_and_stale_lease_block_deploy(self):
         for lease in ({'updated_at': time.time() - 90, 'allow': True}, {'updated_at': time.time(), 'allow': False}):
@@ -146,6 +192,7 @@ class HummingbotTests(unittest.TestCase):
         with self.assertRaises(SafetyError):
             self.hb.stop('somebody-elses-bot')
 
+    @patch('quant_core.hummingbot.live_increase_guard', lambda mode: None)
     def test_budget_reserves_submitted_and_blocks_unknown_live_operations(self):
         cfg = self.hb.settings() | {'live_enabled': True, 'live_budget_quote': 100}
         atomic_json(self.hb.settings_path, cfg)
@@ -180,6 +227,7 @@ class HummingbotTests(unittest.TestCase):
         with self.assertRaises(SafetyError):
             self.hb.execute_quote(result['quote_token'], 'irrelevant')
 
+    @patch('quant_core.hummingbot.live_increase_guard', lambda mode: None)
     def test_one_quote_cannot_be_executed_twice_with_different_request_ids(self):
         atomic_json(self.hb.settings_path, self.hb.settings() | {'live_enabled': True, 'live_budget_quote': 100})
         atomic_json(self.root / 'hummingbot_quotes.json', {'quote1': {

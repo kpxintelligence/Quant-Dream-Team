@@ -70,7 +70,7 @@ def run(axe_path=None, screenshots=False):
 
             if screenshots:
                 page.screenshot(path=str(ROOT / "docs/images/dashboard-desktop.png"), full_page=True)
-            views = ["overview", "yield", "alpha", "etf", "hummingbot", "risk", "activity", "settings"]
+            views = ["overview", "growth", "yield", "alpha", "etf", "hummingbot", "risk", "activity", "settings"]
             for view in views:
                 page.locator(f"[data-view='{view}']").click()
                 expect(page.locator(f"#view-{view}")).to_be_visible()
@@ -80,7 +80,7 @@ def run(axe_path=None, screenshots=False):
                         page.add_script_tag(path=axe_path)
                     violations = page.evaluate("async () => (await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))")
                     assert not violations, (view, violations)
-            passed("Eight navigation views; no WCAG A/AA automated findings" if axe_path else "Eight navigation views")
+            passed("Nine navigation views; no WCAG A/AA automated findings" if axe_path else "Nine navigation views")
 
             page.locator("[data-view='risk']").click()
             page.locator("[data-preset='conservative']").click()

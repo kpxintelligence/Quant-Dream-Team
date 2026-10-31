@@ -917,6 +917,8 @@ DASHBOARD_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DASHBOARD_DIR))
 from hummingbot_routes import install as install_hummingbot_routes
 install_hummingbot_routes(app, lambda: VT_HOME, verify_access)
+from growth_routes import install as install_growth_routes
+install_growth_routes(app, lambda: VT_HOME, verify_access)
 app.mount("/static", StaticFiles(directory=DASHBOARD_DIR / "static"), name="static")
 
 

@@ -1,5 +1,7 @@
 # ออกแบบเพื่อรักษาทุนก่อนคาดหวังรายได้
 
+**อัปเดต 31 ตุลาคม 2026:** เป้าหมายผู้ใช้เปลี่ยนเป็นการเติบโตและทบต้นด้วยทุนบอท 1–5 ล้านบาท เพิ่ม [Growth Portfolio](growth-portfolio.md) สำหรับ Paper: บัญชีรวม THB, cashflow-adjusted NAV, daily/drawdown locks ข้าม restart และ gate ของ Alpha/Hummingbot ภายใต้พอร์ตที่เปิดใช้งานแล้ว ตารางด้านล่างเป็นขอบเขตระบบเดิม ส่วน live reconciliation, full fee/funding/gas ledger และหลักฐานผลตอบแทนยังไม่ครบ การเพิ่มสถานะ Live ถูกล็อกในรุ่นนี้
+
 เป้าหมายของระบบนี้คือทำให้การทดลองตรวจสอบได้ จำกัดขอบเขตความเสียหาย และหยุดเมื่อข้อมูลหรือสถานะไม่ชัดเจน **ไม่มี trading bot, Funding strategy หรือ DeFi ที่รับประกันทั้งเงินต้นและรายได้ประจำ** ผล Paper และการมี stop loss ไม่ได้พิสูจน์ความพร้อมสำหรับเงินเกษียณ เครื่องมืออัตโนมัติมีข้อจำกัดและไม่ครอบคลุมสถานการณ์การเงินส่วนบุคคลทั้งหมด ตาม [Investor.gov](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/investor-56)
 
 ## แยกบทบาทเงินและสิทธิ์ของระบบ

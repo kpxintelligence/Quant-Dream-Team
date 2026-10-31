@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="/static/dashboard.css?v=hummingbot-1" />
     <script src="/static/dashboard.js?v=hummingbot-1" defer></script>
     <script src="/static/hummingbot.js?v=1" defer></script>
+    <script src="/static/growth.js?v=1" defer></script>
+    <link rel="stylesheet" href="/static/growth.css?v=1" />
   </head>
   <body>
     <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
@@ -104,6 +106,7 @@
         <a href="#yield" data-view="yield" class="nav-link"
           ><svg><use href="#i-yield" /></svg>Yield Vault</a
         >
+        <a href="#growth" data-view="growth" class="nav-link"><svg><use href="#i-alpha" /></svg>พอร์ตเติบโต</a>
         <a href="#alpha" data-view="alpha" class="nav-link"
           ><svg><use href="#i-alpha" /></svg>Alpha Rocket</a
         >
@@ -444,6 +447,58 @@
           </div>
         </section>
 
+        <section class="view" id="view-growth" aria-label="พอร์ตเติบโต" hidden>
+          <div class="growth-toolbar"><p><span class="growth-mode">PAPER</span> ทุนบอท 1–5 ล้านบาท · เป้าหมายทบต้น</p><button class="button" id="growthRefresh">อัปเดตบัญชี</button></div>
+          <div id="growthMessage" class="growth-message" role="status">เชื่อมต่อเพื่ออ่านบัญชีรวม</div>
+          <article id="growthSetup" class="panel" hidden>
+            <p class="eyebrow">START WITH A DEFINED BUDGET</p><h2>กำหนดทุนจำลองของระบบ</h2>
+            <p class="muted">ทุนนี้เป็นวงเงินของบอททั้งหมด เงินจัดสรรระหว่างบอทจะไม่ถูกนับเป็นกำไร ไม่มีการฝากเงินจริง</p>
+            <form id="growthSetupForm" class="growth-inline"><label>ทุนตั้งต้น (บาท)<input id="growthCapital" type="number" min="1000000" max="5000000" step="100000" value="1000000" required /></label><button class="button primary" data-mutation>ตั้งบัญชี Paper</button></form>
+          </article>
+          <div id="growthWorkspace" hidden>
+            <dl class="growth-totals">
+              <div><dt>มูลค่าพอร์ตจำลอง</dt><dd id="growthEquity">—</dd><small id="growthCapitalNote">—</small></div>
+              <div><dt>กำไร / ขาดทุนสุทธิ</dt><dd id="growthPnl">—</dd><small>รวมมูลค่าสถานะที่ยังไม่ปิด</small></div>
+              <div><dt>ผลตอบแทนสะสม</dt><dd id="growthReturn">—</dd><small>ปรับเงินฝาก–ถอนออกจากผลตอบแทน</small></div>
+              <div><dt>ทุนยังไม่จัดสรร</dt><dd id="growthCash">—</dd><small>ไม่มีการเติมเงินเข้าบอทอัตโนมัติ</small></div>
+            </dl>
+            <div class="growth-main-grid">
+              <article class="panel growth-chart-panel"><div class="panel-heading"><div><p class="eyebrow">GROWTH AFTER COSTS</p><h2>เส้นทางของพอร์ต</h2></div><span class="subtle-badge">ผลตอบแทน %</span></div>
+                <svg id="growthChart" viewBox="0 0 760 250" role="img" aria-label="กราฟผลตอบแทนพอร์ตจำลอง"><title>ยังไม่มีประวัติพอร์ต</title></svg>
+                <p id="growthChartNote" class="panel-footnote">แสดงเฉพาะข้อมูลที่บันทึก ไม่ต่อเส้นกำไรคาดการณ์</p>
+              </article>
+              <article class="panel growth-controls"><p class="eyebrow">CAPITAL DISCIPLINE</p><h2>งบความเสี่ยงรวม</h2><div id="growthLimits"></div>
+                <p class="panel-footnote">ขาดทุนรายวันนับตาม UTC · จุดหยุดอาจคลาดเคลื่อนจากราคาและสภาพคล่อง</p>
+              </article>
+            </div>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">ONE CAPITAL BOOK</p><h2>บัญชีที่ได้รับทุน</h2></div><span id="growthAccountCount" class="subtle-badge">0 บัญชี</span></div>
+              <div class="table-scroll"><table class="growth-table"><thead><tr><th>บัญชี / แหล่งข้อมูล</th><th>ทุนเริ่มต้น</th><th>มูลค่า (บาท)</th><th>กำไรสุทธิ (บาท)</th><th>สถานะข้อมูล</th></tr></thead><tbody id="growthAccounts"></tbody></table></div>
+              <p class="panel-footnote">ค่าธรรมเนียมซื้อขายรวมอยู่ในมูลค่าที่ engine รายงานแล้ว ไม่หักซ้ำ · ต้นทุนที่ไม่มีข้อมูลจะแสดงว่าไม่ทราบ</p>
+            </article>
+            <details class="panel growth-detail"><summary>จัดสรรทุนและสมมติฐานอัตราแลกเปลี่ยน</summary>
+              <div class="growth-form-grid">
+                <form id="growthFxForm"><h3>Paper FX</h3><p class="muted">อัตราสมมติสำหรับจำลอง ไม่ใช่ราคาตลาดสด แต่ละสกุลต้องกำหนดแยก</p><label>สกุลเงิน<select id="growthFxCurrency"><option>USD</option><option>USDT</option><option>USDC</option><option>DAI</option></select></label><label>บาทต่อ 1 หน่วย<input id="growthFxRate" type="number" min="0.000001" max="10000" step="any" required /></label><button class="button" data-mutation>บันทึก Paper FX</button><p id="growthFxValues" class="muted"></p></form>
+                <form id="growthAllocateForm"><h3>บัญชี Paper ใหม่</h3><label>ระบบ<select id="growthEngine"><option value="day_trader">Day trader · จำลองแผนหุ้น</option><option value="alpha">Alpha · Freqtrade Paper</option></select></label><label>รหัสบัญชี<input id="growthAccountId" value="day-trader-paper" pattern="[A-Za-z0-9_.:-]{1,80}" required /></label><div class="growth-two-fields"><label>สกุลเงิน<select id="growthCurrency"><option>USD</option><option>USDT</option><option>USDC</option><option>THB</option></select></label><label>จำนวนเงิน<input id="growthAllocation" type="number" min="0.01" step="any" required /></label></div><button class="button" data-mutation>จัดสรรทุนจำลอง</button><p class="muted">Alpha ต้องมีทุนและสกุลเงินตรงกับ Freqtrade · Hummingbot จัดสรรผ่านหน้าสร้าง Paper bot</p></form>
+              </div>
+            </details>
+            <details class="panel growth-detail"><summary>ทดสอบแผน Day trader ด้วยราคาสมมติ</summary>
+              <p class="muted">ใช้ทดสอบกฎและบัญชีเท่านั้น ราคาที่กรอกเป็นสถานการณ์จำลอง ไม่มีการส่งคำสั่งโบรกเกอร์ · fee 0.1% และ slippage 0.1% ต่อขา</p>
+              <form id="growthImportForm" class="growth-inline"><label>นำเข้า orders.json จาก day-trader-skill<input id="growthImportFile" type="file" accept=".json,application/json" required /></label><button class="button" data-mutation>ตรวจและนำเข้าแผน Paper</button></form>
+              <div class="growth-form-grid">
+                <form id="growthOrderForm"><label>บัญชี<select id="growthDeskAccount" required></select></label><div class="growth-two-fields"><label>หุ้น<input id="growthSymbol" value="TSLA" pattern="[A-Z][A-Z0-9.-]{0,11}" required /></label><label>จำนวนหุ้น<input id="growthQty" type="number" min="1" max="1000000" step="1" required /></label></div><label>ราคาเข้า<input id="growthEntry" type="number" min="0.000001" step="any" required /></label><div class="growth-two-fields"><label>Stop loss<input id="growthStop" type="number" min="0.000001" step="any" required /></label><label>Take profit<input id="growthTarget" type="number" min="0.000001" step="any" required /></label></div><button class="button" data-mutation>ตรวจความเสี่ยงและจำลองซื้อ</button></form>
+                <form id="growthMarkForm"><h3>ทดสอบราคาถัดไป / Stop / Gap</h3><p class="muted">ต้องอัปเดตทุกสถานะในบัญชี เมื่อถึง stop หรือ target จะจำลองปิด โดย gap อาจขาดทุนเกินแผน</p><div id="growthPositionInputs"></div><button class="button" data-mutation>ประเมินพอร์ตด้วยราคาสมมติ</button></form>
+              </div>
+            </details>
+            <details class="panel growth-detail"><summary>ค่าใช้จ่าย เงินฝาก–ถอน และทบทวนการหยุด</summary>
+              <div class="growth-form-grid">
+                <form id="growthExpenseForm"><h3>ค่าใช้จ่ายเพิ่มเติม</h3><label>ประเภท<select id="growthExpenseCategory"><option value="infrastructure">ค่าเครื่อง / ระบบ</option><option value="data">ค่าข้อมูล</option><option value="other">อื่น ๆ</option></select></label><label>จำนวนบาท<input id="growthExpenseAmount" type="number" min="0.01" step="any" required /></label><button class="button" data-mutation>บันทึกค่าใช้จ่ายจำลอง</button></form>
+                <form id="growthFlowForm"><h3>ปรับเงินทุนจำลอง</h3><label>จำนวนบาท (+ ฝาก / − ถอน)<input id="growthFlowAmount" type="number" step="any" required /></label><p class="muted">ใช้เฉพาะทุนที่ยังไม่จัดสรร ผลตอบแทนและสถานะล็อกจะไม่ถูกรีเซ็ต</p><button class="button" data-mutation>บันทึกกระแสเงินทุน</button></form>
+                <form id="growthResumeForm"><h3>หยุด / กลับมาทดสอบ</h3><button class="button" id="growthPause" type="button" data-mutation>หยุดเพิ่มความเสี่ยง</button><label>เหตุผลหลังตรวจสอบ<textarea id="growthReviewNote" minlength="10" maxlength="500" required></textarea></label><button class="button" data-mutation>ทบทวนและขอปลดล็อก</button><p class="muted">หากยังผิดเกณฑ์หรือข้อมูลไม่ครบ ระบบจะปฏิเสธการปลดล็อก</p></form>
+              </div>
+            </details>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">AUDITABLE BY DESIGN</p><h2>รายการบัญชีล่าสุด</h2></div><span class="muted">40 รายการล่าสุด</span></div><div class="table-scroll"><table class="growth-table"><thead><tr><th>เวลาประเทศไทย</th><th>รายการ</th><th>รายละเอียด</th></tr></thead><tbody id="growthLedger"></tbody></table></div></article>
+          </div>
+        </section>
         <section class="view" id="view-yield" aria-label="Yield Vault" hidden>
           <article class="panel">
             <div class="panel-heading">

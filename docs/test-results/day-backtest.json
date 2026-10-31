@@ -1,0 +1,50 @@
+{
+  "scope": "historical ORB simulator, not all 11 skills",
+  "unit_suite_passed": 135,
+  "backtest_cases_passed": 14,
+  "reproduced_final_thb": {
+    "default": 899254.25,
+    "walk_forward": 974657.9,
+    "best_hindsight": 969027.8,
+    "cash": 1000000.0
+  },
+  "accounting": {
+    "default": {
+      "trades": 161,
+      "daily_rows": 252,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    },
+    "walk_forward": {
+      "trades": 50,
+      "daily_rows": 252,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    },
+    "best_hindsight": {
+      "trades": 108,
+      "daily_rows": 252,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    },
+    "cash": {
+      "trades": 0,
+      "daily_rows": 252,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    }
+  },
+  "browser": {
+    "widths": [
+      320,
+      768,
+      1440
+    ],
+    "chart_natural_width": 1920,
+    "horizontal_page_overflow": false,
+    "page_errors": []
+  },
+  "data_quality_status": "completed-research-with-data-gaps",
+  "report_sha256": "d1733489fc86a74aa55579a99432662c5a5db3c2bddb178336ed1d5843fbfa29",
+  "live_orders_submitted": 0
+}

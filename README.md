@@ -16,6 +16,8 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 
 **Day Trader ในโปรเจกต์:** รัน 11 เครื่องมือจากหน้า **พอร์ตเติบโต → Day Trader** หรือ `.venv/bin/python -m quant_core.day_trader` ได้โดยตรง มีคำอธิบายรายตัวและส่งแผนเข้า Growth Paper โดยไม่ต้องอัปโหลดไฟล์ ไม่ต้องติดตั้ง skills ใน Codex/Claude อ่าน [คู่มือการทำงานครบทั้ง 11 ตัว](docs/day-trader-skills.md)
 
+**ทดลองย้อนหลัง 1 ล้านบาท / 1 ปี:** มี [รายงานปี 2024 พร้อมกราฟ](docs/reports/day-trader-2024/index.html) และ [วิธีทดลอง/คำสั่งรันซ้ำ](docs/day-trader-backtest-protocol.md) เปรียบเทียบ ORB 126 แบบ รวมต้นทุนและ risk limits แยกผล walk-forward จากผู้ชนะที่เลือกหลังเห็นครบปี ข้อมูล community มีช่องว่างที่ระบุในรายงาน ผลนี้เป็นงานวิจัยเบื้องต้น ไม่ใช่ผลเงินจริงหรือการทดสอบทั้ง 11 skills พร้อมกัน
+
 | เครื่องมือ Day Trader | ทำอะไรในกระบวนการ |
 |---|---|
 | Scanner | คัดหุ้นที่ราคาทะลุกรอบหรือเข้าเงื่อนไข → watchlist |

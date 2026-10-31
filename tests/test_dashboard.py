@@ -95,6 +95,24 @@ class DashboardTests(unittest.TestCase):
         status = self.client.get('/api/growth', headers=self.headers).json()
         self.assertTrue(any(e['payload'].get('provenance',{}).get('source') == 'day-trader-skill' for e in status['ledger'] if e['kind']=='paper_fill'))
 
+    def test_day_trader_project_api_is_authenticated_and_restricts_actions(self):
+        self.assertEqual(self.client.get('/api/day-trader').status_code,401)
+        self.assertEqual(self.client.post('/api/day-trader/run',json={}).status_code,401)
+        self.assertEqual(self.client.post('/api/day-trader/paper',json={}).status_code,401)
+        catalog=self.client.get('/api/day-trader',headers=self.headers).json()
+        self.assertEqual(catalog['scope'],'quant_project')
+        self.assertEqual(len(catalog['skills']),11)
+        body={'skill':'entry','mode':'fixture','request_id':'api-entry'}
+        response=self.client.post('/api/day-trader/run',headers=self.headers,json=body)
+        self.assertEqual(response.json()['status'],'completed')
+        saved=self.client.get('/api/day-trader/result?mode=fixture&request_id=api-entry',headers=self.headers)
+        self.assertEqual(saved.json(),response.json())
+        self.assertEqual(self.client.post('/api/day-trader/run',headers=self.headers,json={**body,'args':['--out','/tmp/escape']}).status_code,422)
+        self.assertEqual(self.client.post('/api/day-trader/run',headers=self.headers,json={**body,'mode':'live'}).status_code,422)
+        self.assertEqual(self.client.get('/api/day-trader/artifact?mode=fixture&name=../config.json',headers=self.headers).status_code,409)
+        result=self.client.get('/api/day-trader/artifact?mode=fixture&name=entry.json',headers=self.headers)
+        self.assertEqual(result.json()['symbol'],'TSLA')
+
     def test_growth_initialization_does_not_ignore_existing_bot(self):
         from quant_core.state import atomic_json
         atomic_json(self.server.VT_HOME / 'hummingbot_operations.json', {'old':{'state':'unknown', 'mode':'paper'}})

@@ -919,6 +919,8 @@ from hummingbot_routes import install as install_hummingbot_routes
 install_hummingbot_routes(app, lambda: VT_HOME, verify_access)
 from growth_routes import install as install_growth_routes
 install_growth_routes(app, lambda: VT_HOME, verify_access)
+from day_trader_routes import install as install_day_trader_routes
+install_day_trader_routes(app, lambda: VT_HOME, verify_access)
 app.mount("/static", StaticFiles(directory=DASHBOARD_DIR / "static"), name="static")
 
 

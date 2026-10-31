@@ -1,9 +1,9 @@
 {
-  "tested_at": "2026-10-31T14:06:31.742548+00:00",
+  "tested_at": "2026-10-31T14:27:00.178989+00:00",
   "upstream": "https://github.com/kpxintelligence/day-trader-skill",
   "commit": "3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd",
   "qdt_patch": "protective-stop-and-fresh-risk-v1",
-  "code_location": "installed_skills",
+  "code_location": "quant_project",
   "verified_skill_files": true,
   "network": "blocked",
   "unit": {

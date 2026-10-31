@@ -14,6 +14,24 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 
 ![หน้า dashboard — ข้อมูลพอร์ตตัวอย่าง](docs/images/dashboard-desktop.png)
 
+**Day Trader ในโปรเจกต์:** รัน 11 เครื่องมือจากหน้า **พอร์ตเติบโต → Day Trader** หรือ `.venv/bin/python -m quant_core.day_trader` ได้โดยตรง มีคำอธิบายรายตัวและส่งแผนเข้า Growth Paper โดยไม่ต้องอัปโหลดไฟล์ ไม่ต้องติดตั้ง skills ใน Codex/Claude อ่าน [คู่มือการทำงานครบทั้ง 11 ตัว](docs/day-trader-skills.md)
+
+| เครื่องมือ Day Trader | ทำอะไรในกระบวนการ |
+|---|---|
+| Scanner | คัดหุ้นที่ราคาทะลุกรอบหรือเข้าเงื่อนไข → watchlist |
+| News | อ่านข่าวใหม่และเหตุการณ์ของหุ้นที่เลือก พร้อมจำข่าวที่เห็นแล้ว |
+| Entry | รอแท่งราคาที่ปิดแล้วให้สัญญาณเข้า → entry |
+| Exit | วาง stop, target และเวลาออกก่อนซื้อ → plan |
+| Time Machine | จำลอง 10,000 เส้นทางและ replay ประวัติเพื่อทบทวนแผน |
+| Budget | คำนวณจำนวนหุ้นที่ผ่านงบเสี่ยง ขนาดสถานะและเงินสด → orders |
+| Risk | ตรวจคำสั่งกับข้อจำกัดและ stop ใน bracket → PASS/BLOCK |
+| Broker | เตรียมใบคำสั่ง; Quant ส่งต่อเฉพาะบัญชี Paper หลังตรวจซ้ำ |
+| Alerts | ตรวจ stop, target และเวลาออกครั้งละหนึ่งรอบเมื่อสั่ง |
+| Analyst | อ่านงบ SEC/XBRL เปรียบเทียบรายได้ กำไร margin และ EPS |
+| Pelosi | อ่านรายงานเปิดเผยการซื้อขายสมาชิกสภา เป็นข้อมูลประกอบที่เผยแพร่ภายหลัง |
+
+เส้นทางหลักคือ **Scanner → News → Entry → Exit → Time Machine → Budget → Risk → Broker → Growth Paper** ส่วน Analyst/Pelosi ใช้ประกอบการวิจัย และ Alerts ใช้ติดตามแผน ทั้งหมดใช้กับหุ้นสหรัฐ; Hummingbot ดูแลส่วน Crypto/CEX/DeFi แยกกัน
+
 ## สารบัญ
 
 1. [ภาพรวมและองค์ประกอบ](#architecture)
@@ -31,7 +49,7 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 13. [Hummingbot: ติดตั้ง CEX Paper / Gateway DeFi](docs/hummingbot.md)
 14. [Repository และกลไกรายได้ พร้อมภาพประกอบ](docs/repositories-and-income-th.md)
 15. [Growth Portfolio: ทุน 1–5 ล้านบาท บัญชีรวม และ day-trader-skill](docs/growth-portfolio.md)
-16. [Day Trader ครบ 11 skills: ติดตั้ง หน้าที่ ผลทดสอบ และข้อจำกัด](docs/day-trader-skills.md)
+16. [Day Trader 11 เครื่องมือใน Quant: วิธีใช้ การทำงานแต่ละตัว และผลทดสอบ](docs/day-trader-skills.md)
 
 <a id="architecture"></a>
 ## 1. ภาพรวมและองค์ประกอบ

@@ -40,6 +40,7 @@
 
   function render(s) {
     latest = s;
+    window.dispatchEvent(new CustomEvent("quant:growth", {detail:s}));
     source.demo_only = "ข้อมูลตัวอย่าง";
     $("growthSetup").hidden = s.configured;
     $("growthWorkspace").hidden = !s.configured;
@@ -152,6 +153,7 @@
   }));
   window.addEventListener("quant:view", e => { if (e.detail === "growth") refresh().catch(error => q.toast(error.message, true)); });
   window.addEventListener("quant:connected", () => refresh().catch(() => {}));
+  window.addEventListener("quant:paper-updated", () => refresh().catch(() => {}));
   window.addEventListener("resize", () => { if (latest?.configured && location.hash === "#growth") chart(latest.history); });
   setInterval(() => { if (!document.hidden && location.hash === "#growth") refresh().catch(() => {}); }, 15000);
   refresh().catch(() => {});

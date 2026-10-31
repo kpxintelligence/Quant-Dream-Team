@@ -58,7 +58,7 @@ Stop และงบเสี่ยงเป็นค่าตามแผน �
 
 ## Day trader: นำเข้าเป็นแผนจำลอง
 
-มีชุด [Day Trader ครบ 11 skills พร้อมวิธีติดตั้งและผลทดสอบรายตัว](day-trader-skills.md) จากต้นฉบับ MIT ที่ commit `3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd` เก็บใน `vendor/day-trader/` ส่วนตัวนำเข้าของ Dashboard ยังคงอ่าน `orders.json` เป็นข้อมูลเท่านั้น ไม่รันคำสั่งใน SKILL.md และไม่เรียก broker MCP
+มี [Day Trader ครบ 11 เครื่องมือภายใน Quant พร้อมคำอธิบายและวิธีใช้](day-trader-skills.md) เก็บใน `vendor/day-trader/` และเรียก Python helpers ผ่าน `quant_core/day_trader.py` ได้จากหน้า **Day Trader** โดยไม่ติดตั้งในโปรแกรม AI เลือก fixture หรือข้อมูลสาธารณะได้แยกพื้นที่ ผลจาก Budget ส่งเข้า Growth ได้โดยตรงหลังตรวจ Risk/Broker และงบเสี่ยงรวมซ้ำ ไม่ต้องอัปโหลดไฟล์ ส่วนตัวนำเข้าเดิมด้านล่างยังรองรับ `orders.json` ภายนอก ไม่มีเส้นทางเรียก broker MCP
 
 1. จัดสรรบัญชี `day_trader` สกุล **USD** แล้วเลือกบัญชีนั้น
 2. เปิด **ทดสอบแผน Day trader ด้วยราคาสมมติ** เลือก `orders.json` ขนาดไม่เกิน 100 KB

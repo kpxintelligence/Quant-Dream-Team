@@ -1,0 +1,243 @@
+--- a/tests/test_risk.py
++++ b/tests/test_risk.py
+@@ -151,13 +151,14 @@
+         self.assertEqual(verdicts(res), ["PASS"])
+         self.assertIn("no stop", warnings(res))
+ 
+-    def test_a_plan_stop_counts_but_warns(self):
++    def test_qdt_plan_only_stop_is_blocked(self):
+         o = tsla()
+         for k in ("order_class", "take_profit_limit_price", "stop_loss_stop_price"):
+             o.pop(k)
+         res = self.one(o)
+-        self.assertEqual(verdicts(res), ["PASS"])
++        self.assertEqual(verdicts(res), ["BLOCK"])
+         self.assertIn("in the plan only", warnings(res))
++        self.assertIn("executable bracket", reasons(res))
+         self.assertEqual(res["results"][0]["max_loss"], 46.88)
+ 
+     def test_stop_and_target_on_the_right_side(self):
+--- a/trader-broker/SKILL.md
++++ b/trader-broker/SKILL.md
+@@ -18,6 +18,20 @@
+ ---
+ 
+ # trader-broker
++
++## QDT paper scope
++
++This installation prepares paper tickets only. Live preparation is locked.
++The risk result must match the exact order and be at most 120 seconds old.
++After an approval, run `ticket.py validate --index N` immediately before a
++QDT paper handoff. It checks both the risk result and approval age again and
++does not submit anything. Expired or ambiguous tickets require reconciliation;
++never clear their history and retry automatically.
++
++For this QDT release, send the data through the Growth Portfolio paper import,
++which checks executable protection and the consolidated capital/risk book.
++The generic connector setup below is upstream reference, not an enabled route
++around QDT's gate. Do not invoke a brokerage order tool from this installation.
+ 
+ The Order Executor is the only skill in this pack that can lead to a real
+ order, so it is the strictest. An order reaches the market only after three
+@@ -145,8 +159,8 @@
+    If it prints "Not recorded", the reply was not an explicit yes for this
+    order (for example "sure", "yes to all", or a yes that names a different
+    stock or amount). Ask again. Never turn a reply into a yes yourself.
+-4. Only after "Recorded your yes", call `place_stock_order` with exactly the
+-   JSON the ticket printed. Claude's card appears: Allow once or Deny.
++4. After "Recorded your yes", run `ticket.py validate --index N` again. In
++   QDT, use the local Growth paper import only; do not call `place_stock_order`.
+ 5. Record what happened: `ticket.py result --index N --status placed
+    --broker-id <id> --filled-qty Q --filled-price P` (the fill from the
+    response or `get_open_position`), or `--status denied`, or `--status failed`
+--- a/trader-broker/ticket.py
++++ b/trader-broker/ticket.py
+@@ -312,21 +312,30 @@
+     return found
+ 
+ 
+-def risk_verdict(risk, fp, today):
++def risk_verdict(risk, fp, today, now=None):
+     if not risk:
+         return None, "trader-risk has not checked these orders (run check.py)"
+     if risk.get("date") != today:
+         return None, "the risk check is from %s, not today; run check.py again" % risk.get("date")
++    try:
++        stamp = risk.get("checked_at")
++        if not isinstance(stamp, str) or not stamp:
++            raise TicketError("missing timestamp")
++        age = ((now or parse_now(None)) - parse_now(stamp)).total_seconds()
++        if not -5 <= age <= 120:
++            raise TicketError("stale or future timestamp")
++    except (TicketError, TypeError, ValueError):
++        return None, "risk check is stale, missing a timestamp, or in the future; run check.py again (120 second limit)"
+     for r in risk.get("results", []):
+         if r.get("fingerprint") == fp:
+             return r, None
+     return None, "this exact order was not in the last risk check (it changed or is new); run check.py again"
+ 
+ 
+-def status_of(order, risk, state, today):
++def status_of(order, risk, state, today, now=None):
+     """(ready, label, risk_result)"""
+     fp = fingerprint(order)
+-    rv, why = risk_verdict(risk, fp, today)
++    rv, why = risk_verdict(risk, fp, today, now)
+     if rv is None:
+         return False, "NOT READY: " + why, None
+     if rv.get("verdict") != "PASS":
+@@ -349,8 +358,8 @@
+ 
+ # ---------------------------------------------------------------- rendering
+ 
+-def render(order, idx, total, cfg, risk, state, today):
+-    ready, label, rv = status_of(order, risk, state, today)
++def render(order, idx, total, cfg, risk, state, today, now=None):
++    ready, label, rv = status_of(order, risk, state, today, now)
+     broker = str(cfg.get("broker", "alpaca")).lower()
+     paper = cfg.get("paper", True)
+     acct = "PAPER account" if paper else "LIVE ACCOUNT, REAL MONEY"
+@@ -379,8 +388,8 @@
+     return "\n".join(lines), ready
+ 
+ 
+-def ticket_json(order, idx, cfg, risk, state, today):
+-    ready, label, rv = status_of(order, risk, state, today)
++def ticket_json(order, idx, cfg, risk, state, today, now=None):
++    ready, label, rv = status_of(order, risk, state, today, now)
+     loss, stop = max_loss(order)
+     return {"index": idx, "ready": ready, "status": label, "plain": plain(order),
+             "fingerprint": fingerprint(order), "paper": bool(cfg.get("paper", True)),
+@@ -465,6 +474,8 @@
+     if not isinstance(orders, list) or not orders:
+         raise TicketError("no orders in %s" % a.orders)
+     cfg = read_json(a.config, "config", required=False) or {}
++    if a.cmd in ("show", "approve", "validate") and cfg.get("paper", True) is not True:
++        raise TicketError("QDT skill release is paper only; live order preparation is locked")
+     risk = read_json(a.risk, "risk check", required=False)
+     state = load_state(a.state)
+     now, today = _clock(a)
+@@ -483,12 +494,12 @@
+     orders, cfg, risk, state, today, now = _load(a)
+     picks = [(a.index, _pick(orders, a.index))] if a.index else list(enumerate(orders, 1))
+     if a.json:
+-        out = [ticket_json(o, i, cfg, risk, state, today) for i, o in picks]
++        out = [ticket_json(o, i, cfg, risk, state, today, now) for i, o in picks]
+         print(json.dumps(out[0] if a.index else out, indent=2))
+         return 0 if any(t["ready"] for t in out) else 1
+     blocks, any_ready = [], False
+     for i, o in picks:
+-        text, ready = render(o, i, len(orders), cfg, risk, state, today)
++        text, ready = render(o, i, len(orders), cfg, risk, state, today, now)
+         blocks.append(text)
+         any_ready = any_ready or ready
+     print("\n\n".join(blocks))
+@@ -500,7 +511,7 @@
+ def cmd_approve(a):
+     orders, cfg, risk, state, today, now = _load(a)
+     order = _pick(orders, a.index)
+-    ready, label, rv = status_of(order, risk, state, today)
++    ready, label, rv = status_of(order, risk, state, today, now)
+     if not ready:
+         raise TicketError("order %d is not ready: %s" % (a.index, label))
+     ok, why = parse_yes(a.reply, order, [o.get("symbol", "") for o in orders])
+@@ -535,6 +546,28 @@
+     state.setdefault("orders", []).append(rec)
+     write_json(a.state, state)
+     print("Recorded: you said no to order %d (%s). Nothing was sent." % (a.index, plain(order)))
++    return 0
++
++
++def cmd_validate(a):
++    """Revalidate an approved paper ticket immediately before the QDT handoff.
++
++    No submission or fill is performed here. Expiration never prevents recording
++    a real result/fill or preparing a reducing exit through the existing flow.
++    """
++    orders, cfg, risk, state, today, now = _load(a)
++    order = _pick(orders, a.index)
++    fp = fingerprint(order)
++    rv, why = risk_verdict(risk, fp, today, now)
++    if rv is None or rv.get("verdict") != "PASS":
++        raise TicketError(why or "trader-risk blocked this order")
++    rec = latest(state, fp, today)
++    if not rec or rec.get("status") != "approved":
++        raise TicketError("no unused approval for this exact paper ticket")
++    age = (now - parse_now(rec.get("at"))).total_seconds()
++    if not -5 <= age <= 120:
++        raise TicketError("approval expired; reconcile this pending ticket before proposing another order")
++    print(json.dumps({"ready":True,"paper":True,"submitted":False,"tool_input":tool_input(order)}))
+     return 0
+ 
+ 
+@@ -673,6 +706,9 @@
+     common(p)
+     p.add_argument("--index", type=int, required=True)
+     p.add_argument("--reply")
++    p = sub.add_parser("validate", help="revalidate an approved paper ticket; never sends an order")
++    common(p)
++    p.add_argument("--index", type=int, required=True)
+     p = sub.add_parser("result", help="record what happened after the Allow once / Deny card")
+     common(p)
+     p.add_argument("--index", type=int, required=True)
+@@ -709,7 +745,7 @@
+         ap.print_help()
+         return 1
+     try:
+-        return {"show": cmd_show, "approve": cmd_approve, "decline": cmd_decline, "result": cmd_result,
++        return {"show": cmd_show, "approve": cmd_approve, "validate": cmd_validate, "decline": cmd_decline, "result": cmd_result,
+                 "fill": cmd_fill, "flatten": cmd_flatten, "log": cmd_log}[a.cmd](a)
+     except TicketError as e:
+         print("ticket.py: %s" % e, file=sys.stderr)
+--- a/trader-risk/SKILL.md
++++ b/trader-risk/SKILL.md
+@@ -19,6 +19,14 @@
+ ---
+ 
+ # trader-risk
++
++## QDT correction
++
++This installation includes a reviewed QDT patch. With `require_stop: true`,
++new entries require an executable bracket stop. A stop written only in `plan`
++or an alert is BLOCKED. The persisted check is valid for at most 120 seconds
++at the broker ticket stage. QDT's consolidated capital/drawdown gate must also
++pass before a paper fill; this tool's planned daily risk is not account equity.
+ 
+ The Risk Manager is the gate between a proposal and the broker. Every order
+ written by trader-budget or trader-broker's flatten passes through it. A
+--- a/trader-risk/check.py
++++ b/trader-risk/check.py
+@@ -37,8 +37,8 @@
+   duplicate     the same symbol and side twice in this batch, or already
+                 placed today (trader/state/broker.json)
+   daily limit   max_orders_per_day orders placed today
+-  stop          no stop while "require_stop": true (a bracket stop_loss_stop_price
+-                or the order's plan stop); a stop on the wrong side of the entry
++  stop          no executable bracket stop_loss_stop_price while "require_stop": true;
++                a plan-only stop is blocked; a stop on the wrong side of the entry
+   loss          qty x (entry - stop) over max_loss_per_trade_usd. The entry is
+                 the limit price for a limit order, else the HIGHER of the plan's
+                 entry and a fresh price (under 15 minutes old), so a stale plan
+@@ -580,6 +580,8 @@
+             if stop and not leg_stop:
+                 warns.append("the stop %s is in the plan only, not at the broker: set a stop alert "
+                              "(trader-alerts: alerts.py add --from-plan)" % _p(stop))
++            if c.get("require_stop", True) and (not bracket or not leg_stop):
++                later.append("stop: executable bracket stop_loss_stop_price required; a plan or alert is not protection")
+             if not stop:
+                 if c.get("require_stop", True):
+                     later.append("stop: no stop. Every entry needs one (\"require_stop\": true): a bracket "
+@@ -800,8 +802,10 @@
+             if d:
+                 os.makedirs(d, exist_ok=True)
+             rec = dict(res)
+-            rec["checked_at"] = datetime.datetime.now(datetime.timezone.utc).replace(
++            rec["checked_at"] = now.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
++            rec["recorded_at"] = datetime.datetime.now(datetime.timezone.utc).replace(
+                 microsecond=0, tzinfo=None).strftime("%Y-%m-%dT%H:%M:%SZ")
++            rec["clock_mode"] = "scenario" if a.now else "realtime"
+             rec["orders_file"] = a.orders
+             tmp = a.out + ".tmp"
+             with open(tmp, "w", encoding="utf-8") as fh:

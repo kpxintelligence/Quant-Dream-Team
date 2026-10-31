@@ -31,6 +31,7 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 13. [Hummingbot: ติดตั้ง CEX Paper / Gateway DeFi](docs/hummingbot.md)
 14. [Repository และกลไกรายได้ พร้อมภาพประกอบ](docs/repositories-and-income-th.md)
 15. [Growth Portfolio: ทุน 1–5 ล้านบาท บัญชีรวม และ day-trader-skill](docs/growth-portfolio.md)
+16. [Day Trader ครบ 11 skills: ติดตั้ง หน้าที่ ผลทดสอบ และข้อจำกัด](docs/day-trader-skills.md)
 
 <a id="architecture"></a>
 ## 1. ภาพรวมและองค์ประกอบ

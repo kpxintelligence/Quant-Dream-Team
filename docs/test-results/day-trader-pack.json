@@ -1,0 +1,87 @@
+{
+  "tested_at": "2026-10-31T14:06:31.742548+00:00",
+  "upstream": "https://github.com/kpxintelligence/day-trader-skill",
+  "commit": "3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd",
+  "qdt_patch": "protective-stop-and-fresh-risk-v1",
+  "code_location": "installed_skills",
+  "verified_skill_files": true,
+  "network": "blocked",
+  "unit": {
+    "total": 315,
+    "repository_checks": 11,
+    "skipped": 0,
+    "skills": {
+      "scanner": {
+        "tests": 36,
+        "failures_or_errors": 0
+      },
+      "news": {
+        "tests": 17,
+        "failures_or_errors": 0
+      },
+      "entry": {
+        "tests": 39,
+        "failures_or_errors": 0
+      },
+      "exit": {
+        "tests": 14,
+        "failures_or_errors": 0
+      },
+      "timemachine": {
+        "tests": 47,
+        "failures_or_errors": 0
+      },
+      "budget": {
+        "tests": 31,
+        "failures_or_errors": 0
+      },
+      "risk": {
+        "tests": 43,
+        "failures_or_errors": 0
+      },
+      "broker": {
+        "tests": 18,
+        "failures_or_errors": 0
+      },
+      "alerts": {
+        "tests": 30,
+        "failures_or_errors": 0
+      },
+      "analyst": {
+        "tests": 13,
+        "failures_or_errors": 0
+      },
+      "pelosi": {
+        "tests": 16,
+        "failures_or_errors": 0
+      }
+    }
+  },
+  "integration": {
+    "commands_per_skill": {
+      "scanner": 3,
+      "news": 2,
+      "entry": 2,
+      "exit": 2,
+      "timemachine": 2,
+      "budget": 2,
+      "risk": 4,
+      "broker": 14,
+      "alerts": 3,
+      "analyst": 2,
+      "pelosi": 3
+    },
+    "scan_hits": 42,
+    "entry": 364.18,
+    "stop": 358.32,
+    "target": 370.04,
+    "replays": 10000,
+    "order_qty": 8,
+    "qdt_gap_net_pnl_thb": -18342.36,
+    "live_enabled": false,
+    "known_upstream_unprotected_pass": "fixed_in_skill_and_blocked_by_qdt",
+    "broker_freshness": "stale_future_missing_checks_and_expired_approval_blocked",
+    "broker_live_preparation": "blocked",
+    "broker_execution": "synthetic_local_ticket_and_fill_only"
+  }
+}

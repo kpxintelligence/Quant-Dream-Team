@@ -1,7 +1,7 @@
 """Reproducible checks of all eleven pinned skills, with no brokerage/network I/O.
 
-Run this file directly. --installed-root can point at ~/.codex/skills to execute
-the installed helpers against the vendored upstream fixtures and test suite.
+Run this file directly. --code-root can point at a deployed Quant vendor pack
+to exercise it against the project's upstream fixtures and test suite.
 """
 import argparse
 from collections import Counter
@@ -223,14 +223,14 @@ def command_flow(code_root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--installed-root', type=Path, default=VENDOR)
+    parser.add_argument('--code-root', type=Path, default=VENDOR)
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
-    code_root = args.installed_root.expanduser().resolve()
+    code_root = args.code_root.expanduser().resolve()
     lock = verify_files(code_root)
     report = {'tested_at':datetime.now(timezone.utc).isoformat(), 'upstream':lock['repository'],
               'commit':lock['commit'], 'qdt_patch':lock.get('qdt_patch'),
-              'code_location':'vendored' if code_root == VENDOR else 'installed_skills',
+              'code_location':'quant_project' if code_root == VENDOR else 'deployed_quant_bundle',
               'verified_skill_files':True, 'network':'blocked', 'unit':upstream_suite(code_root),
               'integration':command_flow(code_root)}
     if args.report:

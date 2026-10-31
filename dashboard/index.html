@@ -15,6 +15,8 @@
     <script src="/static/hummingbot.js?v=1" defer></script>
     <script src="/static/growth.js?v=1" defer></script>
     <link rel="stylesheet" href="/static/growth.css?v=1" />
+    <script src="/static/day-trader.js?v=1" defer></script>
+    <link rel="stylesheet" href="/static/day-trader.css?v=1" />
   </head>
   <body>
     <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
@@ -455,6 +457,35 @@
             <p class="muted">ทุนนี้เป็นวงเงินของบอททั้งหมด เงินจัดสรรระหว่างบอทจะไม่ถูกนับเป็นกำไร ไม่มีการฝากเงินจริง</p>
             <form id="growthSetupForm" class="growth-inline"><label>ทุนตั้งต้น (บาท)<input id="growthCapital" type="number" min="1000000" max="5000000" step="100000" value="1000000" required /></label><button class="button primary" data-mutation>ตั้งบัญชี Paper</button></form>
           </article>
+          <details class="panel growth-detail day-trader" id="dayTraderPanel" open>
+            <summary>Day Trader · 11 เครื่องมือใน Quant</summary>
+            <p class="muted">สแกน → ข่าว → จุดเข้า → แผนออก → จำลอง → จัดขนาด → ตรวจความเสี่ยง → ใบคำสั่ง Paper</p>
+            <div class="day-toolbar">
+              <label>ข้อมูลที่ใช้<select id="dayTraderMode"><option value="fixture">ชุดทดสอบ · TSLA / AAPL</option><option value="public">ข้อมูลสาธารณะออนไลน์</option></select></label>
+              <label>หุ้น<input id="dayTraderSymbol" value="TSLA" maxlength="12" pattern="[A-Z][A-Z0-9.-]{0,11}" /></label>
+              <button class="button" id="dayTraderRefresh" type="button">อัปเดตรายการ</button>
+            </div>
+            <p class="day-note" id="dayTraderModeNote">ชุดทดสอบแยกจากข้อมูลออนไลน์ ไม่ใช้เงินในพอร์ต</p>
+            <div class="day-layout">
+              <nav id="dayTraderTools" aria-label="เลือกเครื่องมือ Day Trader"><p class="muted">เชื่อมต่อ Dashboard เพื่อเปิดเครื่องมือ</p></nav>
+              <section class="day-workbench" aria-labelledby="dayTraderTitle">
+                <p class="eyebrow">QUANT RESEARCH DESK</p><h3 id="dayTraderTitle">เลือกเครื่องมือ</h3>
+                <p id="dayTraderDescription"></p>
+                <dl class="day-io"><div><dt>รับข้อมูล</dt><dd id="dayTraderInput">—</dd></div><div><dt>ผลลัพธ์</dt><dd id="dayTraderOutput">—</dd></div></dl>
+                <p class="day-note" id="dayTraderLimit"></p>
+                <button class="button primary" id="dayTraderRun" type="button" data-mutation disabled>รันเครื่องมือ</button>
+                <p id="dayTraderStatus" role="status" aria-live="polite">ยังไม่ได้รัน</p>
+                <div id="dayTraderSummary" class="day-summary"></div>
+                <details id="dayTraderResult"><summary>ดูผลลัพธ์ทั้งหมด</summary><pre id="dayTraderResultText">ผลลัพธ์จะปรากฏหลังรัน</pre></details>
+              </section>
+            </div>
+            <div class="day-artifacts"><h3>ไฟล์ที่ส่งต่อระหว่างเครื่องมือ</h3><div id="dayTraderArtifacts">ยังไม่มีไฟล์ผลลัพธ์</div></div>
+            <form id="dayTraderPaperForm" class="day-toolbar">
+              <label>นำแผนไปบัญชีจำลอง USD<select id="dayTraderAccount" required><option value="">จัดสรรบัญชี Day Trader ก่อน</option></select></label>
+              <button class="button" id="dayTraderPaper" data-mutation disabled>ตรวจอีกครั้งและจำลองใน Growth</button>
+            </form>
+            <p class="day-note">งบงานวิจัยเริ่มต้น $5,000 / เสี่ยงตามแผนสูงสุด $50 ต่อครั้ง แยกจากบัญชี Growth · การจำลองใน Growth ต้องผ่านงบความเสี่ยงรวมอีกครั้ง · ไม่ส่งคำสั่งโบรกเกอร์</p>
+          </details>
           <div id="growthWorkspace" hidden>
             <dl class="growth-totals">
               <div><dt>มูลค่าพอร์ตจำลอง</dt><dd id="growthEquity">—</dd><small id="growthCapitalNote">—</small></div>

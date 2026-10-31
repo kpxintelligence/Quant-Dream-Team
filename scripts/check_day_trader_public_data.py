@@ -25,10 +25,10 @@ CASES = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--installed-root',type=Path,default=ROOT / 'vendor/day-trader')
+    parser.add_argument('--code-root',type=Path,default=ROOT / 'vendor/day-trader')
     parser.add_argument('--report',type=Path,required=True)
     args = parser.parse_args()
-    root = args.installed_root.expanduser().resolve()
+    root = args.code_root.expanduser().resolve()
     env = {'PATH':os.environ.get('PATH',''),'PYTHONIOENCODING':'utf-8'}
     try:
         import certifi

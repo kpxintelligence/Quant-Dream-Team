@@ -1212,5 +1212,115 @@
       }
     ],
     "is_demo": true
+  },
+  "/api/day-trader": {
+    "scope": "quant_project",
+    "mode": "fixture",
+    "paper_only": true,
+    "commit": "3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd",
+    "qdt_patch": "protective-stop-and-fresh-risk-v1",
+    "workspace": "Quant / day-trader / fixture",
+    "skills": [
+      {
+        "id": "scanner",
+        "name": "Chart Scanner",
+        "description": "คัดหุ้นที่มีรูปแบบราคาเข้าเงื่อนไข",
+        "input": "รายชื่อหุ้นและแท่งราคา",
+        "output": "watchlist.json",
+        "limitation": "สัญญาณที่พบยังไม่ใช่คำสั่งซื้อ",
+        "last_run": null
+      },
+      {
+        "id": "news",
+        "name": "News Monitor",
+        "description": "อ่านข่าวใหม่และเหตุการณ์ที่เกี่ยวกับหุ้น",
+        "input": "หุ้นที่เลือก · ข่าว Yahoo",
+        "output": "state/news.json",
+        "limitation": "ข่าวอาจล่าช้าและไม่บอกทิศทางราคาแน่นอน",
+        "last_run": null
+      },
+      {
+        "id": "entry",
+        "name": "Entry Timer",
+        "description": "ตรวจแท่งที่ปิดแล้วว่าทะลุกรอบเปิดตลาดหรือยัง",
+        "input": "แท่งราคา 5 นาที",
+        "output": "entry.json",
+        "limitation": "Long เท่านั้น; อาจได้ผลรอหรือหมดเวลา",
+        "last_run": null
+      },
+      {
+        "id": "exit",
+        "name": "Exit Planner",
+        "description": "วาง stop, target และเวลาออกก่อนเปิดสถานะ",
+        "input": "entry.json",
+        "output": "plan.json",
+        "limitation": "Stop เป็นระดับตามแผน; ราคาอาจกระโดดข้ามได้",
+        "last_run": null
+      },
+      {
+        "id": "timemachine",
+        "name": "Time Machine",
+        "description": "จำลอง 10,000 เส้นทางและ replay ประวัติ",
+        "input": "plan.json · ประวัติราคา",
+        "output": "timemachine.json",
+        "limitation": "ผลขึ้นกับแบบจำลอง ไม่ใช่ความน่าจะเป็นที่รับรองในอนาคต",
+        "last_run": null
+      },
+      {
+        "id": "budget",
+        "name": "Budget Manager",
+        "description": "คำนวณจำนวนหุ้นตามทุนและวงเงินขาดทุน",
+        "input": "plan.json · config.json",
+        "output": "orders.json",
+        "limitation": "ทุนตัวอย่างเป็นงบงานวิจัย USD แยกจากทุน Growth",
+        "last_run": null
+      },
+      {
+        "id": "risk",
+        "name": "Risk Manager",
+        "description": "ตรวจ stop, ขนาด, เงินสด, เวลาและเพดานความเสี่ยง",
+        "input": "orders.json · config.json · ราคาที่มี",
+        "output": "state/risk.json",
+        "limitation": "PASS คือผ่านกฎ; ยังต้องผ่านบัญชีความเสี่ยงรวม QDT",
+        "last_run": null
+      },
+      {
+        "id": "broker",
+        "name": "Broker Ticket",
+        "description": "แสดงใบคำสั่งที่ผ่านการตรวจความเสี่ยง",
+        "input": "orders.json · state/risk.json",
+        "output": "ผลใบคำสั่งในประวัติการรัน",
+        "limitation": "Quant ใช้เตรียม Paper ticket; ไม่มีการส่งคำสั่งโบรกเกอร์",
+        "last_run": null
+      },
+      {
+        "id": "alerts",
+        "name": "Price Alerts",
+        "description": "สร้างกฎ stop/target/flat-by และตรวจครั้งนี้",
+        "input": "plan.json · ราคา",
+        "output": "alerts.json · prices.json",
+        "limitation": "ตรวจเมื่อสั่งรัน ยังไม่ได้ตั้งเฝ้าราคาเบื้องหลัง",
+        "last_run": null
+      },
+      {
+        "id": "analyst",
+        "name": "Earnings Analyst",
+        "description": "สรุปรายได้ กำไร margin และ EPS จาก SEC/XBRL",
+        "input": "งบที่บริษัทแจ้งต่อ SEC",
+        "output": "metrics.json",
+        "limitation": "ออนไลน์ต้องตั้ง SEC_USER_AGENT; ตัวอย่างใช้ AAPL",
+        "last_run": null
+      },
+      {
+        "id": "pelosi",
+        "name": "Congress Disclosure",
+        "description": "อ่านดัชนีการเปิดเผยซื้อขายของสมาชิกสภา",
+        "input": "House PTR index",
+        "output": "ผลรายการเอกสารในประวัติการรัน",
+        "limitation": "เป็นรายงานที่เผยแพร่ภายหลัง ไม่ใช่สัญญาณซื้อทันที",
+        "last_run": null
+      }
+    ],
+    "artifacts": []
   }
 }

@@ -164,7 +164,8 @@ if [ -d "${REPO_ROOT}/skills/security-audit" ]; then
     mkdir -p "${VT_HOME}/skills/security-audit"
     cp -R "${REPO_ROOT}/skills/security-audit/." "${VT_HOME}/skills/security-audit/"
 fi
-python3 "${REPO_ROOT}/scripts/install_day_trader.py" --dest "${VT_HOME}/skills"
+# Day Trader is part of the Quant runtime, not an assistant skill installation.
+python3 "${REPO_ROOT}/scripts/install_day_trader.py" --runtime-lib "${VT_HOME}/lib"
 
 # --- 7. ติดตั้งและเปิดรัน Master Command Center Dashboard (Port 8800) ---
 echo "🌐 [5/5] กำลังติดตั้งหน้าเว็บ Master Command Center Dashboard (พอร์ต ${DASHBOARD_PORT})..."
@@ -172,6 +173,7 @@ mkdir -p "${DB_DIR}"
 cp "${REPO_ROOT}/dashboard/server.py" "${DB_DIR}/server.py"
 cp "${REPO_ROOT}/dashboard/hummingbot_routes.py" "${DB_DIR}/hummingbot_routes.py"
 cp "${REPO_ROOT}/dashboard/growth_routes.py" "${DB_DIR}/growth_routes.py"
+cp "${REPO_ROOT}/dashboard/day_trader_routes.py" "${DB_DIR}/day_trader_routes.py"
 cp "${REPO_ROOT}/dashboard/index.html" "${DB_DIR}/index.html"
 cp -R "${REPO_ROOT}/dashboard/static" "${DB_DIR}/"
 chmod +x "${DB_DIR}/server.py"

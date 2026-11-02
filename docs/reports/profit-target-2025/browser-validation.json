@@ -1,0 +1,35 @@
+[
+  {
+    "viewport": 320,
+    "page_errors": [],
+    "width": 320,
+    "doc": 320,
+    "img": 1920,
+    "tables": [
+      4,
+      12
+    ]
+  },
+  {
+    "viewport": 768,
+    "page_errors": [],
+    "width": 768,
+    "doc": 768,
+    "img": 1920,
+    "tables": [
+      4,
+      12
+    ]
+  },
+  {
+    "viewport": 1440,
+    "page_errors": [],
+    "width": 1440,
+    "doc": 1440,
+    "img": 1920,
+    "tables": [
+      4,
+      12
+    ]
+  }
+]

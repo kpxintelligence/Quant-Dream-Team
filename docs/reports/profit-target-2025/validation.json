@@ -1,0 +1,35 @@
+{
+  "selection_rebuilt_from_training_only": true,
+  "fingerprints_match": true,
+  "cases": [
+    {
+      "case": "selected",
+      "bars_rebuilt": 2190,
+      "events_rebuilt": 1091,
+      "months_rebuilt": 12,
+      "funding_fills_fees_wallet_and_drawdowns_reconcile": true
+    },
+    {
+      "case": "selected_cost_stress",
+      "bars_rebuilt": 2190,
+      "events_rebuilt": 1091,
+      "months_rebuilt": 12,
+      "funding_fills_fees_wallet_and_drawdowns_reconcile": true
+    },
+    {
+      "case": "btc_benchmark",
+      "bars_rebuilt": 2190,
+      "events_rebuilt": 1108,
+      "months_rebuilt": 12,
+      "funding_fills_fees_wallet_and_drawdowns_reconcile": true
+    },
+    {
+      "case": "cash",
+      "bars_rebuilt": 2190,
+      "events_rebuilt": 12,
+      "months_rebuilt": 12,
+      "funding_fills_fees_wallet_and_drawdowns_reconcile": true
+    }
+  ],
+  "validator_sha256": "8861779419c58841de186049333d2a1ab33bca341aaf25fd760dd9648e0c1f7f"
+}

@@ -76,7 +76,7 @@
     "1440px result and monthly tables"
   ],
   "code_fingerprints_match": true,
-  "report_sha256": "191758002249a514fa1ab14f46618180d1e834fa0e2619513384ffdd5d0ca3d0",
+  "report_sha256": "40a9fb90e421587c1e00da41d76fdd754206f4909812be78a6bbc1f4663e6c22",
   "live_orders_submitted": 0,
   "changes_runtime_accounts": false,
   "limitations": [
@@ -85,5 +85,6 @@
     "Funding mark approximated at hourly open; futures liquidation/order queue not replicated.",
     "ETF total-return units and monthly invocation schedule are research assumptions.",
     "Tax, changing FX/depeg, infrastructure and exchange failure costs are excluded."
-  ]
+  ],
+  "research_import_dependency": "ccxt==4.5.90 (matches test/dashboard locks)"
 }

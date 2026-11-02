@@ -5,3 +5,5 @@ pyarrow==22.0.0
 exchange-calendars==4.11.3
 requests==2.32.5
 matplotlib==3.10.8
+# Needed to import the existing ETF analysis module; no exchange clients are created.
+ccxt==4.5.90

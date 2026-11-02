@@ -133,6 +133,7 @@ def main():
         assert old['assumptions']['capital_thb']==a.capital_thb and old['assumptions']['fee']==a.fee and old['assumptions']['slippage']==a.slippage
         comparisons['day_trader']=old['results']['walk_forward']
     paths=['quant_core/dream_backtest.py','scripts/run_dream_team_backtest.py','scripts/fetch_dream_team_history.py',
+           'requirements/backtest.txt',
            'scripts/run_day_trader_backtest.py','executors/etf_barbell_engine.py','executors/yield_auto_guard_daemon.py',
            'strategies/AlphaRocketPyramiding.py','install.sh','docs/dream-team-backtest-protocol.md']
     report={'status':'completed-component-research-not-full-stack','generated_at':datetime.now(timezone.utc).isoformat(),

@@ -1,6 +1,6 @@
 {
   "status": "completed-component-research-not-full-stack",
-  "generated_at": "2026-11-02T17:23:57.016636+00:00",
+  "generated_at": "2026-11-02T17:34:03.797971+00:00",
   "period": {
     "start": "2024-01-01",
     "end": "2024-12-31"
@@ -14108,8 +14108,9 @@
   "changes_runtime_accounts": false,
   "code_sha256": {
     "quant_core/dream_backtest.py": "6a03b285ce27386dc2ed200a3963333e740654d89a1f645edb41ff56a8fae22a",
-    "scripts/run_dream_team_backtest.py": "4c3455e3e5278dde43fd0fb70e8fa03924772ef9004c86eced667e911ad2269e",
+    "scripts/run_dream_team_backtest.py": "b2467a88c94d0b31818359a60c41489190ea1f866bf98ca7bea7257e1f0d0985",
     "scripts/fetch_dream_team_history.py": "8c462211786314a914a70471368b7d89ffa92d4f493f212e0ee7a1e62d5276ba",
+    "requirements/backtest.txt": "2a79c447e305533a61d8fb55b853f06f319451c9be88b01526d672114d6dcd44",
     "scripts/run_day_trader_backtest.py": "117d2046ace71b6789d78586c50d82e37ae13d7d5eafa8d86fc6093c3c39a8a6",
     "executors/etf_barbell_engine.py": "f4b0f71515cd3d02ac07ac7f3195b6fd6486cc2d35bfdf91f3e483e6a56076a5",
     "executors/yield_auto_guard_daemon.py": "87f1fdecc149e5732c61fe38a4f6a5f9ef4f02af3e25077b4699c6d6d442729c",

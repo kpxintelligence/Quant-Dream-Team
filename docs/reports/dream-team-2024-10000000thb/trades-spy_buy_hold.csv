@@ -1,0 +1,3 @@
+date,symbol,side,qty,reference,fill,fee_usd,slippage_usd,reason,quantity_units
+2024-01-02,SPY,buy,617.416217365,457.6727294921875,458.1304022216796,282.86,282.57456543413775,monthly_rebalance,adjusted_total_return_units
+2024-12-31,SPY,sell,617.416217365,574.7879638671875,574.2131759033203,354.53,354.8834104377873,end_of_test,adjusted_total_return_units

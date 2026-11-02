@@ -62,6 +62,8 @@ class Assumptions:
     cash_fraction: float = .10
     max_entries: int = 3
     participation: float = .01
+    stop_distance_multiplier: float = 1.
+    flat_buffer_seconds: int = 300
 
     def __post_init__(self):
         for key in ('capital_thb','thb_per_usd'):
@@ -72,6 +74,26 @@ class Assumptions:
                 raise ValueError('Invalid assumption: ' + key)
         if self.max_entries < 1:
             raise ValueError('max_entries must be positive')
+        if not math.isfinite(self.stop_distance_multiplier) or self.stop_distance_multiplier<=0:
+            raise ValueError('Positive finite stop distance multiplier required')
+        if not isinstance(self.flat_buffer_seconds,int) or not 60<=self.flat_buffer_seconds<3600 or self.flat_buffer_seconds%60:
+            raise ValueError('Flat buffer must be whole minutes between 1 and 59')
+
+
+@dataclass(frozen=True)
+class ResearchRisk:
+    """Per-run offline controls. Never mutate the shared Growth policy."""
+    per_trade_pct: float = POLICY['per_trade_pct']
+    open_risk_pct: float = POLICY['open_risk_pct']
+    daily_loss_pct: float | None = POLICY['daily_loss_pct']
+    soft_drawdown_pct: float | None = POLICY['soft_drawdown_pct']
+    hard_drawdown_pct: float | None = POLICY['hard_drawdown_pct']
+
+    def __post_init__(self):
+        for key,value in self.__dict__.items():
+            if value is None and key not in ('per_trade_pct','open_risk_pct'): continue
+            if value is None or not math.isfinite(value) or not 0<value<=100:
+                raise ValueError('Invalid offline risk control: '+key)
 
 
 def grid():
@@ -191,8 +213,9 @@ def exit_quote(bar, stop, target, opening_only=False):
     return None
 
 
-def simulate(days, sessions, signals, exit_helper, selection, assumptions=None, detail=True, bar_seconds=300):
+def simulate(days, sessions, signals, exit_helper, selection, assumptions=None, detail=True, bar_seconds=300, risk_controls=None):
     a = assumptions or Assumptions()
+    risk = risk_controls or ResearchRisk()
     cash = a.capital_thb / a.thb_per_usd
     initial = cash
     peak = cash
@@ -218,11 +241,11 @@ def simulate(days, sessions, signals, exit_helper, selection, assumptions=None, 
         peak = max(peak,value)
         dd = 100*(1-value/peak)
         max_dd = max(max_dd,dd)
-        if dd >= POLICY['hard_drawdown_pct']-1e-10:
+        if risk.hard_drawdown_pct is not None and dd >= risk.hard_drawdown_pct-1e-10:
             if not hard_halt:
                 halt_time = datetime.fromtimestamp(t,timezone.utc).isoformat()
             hard_halt = True
-        if 100*(1-value/day_start) >= POLICY['daily_loss_pct']-1e-10:
+        if risk.daily_loss_pct is not None and 100*(1-value/day_start) >= risk.daily_loss_pct-1e-10:
             day_halt = True
         return value, dd
 
@@ -268,11 +291,17 @@ def simulate(days, sessions, signals, exit_helper, selection, assumptions=None, 
                 try:
                     plan = exit_helper.compute(sig['price'],config.stop,None,'r',Decimal(config.target),
                                                or_high=sig['or_high'],or_low=sig['or_low'])
-                    orders.setdefault(sig['t'],[]).append((s,sig,float(plan['stop']),float(plan['target'])))
+                    stop=float(plan['stop'])
+                    if a.stop_distance_multiplier!=1:
+                        stop=sig['price']-(sig['price']-stop)*a.stop_distance_multiplier
+                    if stop<=0:
+                        reject('invalid_plan')
+                        continue
+                    orders.setdefault(sig['t'],[]).append((s,sig,stop,float(plan['target'])))
                 except exit_helper.PlanError:
                     reject('invalid_plan')
         entries = 0
-        flat = sessions[day]['close']-300
+        flat = sessions[day]['close']-a.flat_buffer_seconds
         for t,bars in sorted(timeline.items()):
             gaps = {s for s in bars if t-last_seen[s] > bar_seconds}
             data_halted.update(gaps)
@@ -306,8 +335,9 @@ def simulate(days, sessions, signals, exit_helper, selection, assumptions=None, 
                     continue
                 # All caps include estimated exit fees/slippage. No unrealized gain credit.
                 unit_risk = fill*(1+a.fee)-market_fill(stop,'sell',a)*(1-a.fee)
-                risk_fraction = POLICY['per_trade_pct']/100 * (.5 if dd >= POLICY['soft_drawdown_pct'] else 1)
-                remaining = value*POLICY['open_risk_pct']/100-sum(p['planned_risk_usd'] for p in positions.values())
+                reduced_risk = risk.soft_drawdown_pct is not None and dd >= risk.soft_drawdown_pct
+                risk_fraction = risk.per_trade_pct/100 * (.5 if reduced_risk else 1)
+                remaining = value*risk.open_risk_pct/100-sum(p['planned_risk_usd'] for p in positions.values())
                 qty = math.floor(min((value*risk_fraction-.02)/unit_risk,
                                      (remaining-.02)/unit_risk,
                                      value*a.position_fraction/(fill*(1+a.fee)),
@@ -321,7 +351,7 @@ def simulate(days, sessions, signals, exit_helper, selection, assumptions=None, 
                 cash -= cost
                 total_fees += fee
                 total_slippage += qty*(fill-bars[s].o)
-                soft_sized += dd >= POLICY['soft_drawdown_pct']
+                soft_sized += reduced_risk
                 positions[s] = {'entry_time':datetime.fromtimestamp(t,timezone.utc).isoformat(),
                                 'entry':fill,'signal_price':sig['price'],'stop':stop,'target':target,
                                 'qty':qty,'entry_fee_usd':fee,'cost':cost,
@@ -370,11 +400,12 @@ def pick_training(ranked):
     return winner['strategy'] if winner['final_thb'] > winner.get('initial_thb',1_000_000) else 'CASH'
 
 
-def experiment(days,sessions,signals,exit_helper,assumptions=None,progress=print,bar_seconds=60):
+def select_monthly(days,sessions,signals,exit_helper,assumptions=None,progress=print,bar_seconds=60,risk_controls=None):
+    """Select from prior three months only; shared by baseline and diagnostics."""
     a = assumptions or Assumptions()
+    risk = risk_controls or ResearchRisk()
     configs = {c.name:c for c in grid()}
     months = [f'2024-{m:02d}' for m in range(1,13)]
-    year = {d:v for d,v in days.items() if d[:7] in months}
     chosen, selection_log = {}, []
     for month in months:
         start = month_shift(month,-3)
@@ -383,7 +414,7 @@ def experiment(days,sessions,signals,exit_helper,assumptions=None,progress=print
             raise ValueError('Insufficient training months for ' + month)
         ranked = []
         for name,c in configs.items():
-            result = simulate(train,sessions,signals,exit_helper,{d[:7]:c for d in train},a,detail=False,bar_seconds=bar_seconds)
+            result = simulate(train,sessions,signals,exit_helper,{d[:7]:c for d in train},a,detail=False,bar_seconds=bar_seconds,risk_controls=risk)
             ranked.append({'strategy':name,**result['metrics']})
         winner = pick_training(ranked)
         chosen[month] = configs.get(winner)
@@ -392,19 +423,29 @@ def experiment(days,sessions,signals,exit_helper,assumptions=None,progress=print
                               'selected':winner,'best_training_strategy':best['strategy'],
                               'best_training_return_pct':best['return_pct']})
         progress(f'Walk-forward {month}: {winner} (training {best["return_pct"]:+.2f}%)')
-    walk = simulate(year,sessions,signals,exit_helper,chosen,a,bar_seconds=bar_seconds)
-    default = simulate(year,sessions,signals,exit_helper,{m:Config() for m in months},a,bar_seconds=bar_seconds)
+    return chosen,selection_log
+
+
+def experiment(days,sessions,signals,exit_helper,assumptions=None,progress=print,bar_seconds=60,risk_controls=None):
+    a = assumptions or Assumptions()
+    risk = risk_controls or ResearchRisk()
+    configs = {c.name:c for c in grid()}
+    months = [f'2024-{m:02d}' for m in range(1,13)]
+    year = {d:v for d,v in days.items() if d[:7] in months}
+    chosen,selection_log = select_monthly(days,sessions,signals,exit_helper,a,progress,bar_seconds,risk)
+    walk = simulate(year,sessions,signals,exit_helper,chosen,a,bar_seconds=bar_seconds,risk_controls=risk)
+    default = simulate(year,sessions,signals,exit_helper,{m:Config() for m in months},a,bar_seconds=bar_seconds,risk_controls=risk)
     ranked = []
     for name,c in configs.items():
-        r = simulate(year,sessions,signals,exit_helper,{m:c for m in months},a,detail=False,bar_seconds=bar_seconds)
+        r = simulate(year,sessions,signals,exit_helper,{m:c for m in months},a,detail=False,bar_seconds=bar_seconds,risk_controls=risk)
         ranked.append({'strategy':name,**r['metrics']})
     ranked.sort(key=lambda r:(-r['final_thb'],r['strategy']))
     winner = configs[ranked[0]['strategy']]
-    hindsight = simulate(year,sessions,signals,exit_helper,{m:winner for m in months},a,bar_seconds=bar_seconds)
-    cash = simulate(year,sessions,signals,exit_helper,{},a,bar_seconds=bar_seconds)
+    hindsight = simulate(year,sessions,signals,exit_helper,{m:winner for m in months},a,bar_seconds=bar_seconds,risk_controls=risk)
+    cash = simulate(year,sessions,signals,exit_helper,{},a,bar_seconds=bar_seconds,risk_controls=risk)
     return {'status':'completed-historical-research','period':{'start':'2024-01-01','end':'2024-12-31',
             'first_session':min(year),'last_session':max(year),'sessions':len(year)},
-            'assumptions':{**a.__dict__,'execution_bar_seconds':bar_seconds},'policy':POLICY,'configurations':len(configs),
+            'assumptions':{**a.__dict__,'execution_bar_seconds':bar_seconds},'policy':{**POLICY,**risk.__dict__},'configurations':len(configs),
             'selection':selection_log,'ranking_hindsight':ranked,
             'results':{'default':default,'walk_forward':walk,'best_hindsight':hindsight,'cash':cash},
             'best_hindsight_strategy':winner.name,'best_including_cash':pick_training(ranked),

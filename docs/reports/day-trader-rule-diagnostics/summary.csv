@@ -1,0 +1,22 @@
+group,case,method,label,net_pnl_thb,return_pct,max_drawdown_pct,trades,fees_thb,slippage_thb,hard_halt,soft_sized_trades
+fixed,baseline,walk_forward,กติกาเดิม,-265772.5,-2.6577,2.8672,50,191728.6,196672.0,False,0
+fixed,baseline,default,กติกาเดิม,-994477.4,-9.9448,10.0536,156,704109.0,714923.3,True,69
+fixed,no_portfolio_gates,walk_forward,ปิดกฎหยุด/ลดขนาดระดับพอร์ต,-265772.5,-2.6577,2.8672,50,191728.6,196672.0,False,0
+fixed,no_portfolio_gates,default,ปิดกฎหยุด/ลดขนาดระดับพอร์ต,-4247959.45,-42.4796,42.895,607,2334488.1,2372989.85,False,0
+fixed,risk_1pct,walk_forward,เสี่ยงต่อรายการ 1%,-293353.9,-2.9335,3.143,50,233030.0,239416.1,False,0
+fixed,risk_1pct,default,เสี่ยงต่อรายการ 1%,-1009088.15,-10.0909,10.1343,149,704116.35,714870.62,True,63
+fixed,entries_6,walk_forward,สูงสุด 6 entries/วัน,-265772.5,-2.6577,2.8672,50,191728.6,196672.0,False,0
+fixed,entries_6,default,สูงสุด 6 entries/วัน,-992265.75,-9.9227,10.0137,161,696190.25,706348.3,True,86
+fixed,wider_stop,walk_forward,ขยายระยะ stop 1.5 เท่า,-157175.2,-1.5718,1.8134,50,151969.65,155651.65,False,0
+fixed,wider_stop,default,ขยายระยะ stop 1.5 เท่า,-996188.2,-9.9619,10.0675,155,669008.55,678910.57,True,68
+fixed,later_flat,walk_forward,ปิดก่อนตลาดปิด 1 นาที,-317284.45,-3.1728,3.343,50,191423.05,196729.05,False,0
+fixed,later_flat,default,ปิดก่อนตลาดปิด 1 นาที,-975933.0,-9.7593,10.0132,157,708471.05,719444.6,True,70
+fixed,always_select,walk_forward,ไม่พัก CASH แม้ผลฝึกติดลบ,-591027.5,-5.9103,6.1275,122,480966.5,489731.2,False,16
+fixed,lower_fee,walk_forward,ลดเฉพาะ fee เป็น 0.02%,-110801.95,-1.108,1.7845,50,39820.55,204268.75,False,0
+fixed,lower_fee,default,ลดเฉพาะ fee เป็น 0.02%,-978768.35,-9.7877,10.0307,255,232885.1,1182441.4,True,99
+fixed,lower_slippage,walk_forward,ลดเฉพาะ slippage เป็น 0.02%,-110551.35,-1.1055,1.7844,50,199102.05,44705.85,False,0
+fixed,lower_slippage,default,ลดเฉพาะ slippage เป็น 0.02%,-998161.15,-9.9816,10.007,246,1128221.5,240587.55,True,92
+fixed,lower_both,walk_forward,ลด fee และ slippage เป็น 0.02%,58307.55,0.5831,1.4872,50,41207.95,46303.25,False,0
+fixed,lower_both,default,ลด fee และ slippage เป็น 0.02%,-812194.25,-8.1219,10.0474,556,530134.85,569816.45,True,184
+reselected,no_portfolio_gates,walk_forward,ปิดกฎหยุด/ลดขนาดระดับพอร์ต,-265772.5,-2.6577,2.8672,50,191728.6,196672.0,False,0
+reselected,lower_both,walk_forward,ลด fee และ slippage เป็น 0.02%,199372.95,1.9937,2.1897,139,128803.85,139750.8,False,0

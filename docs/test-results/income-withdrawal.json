@@ -1,0 +1,168 @@
+{
+  "scope": "exploratory-allocated-portfolio-withdrawal-research",
+  "unit_suite_passed": 159,
+  "new_treasury_cases_passed": 9,
+  "accounting": {
+    "components": [
+      {
+        "component": "etf_barbell-3940000",
+        "trade_records": 52,
+        "ledger_cash_fees_slippage_and_prices_reconcile": true
+      },
+      {
+        "component": "yield_core-3000000",
+        "trade_records": 4,
+        "ledger_cash_fees_slippage_and_prices_reconcile": true
+      },
+      {
+        "component": "etf_barbell-3440000",
+        "trade_records": 52,
+        "ledger_cash_fees_slippage_and_prices_reconcile": true
+      },
+      {
+        "component": "day_trader-500000",
+        "trade_records": 62,
+        "ledger_cash_fees_slippage_and_prices_reconcile": true
+      },
+      {
+        "component": "etf_barbell-6940000",
+        "trade_records": 52,
+        "ledger_cash_fees_slippage_and_prices_reconcile": true
+      },
+      {
+        "component": "spy_buy_hold-6940000",
+        "trade_records": 2,
+        "ledger_cash_fees_slippage_and_prices_reconcile": true
+      },
+      {
+        "component": "etf_barbell-5470000",
+        "trade_records": 52,
+        "ledger_cash_fees_slippage_and_prices_reconcile": true
+      }
+    ],
+    "scenarios": [
+      {
+        "scenario": "reserve12_mix",
+        "days": 366,
+        "months": 12,
+        "single_capital_and_component_profit_reconcile": true,
+        "daily_cash_and_liabilities_rebuilt": true,
+        "independent_time_weighted_nav_and_drawdown_rebuilt": true,
+        "monthly_cashflows_reconcile": true
+      },
+      {
+        "scenario": "reserve12_with_day",
+        "days": 366,
+        "months": 12,
+        "single_capital_and_component_profit_reconcile": true,
+        "daily_cash_and_liabilities_rebuilt": true,
+        "independent_time_weighted_nav_and_drawdown_rebuilt": true,
+        "monthly_cashflows_reconcile": true
+      },
+      {
+        "scenario": "reserve12_etf",
+        "days": 366,
+        "months": 12,
+        "single_capital_and_component_profit_reconcile": true,
+        "daily_cash_and_liabilities_rebuilt": true,
+        "independent_time_weighted_nav_and_drawdown_rebuilt": true,
+        "monthly_cashflows_reconcile": true
+      },
+      {
+        "scenario": "reserve12_spy",
+        "days": 366,
+        "months": 12,
+        "single_capital_and_component_profit_reconcile": true,
+        "daily_cash_and_liabilities_rebuilt": true,
+        "independent_time_weighted_nav_and_drawdown_rebuilt": true,
+        "monthly_cashflows_reconcile": true
+      },
+      {
+        "scenario": "reserve6_mix",
+        "days": 366,
+        "months": 12,
+        "single_capital_and_component_profit_reconcile": true,
+        "daily_cash_and_liabilities_rebuilt": true,
+        "independent_time_weighted_nav_and_drawdown_rebuilt": true,
+        "monthly_cashflows_reconcile": true
+      },
+      {
+        "scenario": "cash_only",
+        "days": 366,
+        "months": 12,
+        "single_capital_and_component_profit_reconcile": true,
+        "daily_cash_and_liabilities_rebuilt": true,
+        "independent_time_weighted_nav_and_drawdown_rebuilt": true,
+        "monthly_cashflows_reconcile": true
+      },
+      {
+        "scenario": "mix_no_withdrawal",
+        "days": 366,
+        "months": 12,
+        "single_capital_and_component_profit_reconcile": true,
+        "daily_cash_and_liabilities_rebuilt": true,
+        "independent_time_weighted_nav_and_drawdown_rebuilt": true,
+        "monthly_cashflows_reconcile": true
+      }
+    ],
+    "code_and_data_fingerprints_match": true
+  },
+  "browser": [
+    {
+      "width": 320,
+      "viewport": 320,
+      "page": 320,
+      "chart": 2080,
+      "table_rows": [
+        7,
+        6,
+        12,
+        12,
+        8
+      ],
+      "page_errors": [],
+      "full_size_chart_link": true
+    },
+    {
+      "width": 768,
+      "viewport": 768,
+      "page": 768,
+      "chart": 2080,
+      "table_rows": [
+        7,
+        6,
+        12,
+        12,
+        8
+      ],
+      "page_errors": [],
+      "full_size_chart_link": true
+    },
+    {
+      "width": 1440,
+      "viewport": 1440,
+      "page": 1440,
+      "chart": 2080,
+      "table_rows": [
+        7,
+        6,
+        12,
+        12,
+        8
+      ],
+      "page_errors": [],
+      "full_size_chart_link": true
+    }
+  ],
+  "numerical_engine_unchanged_since_simulation": true,
+  "report_sha256": "1f4b582b645a4e5484547fbe1ef36953ff19d3301c9abd830a0861627c2c32b7",
+  "validator_sha256": "0a64c44965576c4f8cc82513ffc328c6827b7b727147a66694101ad1e6daa182",
+  "live_orders_submitted": 0,
+  "changes_runtime_accounts": false,
+  "visual_review": [
+    "2080x1600 plot: remaining capital, reserves and monthly profit versus payouts",
+    "320px report: summary, chart and horizontal table scroll",
+    "1440px result and monthly tables"
+  ],
+  "growth_policy_matches_original_head": true
+}

@@ -1,0 +1,90 @@
+{
+  "scope": "completed-component-research-not-full-stack",
+  "capital_thb": 10000000.0,
+  "command": "python scripts/run_dream_team_backtest.py --capital-thb 10000000",
+  "unit_suite_passed": 146,
+  "new_backtest_cases_passed": 8,
+  "accounting": {
+    "yield_core": {
+      "days": 366,
+      "monthly_equity_reconciles": true,
+      "ledger_basis_funding_fees_slippage_reconcile": true,
+      "funding_only_while_position_open": true,
+      "ledger_prices_and_funding_match_snapshot": true
+    },
+    "etf_barbell": {
+      "days": 252,
+      "monthly_equity_reconciles": true,
+      "ledger_cash_fees_and_flat_positions_reconcile": true,
+      "daily_curves_and_drawdown_rebuilt_from_snapshot_and_ledger": true
+    },
+    "cash": {
+      "days": 366,
+      "monthly_equity_reconciles": true
+    },
+    "spy_buy_hold": {
+      "days": 252,
+      "monthly_equity_reconciles": true,
+      "ledger_cash_fees_and_flat_positions_reconcile": true,
+      "daily_curves_and_drawdown_rebuilt_from_snapshot_and_ledger": true
+    },
+    "day_trader": {
+      "days": 252,
+      "monthly_equity_reconciles": true
+    }
+  },
+  "input_validation": {
+    "binance_archives_checksum_verified": 48,
+    "hourly_rows_per_market": 8784,
+    "funding_events": 1098,
+    "etf_sessions_each": 252,
+    "vix_non_trading_date_rows_excluded": 19,
+    "missing_test_dates": 0
+  },
+  "browser": [
+    {
+      "width": 320,
+      "viewport": 320,
+      "page": 320,
+      "chart": 1920,
+      "page_errors": [],
+      "monthly_rows": 12,
+      "scenarios_and_benchmarks": 5
+    },
+    {
+      "width": 768,
+      "viewport": 768,
+      "page": 768,
+      "chart": 1920,
+      "page_errors": [],
+      "monthly_rows": 12,
+      "scenarios_and_benchmarks": 5
+    },
+    {
+      "width": 1440,
+      "viewport": 1440,
+      "page": 1440,
+      "chart": 1920,
+      "page_errors": [],
+      "monthly_rows": 12,
+      "scenarios_and_benchmarks": 5
+    }
+  ],
+  "visual_review": [
+    "equity.png",
+    "320px report",
+    "1440px result and monthly tables"
+  ],
+  "code_fingerprints_match": true,
+  "report_sha256": "40a9fb90e421587c1e00da41d76fdd754206f4909812be78a6bbc1f4663e6c22",
+  "live_orders_submitted": 0,
+  "changes_runtime_accounts": false,
+  "limitations": [
+    "Two independent component scenarios, not a full Dream Team replay.",
+    "Funding guard uses settled rates, not archived forecasts seen by the daemon.",
+    "Funding mark approximated at hourly open; futures liquidation/order queue not replicated.",
+    "ETF total-return units and monthly invocation schedule are research assumptions.",
+    "Tax, changing FX/depeg, infrastructure and exchange failure costs are excluded."
+  ],
+  "research_import_dependency": "ccxt==4.5.90 (matches test/dashboard locks)"
+}

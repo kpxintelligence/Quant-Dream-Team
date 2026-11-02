@@ -165,6 +165,57 @@ class DayBacktestTests(unittest.TestCase):
             Assumptions(thb_per_usd=0)
         self.assertGreaterEqual(market_fill(100.001,'buy',Assumptions()),100.101)
 
+    def test_ten_million_research_capital_reaches_every_training_and_test_account(self):
+        from unittest.mock import patch
+        from quant_core.day_backtest import experiment
+        from quant_core.growth import POLICY
+        from scripts.run_day_trader_backtest import parse_args
+        args=parse_args(['--capital-thb','10000000'])
+        self.assertNotEqual(args.output,parse_args([]).output)
+        self.assertEqual(args.output.name,'day-trader-2024-10000000thb')
+        policy_before=dict(POLICY)
+        capitals=[]
+        dates=[month_shift('2024-01',i)+'-02' for i in range(-3,12)]
+        def fake_sim(data,sessions,signals,exit_,selection,a,**kwargs):
+            capitals.append(a.capital_thb)
+            return {'metrics':{'initial_thb':a.capital_thb,'final_thb':a.capital_thb-1,'return_pct':-.00001},
+                    'daily':[],'trades':[]}
+        with patch('quant_core.day_backtest.simulate',side_effect=fake_sim):
+            report=experiment({d:{} for d in dates},{},{},self.exit,
+                              Assumptions(capital_thb=args.capital_thb),progress=lambda s:None)
+        self.assertTrue(capitals)
+        self.assertEqual(set(capitals),{10_000_000})
+        # Comparing a 10m training account with the old 1m cash baseline would select a loser.
+        self.assertTrue(all(s['selected']=='CASH' for s in report['selection']))
+        self.assertEqual(report['best_including_cash'],'CASH')
+        self.assertTrue(report['research_scope']['exceeds_growth_capital_limit'])
+        self.assertFalse(report['research_scope']['changes_growth_book'])
+        self.assertEqual(POLICY,policy_before)
+
+    def test_volume_cap_makes_larger_capital_non_linear(self):
+        days,sessions,signals=self.case()
+        signals['2024-01-31'][('AAPL',15)]['prior_volume']=10_000
+        selection={'2024-01':Config(universe='AAPL')}
+        small=simulate(days,sessions,signals,self.exit,selection,Assumptions(capital_thb=1_000_000))
+        large=simulate(days,sessions,signals,self.exit,selection,Assumptions(capital_thb=10_000_000))
+        self.assertLess(small['trades'][0]['qty'],100)
+        self.assertEqual(large['trades'][0]['qty'],100)
+        self.assertNotAlmostEqual(large['metrics']['net_pnl_thb'],10*small['metrics']['net_pnl_thb'])
+        self.assertAlmostEqual(large['metrics']['final_thb'],10_000_000+large['trades'][0]['pnl_thb'],places=2)
+
+    def test_monthly_income_uses_actual_capital_and_includes_idle_months(self):
+        from scripts.run_day_trader_backtest import monthly, monthly_summary
+        result={'metrics':{'initial_thb':10_000_000},'daily':[
+            {'date':'2024-01-31','equity_thb':10_000_100},
+            {'date':'2024-02-29','equity_thb':9_999_700},
+            {'date':'2024-03-28','equity_thb':9_999_700}]}
+        rows=monthly(result)
+        self.assertEqual([r['pnl_thb'] for r in rows],[100,-400,0])
+        summary=monthly_summary(result)
+        self.assertEqual(summary['average_monthly_pnl_thb'],-100)
+        self.assertEqual((summary['positive_months'],summary['negative_months'],summary['zero_pnl_months']),(1,1,1))
+        self.assertEqual(summary['worst_month']['month'],'2024-02')
+
 
 if __name__=='__main__':
     unittest.main()

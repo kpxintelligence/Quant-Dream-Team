@@ -1,0 +1,107 @@
+{
+  "scope": "2024 historical ORB simulator with THB 10,000,000; not all 11 skills and not live income",
+  "command": "python scripts/run_day_trader_backtest.py --capital-thb 10000000",
+  "unit_suite_passed": 138,
+  "backtest_cases_passed": 17,
+  "capital_thb": 10000000,
+  "final_thb": {
+    "default": 9005522.6,
+    "walk_forward": 9734227.5,
+    "best_hindsight": 9665021.3,
+    "cash": 10000000.0
+  },
+  "monthly_summary_walk_forward": {
+    "months": 12,
+    "average_monthly_pnl_thb": -22147.71,
+    "positive_months": 1,
+    "negative_months": 4,
+    "zero_pnl_months": 7,
+    "best_month": {
+      "month": "2024-08",
+      "start_thb": 9828064.95,
+      "end_thb": 9834647.05,
+      "pnl_thb": 6582.1,
+      "return_pct": 0.067
+    },
+    "worst_month": {
+      "month": "2024-04",
+      "start_thb": 10000000.0,
+      "end_thb": 9832906.15,
+      "pnl_thb": -167093.85,
+      "return_pct": -1.6709
+    }
+  },
+  "accounting": {
+    "default": {
+      "trades": 156,
+      "daily_rows": 252,
+      "months": 12,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    },
+    "walk_forward": {
+      "trades": 50,
+      "daily_rows": 252,
+      "months": 12,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    },
+    "best_hindsight": {
+      "trades": 108,
+      "daily_rows": 252,
+      "months": 12,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    },
+    "cash": {
+      "trades": 0,
+      "daily_rows": 252,
+      "months": 12,
+      "pnl_fees_and_equity_reconcile": true,
+      "planned_risk_within_budget": true
+    }
+  },
+  "browser": [
+    {
+      "width": 320,
+      "viewport": 320,
+      "page": 320,
+      "chart": 1920,
+      "page_errors": [],
+      "monthly_rows": 12
+    },
+    {
+      "width": 768,
+      "viewport": 768,
+      "page": 768,
+      "chart": 1920,
+      "page_errors": [],
+      "monthly_rows": 12
+    },
+    {
+      "width": 1440,
+      "viewport": 1440,
+      "page": 1440,
+      "chart": 1920,
+      "page_errors": [],
+      "monthly_rows": 12
+    }
+  ],
+  "visual_review": [
+    "equity.png",
+    "1440px desktop summary",
+    "1440px monthly table",
+    "320px mobile summary"
+  ],
+  "source_code_fingerprints_match": true,
+  "same_price_snapshot_as_1m": true,
+  "growth_capital_limit_thb": 5000000,
+  "research_scope": {
+    "changes_growth_book": false,
+    "growth_capital_limit_thb": 5000000,
+    "exceeds_growth_capital_limit": true
+  },
+  "data_quality_status": "completed-research-with-data-gaps",
+  "report_sha256": "535a1ca612d480173e5e270389e396ce26f22b56f566b8f7fba82692ae0c5191",
+  "live_orders_submitted": 0
+}

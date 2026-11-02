@@ -103,6 +103,19 @@ class DiversifiedResearchTests(unittest.TestCase):
                trace=[dict(t=1,equity=10_400_000)],monthly=[dict(month='2026-01',pnl=400_000,realized=0)])
         self.assertFalse(combine([p])['metrics']['target_pass'])
 
+    def test_capital_and_risk_budget_can_differ_without_raising_portfolio_limit(self):
+        a=Account(Budget(capital=2_500_000,fee=0,slip=0,loss_budget_thb=400_000))
+        a.trade('etf:QQQ',500,100,0,'entry')
+        a.observe(1,{'etf:QQQ':80})
+        # THB 350k decline is 14% of this sleeve but only 3.5% of the total 10m.
+        self.assertFalse(a.halted)
+        a.observe(2,{'etf:QQQ':77})
+        self.assertTrue(a.halted)
+
+    def test_monthly_realization_reconciles_profit_and_actual_realized_income(self):
+        data=crypto_fixture();r=crypto_sim(data,Spec('carry',6,.0001),2025,record=True)
+        for m in r['monthly']:self.assertAlmostEqual(m['pnl'],m['realized'])
+
     def test_selector_never_accepts_holdout_year(self):
         r={'id':'x','years':{str(y):dict(pnl=1,hits=0,risk_pass=True) for y in (2022,2023,2024,2025)}}
         self.assertEqual(choose([r]),'x')

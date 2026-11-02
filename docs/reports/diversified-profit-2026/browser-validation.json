@@ -1,0 +1,41 @@
+{
+  "html_sha256": "2fa060c30c92fec01d7678c806924d187bcead245c45ff686d621b34740417aa",
+  "checks": [
+    {
+      "viewport": 320,
+      "errors": [],
+      "width": 320,
+      "doc": 320,
+      "image": 1920,
+      "rows": [
+        6,
+        9,
+        4
+      ]
+    },
+    {
+      "viewport": 768,
+      "errors": [],
+      "width": 768,
+      "doc": 768,
+      "image": 1920,
+      "rows": [
+        6,
+        9,
+        4
+      ]
+    },
+    {
+      "viewport": 1440,
+      "errors": [],
+      "width": 1440,
+      "doc": 1440,
+      "image": 1920,
+      "rows": [
+        6,
+        9,
+        4
+      ]
+    }
+  ]
+}

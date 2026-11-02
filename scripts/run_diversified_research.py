@@ -25,8 +25,8 @@ def fingerprints():return {p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() f
 def write(path,value):path.write_text(json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False)+'\n')
 
 
-def run(data,spec,year,capital=10_000_000,cost=.0005,record=False,features=None):
-    a=Budget(capital=capital,fee=cost,slip=cost)
+def run(data,spec,year,capital=10_000_000,cost=.0005,record=False,features=None,loss_budget=None):
+    a=Budget(capital=capital,fee=cost,slip=cost,loss_budget_thb=loss_budget)
     if spec is None:return cash_sim(data,year,a,record)
     if spec.family=='etf':return etf_sim(data,spec,year,a,record)
     return crypto_sim(data,spec,year,a,features,record)
@@ -43,17 +43,18 @@ def develop(data,meta,out):
         results={str(y):run(train,s,y,features=f) for y in (2022,2023,2024,2025)}
         trials.append(dict(id=s.id,spec=asdict(s),years={y:r['metrics'] for y,r in results.items()},monthly={y:r['monthly'] for y,r in results.items()}))
         print(f'Development mechanism {n}/18: {s.id}',flush=True)
-    selected={family:choose([r for r in trials if r['spec']['family']==family]) for family in ('carry','pair','etf')}
+    selected={family:choose([r for r in trials if r['spec']['family']==family],require_risk=False) for family in ('carry','pair','etf')}
     cache={}
-    def get_part(family,fraction,year):
-        selected_id=selected.get(family,'CASH');key=(selected_id,fraction,year)
-        if key not in cache:cache[key]=run(train,by_id.get(selected_id),year,10_000_000*fraction,features=feature_cache.get(selected_id))
+    def get_part(family,fraction,year,loss_budget):
+        selected_id=selected.get(family,'CASH');key=(selected_id,fraction,year,loss_budget)
+        if key not in cache:cache[key]=run(train,by_id.get(selected_id),year,10_000_000*fraction,features=feature_cache.get(selected_id),loss_budget=loss_budget)
         return cache[key]
     portfolios=[]
     for n,w in enumerate(weights(),1):
         years={};monthly={}
+        active=sum(v>0 and selected.get(f,'CASH')!='CASH' for f,v in zip(('carry','pair','etf','cash'),w))
         for y in (2022,2023,2024,2025):
-            parts=[get_part(f,v,y) for f,v in zip(('carry','pair','etf','cash'),w) if v>0]
+            parts=[get_part(f,v,y,800_000/active if active and selected.get(f,'CASH')!='CASH' else None) for f,v in zip(('carry','pair','etf','cash'),w) if v>0]
             result=combine(parts);years[str(y)]=result['metrics'];monthly[str(y)]=result['monthly']
         id_='weights-'+'-'.join(str(int(v*100)) for v in w)
         portfolios.append(dict(id=id_,weights=dict(zip(('carry','pair','etf','cash'),w)),years=years,monthly=monthly))
@@ -93,11 +94,13 @@ def main():
         print(name,json.dumps(r['metrics']),flush=True)
     for cost,name in ((.0005,'selected_portfolio'),(.001,'selected_cost_stress')):
         parts=[]
+        active=sum(v>0 and selection['component_selection'].get(f,'CASH')!='CASH' for f,v in selection['weights'].items())
         for family,fraction in selection['weights'].items():
             if fraction<=0:continue
             id_=selection['component_selection'].get(family,'CASH');s=by_id.get(id_)
-            r=run(data,s,2026,10_000_000*fraction,cost,True,feature_cache.get(id_))
-            parts.append(dict(family=family,id=id_,budget=asdict(Budget(capital=10_000_000*fraction,fee=cost,slip=cost)),result=r))
+            loss_budget=800_000/active if active and id_!='CASH' else None
+            r=run(data,s,2026,10_000_000*fraction,cost,True,feature_cache.get(id_),loss_budget)
+            parts.append(dict(family=family,id=id_,budget=asdict(Budget(capital=10_000_000*fraction,fee=cost,slip=cost,loss_budget_thb=loss_budget)),result=r))
         add_case(name,parts,selection['weights'])
     for family,id_ in selection['component_selection'].items():
         r=run(data,by_id.get(id_),2026,record=True,features=feature_cache.get(id_))

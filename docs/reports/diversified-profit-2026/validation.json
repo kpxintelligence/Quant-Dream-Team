@@ -1,0 +1,46 @@
+{
+  "selection_rebuilt": true,
+  "new_sleeve_checks": [
+    {
+      "case": "selected_portfolio",
+      "sleeve": "etf",
+      "events": 13,
+      "marks": 561,
+      "ledger_prices_funding_and_drawdowns": true
+    },
+    {
+      "case": "selected_cost_stress",
+      "sleeve": "etf",
+      "events": 13,
+      "marks": 561,
+      "ledger_prices_funding_and_drawdowns": true
+    },
+    {
+      "case": "carry",
+      "sleeve": "carry",
+      "events": 9,
+      "marks": 4914,
+      "ledger_prices_funding_and_drawdowns": true
+    },
+    {
+      "case": "pair",
+      "sleeve": "pair",
+      "events": 9,
+      "marks": 1638,
+      "ledger_prices_funding_and_drawdowns": true
+    },
+    {
+      "case": "etf",
+      "sleeve": "etf",
+      "events": 29,
+      "marks": 561,
+      "ledger_prices_funding_and_drawdowns": true
+    }
+  ],
+  "legacy_final_wallet_reconciles": true,
+  "capital_not_double_counted": true,
+  "monthly_expense_not_duplicated": true,
+  "holdout_months": 9,
+  "october_unvalidated": true,
+  "validator_sha256": "5c8297de8e38bb6753d9ad0bffadd6a45fb7d68e95a0ddc1f3a2cf8925fa4264"
+}

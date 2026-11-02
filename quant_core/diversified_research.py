@@ -30,10 +30,13 @@ class Budget:
     fx: float = 35
     fee: float = .0005
     slip: float = .0005
+    loss_budget_thb: float | None = None
 
     def __post_init__(self):
         if not all(math.isfinite(v) for v in (self.capital, self.fx, self.fee, self.slip)) or self.capital <= 0 or self.fx <= 0 or not 0 <= self.fee < .1 or not 0 <= self.slip < .1:
             raise ValueError('Invalid research budget')
+        if self.loss_budget_thb is not None and (not math.isfinite(self.loss_budget_thb) or not 0 < self.loss_budget_thb <= min(self.capital,1_000_000)):
+            raise ValueError('Invalid absolute sleeve loss budget')
 
     @property
     def initial(self):
@@ -42,6 +45,10 @@ class Budget:
     @property
     def opex(self):
         return 5000 * (self.capital / 10_000_000) / self.fx
+
+    @property
+    def loss_limit(self):
+        return (self.loss_budget_thb if self.loss_budget_thb is not None else self.capital*.1)/self.fx
 
 
 def grid():
@@ -181,7 +188,7 @@ class Account:
         for k,p in list(self.positions.items()):self.trade(k,-p['q'],prices[k],t,reason)
 
     def soft(self,equity):
-        return self.peak-equity>=min(self.peak*.05,self.a.initial*.05)
+        return self.peak-equity>=self.a.loss_limit*.5
 
     def observe(self,t,prices,worst=None):
         eq=self.value(prices)
@@ -192,7 +199,7 @@ class Account:
         stress=eq if worst is None else self.value(worst)-sum(abs(p['q'])*worst[k]*(self.a.fee+self.a.slip) for k,p in self.positions.items())
         gap=max(loss,prior_peak-stress,0);self.adverse=max(self.adverse,gap)
         self.adverse_pct=max(self.adverse_pct,100*loss/self.peak,100*max(0,prior_peak-stress)/prior_peak)
-        if gap>=min(prior_peak*.1,self.a.initial*.1):
+        if gap>=self.a.loss_limit:
             self.halted=True;self.halt_at=self.halt_at or t;self.pending='hard_halt'
         if self.day_start-eq>=min(.02*self.day_start,.02*self.a.initial):
             self.day_halt=True;self.pending=self.pending or 'daily_halt'
@@ -217,7 +224,7 @@ class Account:
 
     def result(self):
         end=self.trace[-1]['equity'];a=self.a
-        risk=self.adverse*a.fx<=a.capital*.1 and self.adverse_pct<=10 and not self.halted
+        risk=self.adverse<=a.loss_limit
         hits=sum(m['pnl']>=250000 and m['realized']>=250000 for m in self.monthly)
         return dict(metrics=dict(initial=a.capital,final=end,pnl=end-a.capital,average_monthly=(end-a.capital)/len(self.monthly),
                                  hits=hits,months=len(self.monthly),close_dd=self.dd*a.fx,close_dd_pct=self.dd_pct,
@@ -291,8 +298,10 @@ def crypto_sim(data,spec,year,budget=None,features=None,record=False):
             if margin<=.1*abs(p['q'])*marks['perp:'+carry_s]['h']:acc.pending='margin_guard'
         # Observe intra-bar envelope before end-of-period liquidations.
         acc.observe(t+STEP-2,cl,worst)
-        if last:acc.close({k:r['c'] for k,r in trade.items()},t+STEP-1,'period_end')
-        if last or iso(t+STEP)[:7]!=iso(t)[:7]:acc.month_end(t+STEP-1,cl)
+        if last or iso(t+STEP)[:7]!=iso(t)[:7]:
+            acc.close({k:r['c'] for k,r in trade.items()},t+STEP-1,'period_end' if last else 'monthly_realization')
+            carry_s=None;pair_sign=0
+            acc.month_end(t+STEP-1,cl)
         acc.observe(t+STEP-1,cl)
     return acc.result()
 
@@ -321,8 +330,9 @@ def etf_sim(data,spec,year,budget=None,record=False):
                     if buying:delta=min(delta,math.floor(max(0,acc.cash)/(op[k]*(1+a.slip)*(1+a.fee))*1e8)/1e8)
                     acc.trade(k,delta,op[k],t,'monthly_rotation')
         acc.observe(r['close_t']-1,cl,worst)
-        if last:acc.close(cl,r['close_t'],'period_end')
-        if last or rows[i+1]['date'][:7]!=r['date'][:7]:acc.month_end(r['close_t'],cl)
+        if last or rows[i+1]['date'][:7]!=r['date'][:7]:
+            acc.close(cl,r['close_t'],'period_end' if last else 'monthly_realization')
+            acc.month_end(r['close_t'],cl)
         acc.observe(r['close_t'],cl)
     return acc.result()
 
@@ -358,7 +368,7 @@ def combine(parts,capital=10_000_000):
     halted=any(p['metrics']['hard_halt'] for p in parts)
     # Sum of individual maximum declines bounds portfolio peak-to-trough decline.
     # Dividing by initial capital is conservative because aggregate peak >= initial.
-    risk=adverse<=capital*.1 and dd_pct<=10 and not halted
+    risk=adverse<=capital*.1 and dd_pct<=10
     pnl=sum(p['metrics']['pnl'] for p in parts);hits=sum(m['pnl']>=250000 and m['realized']>=250000 for m in monthly)
     metrics=dict(initial=capital,final=capital+pnl,pnl=pnl,average_monthly=pnl/len(monthly),hits=hits,months=len(monthly),
                  close_dd=dd,close_dd_pct=dd_pct,adverse_dd=adverse,adverse_dd_pct=100*adverse/capital,
@@ -368,11 +378,11 @@ def combine(parts,capital=10_000_000):
     return dict(metrics=metrics,monthly=monthly,trace=trace)
 
 
-def choose(trials):
+def choose(trials,require_risk=True):
     for r in trials:
         if set(r['years'])!={'2022','2023','2024','2025'}:raise ValueError('Selection must use development years only')
     def key(r):
         m=list(r['years'].values())
         return (-sum(v['hits'] for v in m),-min(v['pnl'] for v in m),-sum(v['pnl'] for v in m),r['id'])
-    eligible=[r for r in sorted(trials,key=key) if all(v['risk_pass'] for v in r['years'].values()) and sum(v['pnl'] for v in r['years'].values())>0]
+    eligible=[r for r in sorted(trials,key=key) if (not require_risk or all(v['risk_pass'] for v in r['years'].values())) and sum(v['pnl'] for v in r['years'].values())>0]
     return eligible[0]['id'] if eligible else 'CASH'

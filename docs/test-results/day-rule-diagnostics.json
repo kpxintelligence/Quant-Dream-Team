@@ -1,0 +1,300 @@
+{
+  "scope": "exploratory-rule-and-cost-ablation",
+  "capital_thb": 10000000,
+  "period": "2024",
+  "command": "python scripts/run_day_trader_diagnostics.py",
+  "unit_suite_passed": 150,
+  "day_backtest_cases_passed": 21,
+  "baseline_metrics_daily_curve_and_ledger_reproduced": true,
+  "no_gates_full_reselection_identical": true,
+  "reselected_training_precedes_test_month": true,
+  "accounting": [
+    {
+      "group": "fixed",
+      "case": "baseline",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "baseline",
+      "method": "default",
+      "trades": 156,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "no_portfolio_gates",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "no_portfolio_gates",
+      "method": "default",
+      "trades": 607,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "risk_1pct",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "risk_1pct",
+      "method": "default",
+      "trades": 149,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "entries_6",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "entries_6",
+      "method": "default",
+      "trades": 161,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "wider_stop",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "wider_stop",
+      "method": "default",
+      "trades": 155,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "later_flat",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "later_flat",
+      "method": "default",
+      "trades": 157,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "always_select",
+      "method": "walk_forward",
+      "trades": 122,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "lower_fee",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "lower_fee",
+      "method": "default",
+      "trades": 255,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "lower_slippage",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "lower_slippage",
+      "method": "default",
+      "trades": 246,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "lower_both",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "fixed",
+      "case": "lower_both",
+      "method": "default",
+      "trades": 556,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "reselected",
+      "case": "no_portfolio_gates",
+      "method": "walk_forward",
+      "trades": 50,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    },
+    {
+      "group": "reselected",
+      "case": "lower_both",
+      "method": "walk_forward",
+      "trades": 139,
+      "ledger_pnl_fees_slippage_reconcile": true,
+      "entry_fills_match_snapshot": true,
+      "exit_fills_match_plan_or_observed_minute_open": true,
+      "daily_equity_rebuilt_from_ledger_and_prices": true,
+      "monthly_equity_reconciles": true
+    }
+  ],
+  "browser": [
+    {
+      "width": 320,
+      "viewport": 320,
+      "page": 320,
+      "chart": 2080,
+      "table_rows": [
+        10,
+        3,
+        9
+      ],
+      "page_errors": []
+    },
+    {
+      "width": 768,
+      "viewport": 768,
+      "page": 768,
+      "chart": 2080,
+      "table_rows": [
+        10,
+        3,
+        9
+      ],
+      "page_errors": []
+    },
+    {
+      "width": 1440,
+      "viewport": 1440,
+      "page": 1440,
+      "chart": 2080,
+      "table_rows": [
+        10,
+        3,
+        9
+      ],
+      "page_errors": []
+    }
+  ],
+  "code_fingerprints_match": true,
+  "numerical_engine_unchanged_since_simulation": true,
+  "growth_policy_matches_head": true,
+  "report_sha256": "6698ffd6a3cf8316f936b347f9194333bcfd4b4706e504f98640811e95bc0179",
+  "live_orders_submitted": 0,
+  "limitations": [
+    "Previously seen 2024 data; exploratory sensitivity, not untouched out-of-sample.",
+    "ORB Entry/Exit subset; not all 11 tools or a live broker replay.",
+    "Community dataset gaps retained; fixed FX, no taxes or system costs.",
+    "0.02% fee/slippage scenarios are hypothetical, not measured broker terms.",
+    "Wider stops also reduce position sizes under the same risk budget."
+  ],
+  "visual_review": [
+    "2080x1760 chart; corrected heading spacing and overlapping paths",
+    "320px report and horizontally scrollable table",
+    "1440px chart and comparison table"
+  ],
+  "full_size_chart_link_verified": true
+}

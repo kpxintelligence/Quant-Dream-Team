@@ -216,6 +216,61 @@ class DayBacktestTests(unittest.TestCase):
         self.assertEqual((summary['positive_months'],summary['negative_months'],summary['zero_pnl_months']),(1,1,1))
         self.assertEqual(summary['worst_month']['month'],'2024-02')
 
+    def test_offline_gate_override_keeps_stops_and_does_not_change_growth_policy(self):
+        from quant_core.day_backtest import ResearchRisk
+        from quant_core.growth import POLICY
+        original=dict(POLICY)
+        data=self.case(dates=('2024-01-31','2024-02-01','2024-02-02'),symbols=('AAPL','MSFT','NVDA'),gap=70)
+        selection={'2024-01':Config(),'2024-02':Config()}
+        normal=simulate(*data,self.exit,selection)
+        relaxed=simulate(*data,self.exit,selection,risk_controls=ResearchRisk(
+            daily_loss_pct=None,soft_drawdown_pct=None,hard_drawdown_pct=None))
+        self.assertTrue(normal['metrics']['hard_halt'])
+        self.assertFalse(relaxed['metrics']['hard_halt'])
+        self.assertGreater(relaxed['metrics']['trades'],normal['metrics']['trades'])
+        self.assertTrue(all(t['reason']=='stop_gap' for t in relaxed['trades']))
+        self.assertGreater(relaxed['metrics']['max_drawdown_pct'],normal['metrics']['max_drawdown_pct'])
+        self.assertEqual(POLICY,original)
+
+    def test_wider_stop_preserves_target_and_capital_risk_budget(self):
+        data=self.case();selection={'2024-01':Config(universe='AAPL')}
+        normal=simulate(*data,self.exit,selection)['trades'][0]
+        wide=simulate(*data,self.exit,selection,Assumptions(stop_distance_multiplier=1.5))['trades'][0]
+        self.assertEqual(wide['target'],normal['target'])
+        self.assertAlmostEqual(wide['signal_price']-wide['stop'],1.5*(normal['signal_price']-normal['stop']))
+        self.assertLess(wide['qty'],normal['qty'])
+        self.assertEqual(wide['risk_budget_usd'],normal['risk_budget_usd'])
+        self.assertLessEqual(wide['planned_risk_usd'],wide['risk_budget_usd'])
+
+    def test_later_flat_buffer_uses_real_minute_and_stays_intraday(self):
+        days,sessions,signals=self.case();d='2024-01-31';o=sessions[d]['open']
+        days[d]['AAPL']=[Bar(o+i*60,100,100.1,99.9,100,1e6,1) for i in range(390)]
+        selection={'2024-01':Config(universe='AAPL')}
+        normal=simulate(days,sessions,signals,self.exit,selection,bar_seconds=60)['trades'][0]
+        late=simulate(days,sessions,signals,self.exit,selection,Assumptions(flat_buffer_seconds=60),bar_seconds=60)['trades'][0]
+        self.assertEqual(datetime.fromisoformat(late['exit_time']).timestamp(),sessions[d]['close']-60)
+        self.assertEqual(datetime.fromisoformat(normal['exit_time']).timestamp(),sessions[d]['close']-300)
+        self.assertEqual(late['reason'],'flat_by')
+
+    def test_reselection_propagates_experiment_controls_and_costs(self):
+        from unittest.mock import patch
+        from quant_core.day_backtest import ResearchRisk,select_monthly
+        dates=[month_shift('2024-01',i)+'-02' for i in range(-3,12)]
+        risk=ResearchRisk(hard_drawdown_pct=None)
+        assumptions=Assumptions(capital_thb=10000000,fee=.0002,slippage=.0002)
+        calls=[]
+        def fake(data,sessions,signals,exit_,selection,a,**kwargs):
+            self.assertIs(a,assumptions)
+            self.assertIs(kwargs['risk_controls'],risk)
+            calls.append(sorted(data))
+            return {'metrics':{'initial_thb':a.capital_thb,'final_thb':a.capital_thb-1,'return_pct':-.00001}}
+        with patch('quant_core.day_backtest.simulate',side_effect=fake):
+            chosen,log=select_monthly({d:{} for d in dates},{},{},self.exit,assumptions,
+                                      progress=lambda s:None,risk_controls=risk)
+        self.assertTrue(all(c is None for c in chosen.values()))
+        for i,s in enumerate(log):
+            self.assertTrue(all(max(d)<s['month']+'-01' for d in calls[i*126:(i+1)*126]))
+
 
 if __name__=='__main__':
     unittest.main()

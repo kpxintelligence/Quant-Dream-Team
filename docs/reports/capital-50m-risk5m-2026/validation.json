@@ -1,0 +1,134 @@
+{
+  "spy-99-carry-base": {
+    "events": 34,
+    "marks": 836,
+    "decisions": 13,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 13
+  },
+  "spy-99-carry-double_cost": {
+    "events": 34,
+    "marks": 836,
+    "decisions": 13,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 13
+  },
+  "multi-126-2-25-carry-base": {
+    "events": 247,
+    "marks": 836,
+    "decisions": 76,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 76
+  },
+  "multi-126-2-25-carry-double_cost": {
+    "events": 247,
+    "marks": 836,
+    "decisions": 76,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 76
+  },
+  "multi-126-2-25-monthly-base": {
+    "events": 268,
+    "marks": 836,
+    "decisions": 76,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 76
+  },
+  "multi-126-2-25-monthly-double_cost": {
+    "events": 268,
+    "marks": 836,
+    "decisions": 76,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 76
+  },
+  "qqq-99-carry-base": {
+    "events": 28,
+    "marks": 836,
+    "decisions": 7,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 7
+  },
+  "qqq-99-carry-double_cost": {
+    "events": 28,
+    "marks": 836,
+    "decisions": 7,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 7
+  },
+  "sgov-0-carry-base": {
+    "events": 205,
+    "marks": 836,
+    "decisions": 194,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 194
+  },
+  "sgov-0-carry-double_cost": {
+    "events": 205,
+    "marks": 836,
+    "decisions": 194,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 194
+  },
+  "sector-63-3-99-carry-base": {
+    "events": 217,
+    "marks": 836,
+    "decisions": 60,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 60
+  },
+  "sector-63-3-99-carry-double_cost": {
+    "events": 217,
+    "marks": 836,
+    "decisions": 60,
+    "months": 10,
+    "signal_days_independently_rebuilt": 209,
+    "cash_positions_costs_monthly_risk_reconciled": true,
+    "gap_snapshots_reconciled": true,
+    "prior_volume_capacity_reconciled": true,
+    "liquidity_capped_quantities_rebuilt": 60
+  }
+}

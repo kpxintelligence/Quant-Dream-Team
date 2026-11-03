@@ -1,0 +1,53 @@
+[
+  {
+    "width": 320,
+    "charts_visible": 2,
+    "no_page_overflow": true,
+    "rows": {
+      "focus": 6,
+      "monthly": 10,
+      "holdings": 10,
+      "all-cases": 93,
+      "development": 93,
+      "costs": 3,
+      "gaps": 4
+    },
+    "tables_expandable": true,
+    "local_links_resolve": true,
+    "page_errors": []
+  },
+  {
+    "width": 768,
+    "charts_visible": 2,
+    "no_page_overflow": true,
+    "rows": {
+      "focus": 6,
+      "monthly": 10,
+      "holdings": 10,
+      "all-cases": 93,
+      "development": 93,
+      "costs": 3,
+      "gaps": 4
+    },
+    "tables_expandable": true,
+    "local_links_resolve": true,
+    "page_errors": []
+  },
+  {
+    "width": 1440,
+    "charts_visible": 2,
+    "no_page_overflow": true,
+    "rows": {
+      "focus": 6,
+      "monthly": 10,
+      "holdings": 10,
+      "all-cases": 93,
+      "development": 93,
+      "costs": 3,
+      "gaps": 4
+    },
+    "tables_expandable": true,
+    "local_links_resolve": true,
+    "page_errors": []
+  }
+]

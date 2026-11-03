@@ -1,0 +1,50 @@
+{
+  "checks": {
+    "development": {
+      "events": 739,
+      "marks": 4012,
+      "decisions": 459,
+      "months": 48,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "selected_recovery": {
+      "events": 264,
+      "marks": 836,
+      "decisions": 115,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "matched_permanent": {
+      "events": 48,
+      "marks": 836,
+      "decisions": 17,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "selected_cost_stress": {
+      "events": 267,
+      "marks": 836,
+      "decisions": 114,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "old_etf_baseline": {
+      "events": 14,
+      "marks": 627,
+      "decisions": 0,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": false
+    }
+  },
+  "selection_rebuilt": true,
+  "source_hashes_verified": true,
+  "historical_prefix_unchanged": true,
+  "october_same_account_verified": true,
+  "permanent_comparator_identical_before_pause": true,
+  "validator_sha256": "43a99d423f9e8c6cfebb54518a4236c45c621fcbbe5a4a3740ff82c41252d133"
+}

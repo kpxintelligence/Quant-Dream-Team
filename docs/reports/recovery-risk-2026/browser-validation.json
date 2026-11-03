@@ -1,0 +1,38 @@
+[
+  {
+    "width": 320,
+    "chart_visible": true,
+    "no_page_overflow": true,
+    "page_errors": [],
+    "row_counts": {
+      "comparison": 4,
+      "monthly": 10,
+      "development": 12,
+      "stress": 4
+    }
+  },
+  {
+    "width": 768,
+    "chart_visible": true,
+    "no_page_overflow": true,
+    "page_errors": [],
+    "row_counts": {
+      "comparison": 4,
+      "monthly": 10,
+      "development": 12,
+      "stress": 4
+    }
+  },
+  {
+    "width": 1440,
+    "chart_visible": true,
+    "no_page_overflow": true,
+    "page_errors": [],
+    "row_counts": {
+      "comparison": 4,
+      "monthly": 10,
+      "development": 12,
+      "stress": 4
+    }
+  }
+]

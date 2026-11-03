@@ -4,3 +4,5 @@ vendor/day-trader/tests/fixtures/trader-scanner/symdir/*.txt -text whitespace=cr
 vendor/day-trader-qdt.patch whitespace=-blank-at-eol
 # Preserve the pinned Kronos source hashes, including upstream blank lines at EOF.
 vendor/kronos/model/*.py whitespace=-blank-at-eof
+# Preserve recorded agent summaries byte-for-byte, including trailing spaces.
+docs/reports/vibe-kronos-2026/swarm/**/summary.md -text whitespace=-blank-at-eol

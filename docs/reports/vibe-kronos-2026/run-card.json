@@ -1,0 +1,518 @@
+{
+  "created_at": "2026-11-03T04:38:49.584100+00:00",
+  "proposal": {
+    "min_forecast_return": 0.01,
+    "min_hold_sessions": 10,
+    "trend_filter": "sma60",
+    "switch_margin": 0.0
+  },
+  "cases": {
+    "baseline-base": {
+      "metrics": {
+        "initial": 10000000,
+        "final": 10972590.595703946,
+        "pnl": 972590.5957039464,
+        "average_monthly": 97259.05957039465,
+        "hits": 2,
+        "months": 10,
+        "close_dd": 766832.4677753035,
+        "close_dd_pct": 6.732357142014656,
+        "adverse_dd": 776651.5967204946,
+        "adverse_dd_pct": 6.818563563443711,
+        "risk_pass": true,
+        "hard_halt": false,
+        "halt_at": null,
+        "target_pass": false,
+        "fees": 186764.90000000002,
+        "slippage": 186767.09884751958,
+        "funding": 0.0,
+        "opex": 50000.0,
+        "pauses": 1,
+        "resumes": 1,
+        "final_state": "ACTIVE",
+        "final_peak": 11390252.352920022,
+        "invested_sessions": 199,
+        "max_posttrade_exposure_pct": 49.99999999996297,
+        "mean_posttrade_exposure_pct": 47.46837826470956,
+        "mean_risky_exposure_pct": 47.46837826470956
+      },
+      "monthly": [
+        {
+          "month": "2026-01",
+          "pnl": 500701.44387438486,
+          "realized": 500701.44387438666
+        },
+        {
+          "month": "2026-02",
+          "pnl": 567774.1167754352,
+          "realized": 567774.116775434
+        },
+        {
+          "month": "2026-03",
+          "pnl": -211956.7146639328,
+          "realized": -211956.71466392974
+        },
+        {
+          "month": "2026-04",
+          "pnl": 210364.00597185508,
+          "realized": 210364.0059718556
+        },
+        {
+          "month": "2026-05",
+          "pnl": 115567.432783822,
+          "realized": 115567.43278382061
+        },
+        {
+          "month": "2026-06",
+          "pnl": -52456.91309522663,
+          "realized": -52456.91309522344
+        },
+        {
+          "month": "2026-07",
+          "pnl": -310837.0597467109,
+          "realized": -310837.0597467111
+        },
+        {
+          "month": "2026-08",
+          "pnl": 113248.2011726618,
+          "realized": 113248.20117266676
+        },
+        {
+          "month": "2026-09",
+          "pnl": -117842.91422066133,
+          "realized": -117842.91422065713
+        },
+        {
+          "month": "2026-10",
+          "pnl": 158028.9968523188,
+          "realized": 158028.99685232213
+        }
+      ],
+      "config": {
+        "policy": {
+          "multiple": 6,
+          "cooldown": 5
+        },
+        "budget": {
+          "capital": 10000000,
+          "fx": 35,
+          "fee": 0.0005,
+          "slip": 0.0005,
+          "loss_budget_thb": null
+        },
+        "planned_months": 12,
+        "permanent": false,
+        "sizing": "fixed_fraction",
+        "fraction": 0.5,
+        "mode": "kronos_top1",
+        "start": "2026-01-01",
+        "end": "2026-10-31",
+        "hurdle": 0.002
+      },
+      "gap_stress": {
+        "10": {
+          "loss_thb": 1126417.3809567355,
+          "date": 1790861400
+        },
+        "20": {
+          "loss_thb": 1666335.0800651058,
+          "date": 1790861400
+        },
+        "50": {
+          "loss_thb": 3286087.127390218,
+          "date": 1790861400
+        },
+        "100": {
+          "loss_thb": 5985674.572932068,
+          "date": 1790861400
+        }
+      }
+    },
+    "proposal-base": {
+      "metrics": {
+        "initial": 10000000,
+        "final": 10531897.570330184,
+        "pnl": 531897.570330184,
+        "average_monthly": 53189.757033018395,
+        "hits": 2,
+        "months": 10,
+        "close_dd": 536488.2905284988,
+        "close_dd_pct": 4.9400167498856495,
+        "adverse_dd": 565131.9159776866,
+        "adverse_dd_pct": 5.203768992002707,
+        "risk_pass": true,
+        "hard_halt": false,
+        "halt_at": null,
+        "target_pass": false,
+        "fees": 131749.10000000003,
+        "slippage": 131749.843859356,
+        "funding": 0.0,
+        "opex": 50000.0,
+        "pauses": 2,
+        "resumes": 2,
+        "final_state": "ACTIVE",
+        "final_peak": 10860050.030010875,
+        "invested_sessions": 137,
+        "max_posttrade_exposure_pct": 49.99999999996569,
+        "mean_posttrade_exposure_pct": 32.69041523890131,
+        "mean_risky_exposure_pct": 32.69041523890131
+      },
+      "monthly": [
+        {
+          "month": "2026-01",
+          "pnl": 326090.9424172397,
+          "realized": 326090.9424172417
+        },
+        {
+          "month": "2026-02",
+          "pnl": 466450.1081805263,
+          "realized": 466450.1081805255
+        },
+        {
+          "month": "2026-03",
+          "pnl": -83852.10235068866,
+          "realized": -83852.10235068738
+        },
+        {
+          "month": "2026-04",
+          "pnl": -8061.548221911653,
+          "realized": -8061.548221913436
+        },
+        {
+          "month": "2026-05",
+          "pnl": -38939.16435553518,
+          "realized": -38939.16435553543
+        },
+        {
+          "month": "2026-06",
+          "pnl": -146771.31624701637,
+          "realized": -146771.31624701706
+        },
+        {
+          "month": "2026-07",
+          "pnl": -112577.55485289643,
+          "realized": -112577.55485289528
+        },
+        {
+          "month": "2026-08",
+          "pnl": 75231.7601317499,
+          "realized": 75231.7601317461
+        },
+        {
+          "month": "2026-09",
+          "pnl": -113148.44993043022,
+          "realized": -113148.44993043244
+        },
+        {
+          "month": "2026-10",
+          "pnl": 167474.89555914566,
+          "realized": 167474.89555914732
+        }
+      ],
+      "config": {
+        "policy": {
+          "multiple": 6,
+          "cooldown": 5
+        },
+        "budget": {
+          "capital": 10000000,
+          "fx": 35,
+          "fee": 0.0005,
+          "slip": 0.0005,
+          "loss_budget_thb": null
+        },
+        "planned_months": 12,
+        "permanent": false,
+        "sizing": "fixed_fraction",
+        "fraction": 0.5,
+        "mode": "vibe_proposal",
+        "proposal": {
+          "min_forecast_return": 0.01,
+          "min_hold_sessions": 10,
+          "trend_filter": "sma60",
+          "switch_margin": 0.0
+        },
+        "start": "2026-01-01",
+        "end": "2026-10-30"
+      },
+      "gap_stress": {
+        "10": {
+          "loss_thb": 1023430.7358171328,
+          "date": 1790861400
+        },
+        "20": {
+          "loss_thb": 1540875.1954872697,
+          "date": 1790861400
+        },
+        "50": {
+          "loss_thb": 3093207.874497688,
+          "date": 1790861400
+        },
+        "100": {
+          "loss_thb": 5680429.122848383,
+          "date": 1790861400
+        }
+      }
+    },
+    "baseline-double_cost": {
+      "metrics": {
+        "initial": 10000000,
+        "final": 10235949.653416079,
+        "pnl": 235949.65341607854,
+        "average_monthly": 23594.965341607854,
+        "hits": 2,
+        "months": 10,
+        "close_dd": 989343.3617957085,
+        "close_dd_pct": 8.813519259185615,
+        "adverse_dd": 1001908.1429761855,
+        "adverse_dd_pct": 8.925452027118265,
+        "risk_pass": false,
+        "hard_halt": true,
+        "halt_at": 1789502399,
+        "target_pass": false,
+        "fees": 333489.4500000001,
+        "slippage": 333488.82673654915,
+        "funding": 0.0,
+        "opex": 50000.0,
+        "pauses": 2,
+        "resumes": 2,
+        "final_state": "DEAD",
+        "final_peak": 11225293.015211787,
+        "invested_sessions": 161,
+        "max_posttrade_exposure_pct": 49.99999999996719,
+        "mean_posttrade_exposure_pct": 38.39398562951611,
+        "mean_risky_exposure_pct": 38.39398562951611
+      },
+      "monthly": [
+        {
+          "month": "2026-01",
+          "pnl": 479442.29296265723,
+          "realized": 479442.29296265653
+        },
+        {
+          "month": "2026-02",
+          "pnl": 522186.5908229392,
+          "realized": 522186.5908229432
+        },
+        {
+          "month": "2026-03",
+          "pnl": -253721.74293531338,
+          "realized": -253721.742935313
+        },
+        {
+          "month": "2026-04",
+          "pnl": 175252.43776734744,
+          "realized": 175252.43776735125
+        },
+        {
+          "month": "2026-05",
+          "pnl": 80754.0250740273,
+          "realized": 80754.02507402819
+        },
+        {
+          "month": "2026-06",
+          "pnl": -106351.53868667054,
+          "realized": -106351.53868666863
+        },
+        {
+          "month": "2026-07",
+          "pnl": -437567.7549049427,
+          "realized": -437567.754904943
+        },
+        {
+          "month": "2026-08",
+          "pnl": -76781.30694604479,
+          "realized": -76781.30694604422
+        },
+        {
+          "month": "2026-09",
+          "pnl": -142263.34973792225,
+          "realized": -142263.349737922
+        },
+        {
+          "month": "2026-10",
+          "pnl": -5000.000000000582,
+          "realized": -5000.000000000009
+        }
+      ],
+      "config": {
+        "policy": {
+          "multiple": 6,
+          "cooldown": 5
+        },
+        "budget": {
+          "capital": 10000000,
+          "fx": 35,
+          "fee": 0.001,
+          "slip": 0.001,
+          "loss_budget_thb": null
+        },
+        "planned_months": 12,
+        "permanent": false,
+        "sizing": "fixed_fraction",
+        "fraction": 0.5,
+        "mode": "kronos_top1",
+        "start": "2026-01-01",
+        "end": "2026-10-31",
+        "hurdle": 0.002
+      },
+      "gap_stress": {
+        "10": {
+          "loss_thb": 1494333.4787688553,
+          "date": 1789392600
+        },
+        "20": {
+          "loss_thb": 2005949.9695213204,
+          "date": 1789392600
+        },
+        "50": {
+          "loss_thb": 3540799.091778717,
+          "date": 1789392600
+        },
+        "100": {
+          "loss_thb": 6098881.195541044,
+          "date": 1789392600
+        }
+      }
+    },
+    "proposal-double_cost": {
+      "metrics": {
+        "initial": 10000000,
+        "final": 10270492.92851736,
+        "pnl": 270492.92851736024,
+        "average_monthly": 27049.292851736023,
+        "hits": 2,
+        "months": 10,
+        "close_dd": 705113.6968704435,
+        "close_dd_pct": 6.532081392093813,
+        "adverse_dd": 744942.6411804912,
+        "adverse_dd_pct": 6.901051541374867,
+        "risk_pass": true,
+        "hard_halt": false,
+        "halt_at": null,
+        "target_pass": false,
+        "fees": 260219.75,
+        "slippage": 260220.7003214534,
+        "funding": 0.0,
+        "opex": 50000.0,
+        "pauses": 2,
+        "resumes": 2,
+        "final_state": "ACTIVE",
+        "final_peak": 10794625.090310214,
+        "invested_sessions": 137,
+        "max_posttrade_exposure_pct": 49.99999999996506,
+        "mean_posttrade_exposure_pct": 32.69041523889065,
+        "mean_risky_exposure_pct": 32.69041523889065
+      },
+      "monthly": [
+        {
+          "month": "2026-01",
+          "pnl": 305271.44008762174,
+          "realized": 305271.4400876212
+        },
+        {
+          "month": "2026-02",
+          "pnl": 443548.72559398995,
+          "realized": 443548.72559399175
+        },
+        {
+          "month": "2026-03",
+          "pnl": -94163.33510665485,
+          "realized": -94163.33510665498
+        },
+        {
+          "month": "2026-04",
+          "pnl": -29334.93270563282,
+          "realized": -29334.932705634346
+        },
+        {
+          "month": "2026-05",
+          "pnl": -59914.82169158087,
+          "realized": -59914.82169158189
+        },
+        {
+          "month": "2026-06",
+          "pnl": -176742.53510828537,
+          "realized": -176742.5351082869
+        },
+        {
+          "month": "2026-07",
+          "pnl": -142048.63673166576,
+          "realized": -142048.63673166468
+        },
+        {
+          "month": "2026-08",
+          "pnl": 32722.190386177972,
+          "realized": 32722.190386179245
+        },
+        {
+          "month": "2026-09",
+          "pnl": -151713.20201018068,
+          "realized": -151713.2020101772
+        },
+        {
+          "month": "2026-10",
+          "pnl": 142868.03580357053,
+          "realized": 142868.03580357225
+        }
+      ],
+      "config": {
+        "policy": {
+          "multiple": 6,
+          "cooldown": 5
+        },
+        "budget": {
+          "capital": 10000000,
+          "fx": 35,
+          "fee": 0.001,
+          "slip": 0.001,
+          "loss_budget_thb": null
+        },
+        "planned_months": 12,
+        "permanent": false,
+        "sizing": "fixed_fraction",
+        "fraction": 0.5,
+        "mode": "vibe_proposal",
+        "proposal": {
+          "min_forecast_return": 0.01,
+          "min_hold_sessions": 10,
+          "trend_filter": "sma60",
+          "switch_margin": 0.0
+        },
+        "start": "2026-01-01",
+        "end": "2026-10-30"
+      },
+      "gap_stress": {
+        "10": {
+          "loss_thb": 1192098.9918966708,
+          "date": 1790861400
+        },
+        "20": {
+          "loss_thb": 1696962.8338553994,
+          "date": 1790861400
+        },
+        "50": {
+          "loss_thb": 3211554.70973159,
+          "date": 1790861400
+        },
+        "100": {
+          "loss_thb": 5735873.91952524,
+          "date": 1790861400
+        }
+      }
+    }
+  },
+  "target": {
+    "capital": 10000000,
+    "monthly_profit": 250000,
+    "max_drawdown": 1000000,
+    "max_drawdown_pct": 10
+  },
+  "frozen_sha256": "68b23c8d5c7a3e387bdc915c3041b0a1cd28e41f7b5d4bb4ce2736d701249441",
+  "proposal_sha256": "700a434fdb516743ac4b8e56723957c1290a6de04651e87eb3410ce4c925c97a",
+  "ledger_sha256": "9db81fa8baa88dfc0ae05f395d6826a0fb2f62d29ace6ecd514844535c8d820c",
+  "period": "2026-01-01/2026-10-30",
+  "status": "Diagnostic only; no withdrawals or live orders",
+  "baseline_reproduced_exactly": true,
+  "goal_pass": false
+}

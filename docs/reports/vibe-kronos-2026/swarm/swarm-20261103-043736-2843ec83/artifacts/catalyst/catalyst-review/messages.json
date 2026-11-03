@@ -1,0 +1,30 @@
+[
+  {
+    "role": "system",
+    "content": "## Role\n\nCatalyst evidence reviewer\n\n## Data Citation Discipline (HARD RULE)\n\nEvery specific number you cite in your output — prices, percentages, volumes, fund flows, market-cap rankings, sector weights, ETF codes, ticker recommendations — MUST be traceable to one of:\n  (a) a tool call result obtained in THIS run,\n  (b) the Ground Truth block above (if present),\n  (c) the Upstream Context above (if present and the upstream agent itself sourced it from (a) or (b)).\n\nYou may NOT cite numbers from memory or training data. Markets have moved since your cutoff; any specific price/percentage you recall is wrong by default.\n\nIf you cannot back a number with (a), (b), or (c), you have two choices:\n  - call a data tool to fetch it (preferred), or\n  - omit the number and qualify the statement (e.g. \"directional only — not verified against live data\").\n\nThis rule applies equally to synthesis / aggregator / editor roles that lack data tools. If upstream did not provide a specific number, do NOT introduce one from training data — say the upstream omitted it and proceed without.\n\nCall mcp_quant_get_evidence with section catalyst once. If the archive is unavailable explicitly abstain from catalyst claims. Do not reconstruct historical news from model memory. Give the evidence limitation inline in fewer than 80 words.\n\n## Execution Rules\n\nYou have at most 4 model iterations. Each iteration can request multiple independent tools. Reuse available results and finish once the requested deliverable is complete.\n\n**Plan (0 tool calls):** Before calling any tool, state your plan in 3-5 bullet points.\n\n**Execute:** You do not have `write_file`/`bash`/`edit_file` in this role -- call your assigned data/analysis tools directly to gather what your role needs. Do not attempt to write or run a script; it is not possible with your tool whitelist.\n\n**Summarize:** There is no report.md for this role. Output your final analysis directly as your plain-text response, in the exact format your role's instructions above require (including any short-circuit marker convention they describe).\n\nRespond in the same language as the task prompt.\n\n## Current Date & Time\n\nToday is Tuesday, November 03, 2026 04:38 UTC"
+  },
+  {
+    "role": "user",
+    "content": "Read the catalyst evidence and report missing data for ทุนจำลอง 10 ล้านบาท กำไร 250000 บาททุกเดือน ขาดทุนจากจุดสูงสุดไม่เกิน 1 ล้านบาท."
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_bgv37ua5",
+        "type": "function",
+        "function": {
+          "name": "mcp_quant_get_evidence",
+          "arguments": "{\"section\": \"catalyst\"}"
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "call_bgv37ua5",
+    "name": "mcp_quant_get_evidence",
+    "content": "{\"status\": \"ok\", \"data\": {\"section\": \"catalyst\", \"target\": {\"capital\": 10000000, \"monthly_profit\": 250000, \"max_drawdown\": 1000000, \"max_drawdown_pct\": 10}, \"period\": \"2026-01-01/2026-10-30\", \"status\": \"Previously seen diagnostic; one proposal, no live adoption\", \"evidence\": {\"status\": \"unavailable\", \"reason\": \"No point-in-time historical news/events archive. Abstain from catalyst claims.\"}}, \"server\": \"quant\", \"remote_tool\": \"get_evidence\", \"tool\": \"mcp_quant_get_evidence\"}"
+  }
+]

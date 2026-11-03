@@ -1,0 +1,28 @@
+{
+  "review_type": "Manual evidence review; not an independent LLM evaluation",
+  "raw_summaries_preserved": true,
+  "overall": "Runtime completed; narrative needs qualifications. Profit target not met.",
+  "findings": [
+    {
+      "role": "macro",
+      "source": "swarm/swarm-20261103-043736-2843ec83/artifacts/macro/macro-review/summary.md",
+      "sha256": "d29ee56c365b9f32f6d570dbf2ad21fc5a6847c9c2948601246fdcf95f174d0d",
+      "issue": "Calls end-2025 proxies current market conditions.",
+      "correction": "The data are a fixed 2025-12-31 snapshot, not current or point-in-time macro releases throughout 2026."
+    },
+    {
+      "role": "quant",
+      "source": "swarm/swarm-20261103-043736-2843ec83/artifacts/quant/quant-proposal/summary.md",
+      "sha256": "006f9205306ddf258913e47261bcbeaa0b4e5c939abbedd7bc82b2454d32aa93",
+      "issue": "Describes holding for at least ten sessions without exit qualifications.",
+      "correction": "Ten sessions limit switches only while the previous target remains eligible. Signal invalidation and risk exits need not wait. The counter tracks the target plan, not each purchase."
+    },
+    {
+      "role": "pm",
+      "source": "swarm/swarm-20261103-043736-2843ec83/artifacts/pm/test-deliver/summary.md",
+      "sha256": "63d0897957dcec67efc0b1ef27962db4ac70b3ec56bffab0372a88ca56616c19",
+      "issue": "Omits the previously seen/no-live caveat and renders baseline P&L as 972590.59.",
+      "correction": "The period is a previously seen diagnostic with no withdrawals/live orders. Baseline P&L 972590.5957039464 rounds to 972590.60 THB. All primary report values come directly from the ledger."
+    }
+  ]
+}

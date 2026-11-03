@@ -1,0 +1,1 @@
+The hypothesis is to test a strategy with a minimum forecast return of 1%, holding for at least 10 sessions, using a 60-day Simple Moving Average (SMA) trend filter, and no margin switch. This approach aims to lower turnover and confirm trends, potentially improving cost robustness. The fraction is fixed at 0.5, and no parameter revision is planned post-observation.

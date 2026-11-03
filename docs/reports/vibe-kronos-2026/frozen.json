@@ -1,0 +1,22 @@
+{
+  "created_at": "2026-11-03T04:37:35.155023+00:00",
+  "code_sha256": {
+    "quant_core/vibe_research.py": "70b1f70bc4e976a3a58ce357e77e00dc7521f7bd618d6c42c0a5da4ff01adec3",
+    "quant_core/vibe_lab.py": "c4d14c954f46a65f328baf2f468b661576a6c5e1c77e6ab4596fa53fe9dfd828",
+    "scripts/vibe_quant_mcp.py": "b3b27ef07f23909990453f0c57dc9f2739b802708cf5900f3901ace10aa7bf05",
+    "scripts/run_vibe_research.py": "fbb48fc164f2108d01af11516247c2f41f34f4028a4162cec43c7d452efaa2f2",
+    "deploy/vibe_trading/presets/quant_kronos_lab.yaml": "7c5f1470587200b44242fe2ee58258f4519e4d1b0dfe630e2f91b852bb1d2498",
+    "docs/vibe-kronos-protocol.md": "916bd1a92ef1eba80ba7419d3b2eebcd38f06c3d1e644831cdbf96478848e73c",
+    "vendor/vibe-trading.lock.json": "268d8f9a6ab15f9ffa2aa398611ff79bf966352e382734a63585e444ca8cec24",
+    "requirements/vibe.lock": "d9361582b82d5cc6c5f7e4415284a2a5427e8ed0753da97181c89aba130e9158"
+  },
+  "data_sha256": "7e54a5ae777888e4837548d4afbf3b4633c64aa3749b694997973eefaff34686",
+  "prior_report_sha256": "3ec7dbe6a617a88bc1581778a284c8cbfc24ff6e8fb6ced4e586763db0c8b150",
+  "forecasts_sha256": "063320bb5855e70f2a4418fe651a19b2ce3e0fec40ef716be549063f0840c11b",
+  "evidence_sha256": "8be56f268e1430332bc98a8ab4461b5162acbb7868ae88e1341b988d943c2fba",
+  "model": {
+    "name": "qwen2.5:7b",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e"
+  },
+  "status": "Previously seen diagnostic; one proposal, no live adoption"
+}

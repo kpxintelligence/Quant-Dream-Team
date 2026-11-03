@@ -1,0 +1,18 @@
+{
+  "id": "catalyst-review",
+  "agent_id": "catalyst",
+  "prompt_template": "Read the catalyst evidence and report missing data for {objective}.",
+  "depends_on": [],
+  "blocked_by": [],
+  "input_from": {},
+  "status": "completed",
+  "summary": "The catalyst evidence is unavailable due to the absence of a point-in-time historical news/events archive. Therefore, I cannot make any catalyst claims based on the provided data.",
+  "artifacts": [
+    "artifacts/catalyst/catalyst-review/messages.json",
+    "artifacts/catalyst/catalyst-review/summary.md"
+  ],
+  "error": null,
+  "started_at": "2026-11-03T04:37:36.100706+00:00",
+  "completed_at": "2026-11-03T04:38:23.190207+00:00",
+  "worker_iterations": 2
+}

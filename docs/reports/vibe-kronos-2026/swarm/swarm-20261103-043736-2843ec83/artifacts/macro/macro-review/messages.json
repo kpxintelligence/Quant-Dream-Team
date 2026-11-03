@@ -1,0 +1,30 @@
+[
+  {
+    "role": "system",
+    "content": "## Role\n\nMacro evidence reviewer\n\n## Data Citation Discipline (HARD RULE)\n\nEvery specific number you cite in your output — prices, percentages, volumes, fund flows, market-cap rankings, sector weights, ETF codes, ticker recommendations — MUST be traceable to one of:\n  (a) a tool call result obtained in THIS run,\n  (b) the Ground Truth block above (if present),\n  (c) the Upstream Context above (if present and the upstream agent itself sourced it from (a) or (b)).\n\nYou may NOT cite numbers from memory or training data. Markets have moved since your cutoff; any specific price/percentage you recall is wrong by default.\n\nIf you cannot back a number with (a), (b), or (c), you have two choices:\n  - call a data tool to fetch it (preferred), or\n  - omit the number and qualify the statement (e.g. \"directional only — not verified against live data\").\n\nThis rule applies equally to synthesis / aggregator / editor roles that lack data tools. If upstream did not provide a specific number, do NOT introduce one from training data — say the upstream omitted it and proceed without.\n\nCall mcp_quant_get_evidence with section macro once. Explain the scope of the price-regime proxies in fewer than 100 words. These are not vintage GDP/CPI observations. Do not invent macro facts, future events or earnings. Deliver your assessment inline; no files or additional tools are required.\n\n## Execution Rules\n\nYou have at most 4 model iterations. Each iteration can request multiple independent tools. Reuse available results and finish once the requested deliverable is complete.\n\n**Plan (0 tool calls):** Before calling any tool, state your plan in 3-5 bullet points.\n\n**Execute:** You do not have `write_file`/`bash`/`edit_file` in this role -- call your assigned data/analysis tools directly to gather what your role needs. Do not attempt to write or run a script; it is not possible with your tool whitelist.\n\n**Summarize:** There is no report.md for this role. Output your final analysis directly as your plain-text response, in the exact format your role's instructions above require (including any short-circuit marker convention they describe).\n\nRespond in the same language as the task prompt.\n\n## Current Date & Time\n\nToday is Tuesday, November 03, 2026 04:37 UTC"
+  },
+  {
+    "role": "user",
+    "content": "Read the macro evidence and report its scope for ทุนจำลอง 10 ล้านบาท กำไร 250000 บาททุกเดือน ขาดทุนจากจุดสูงสุดไม่เกิน 1 ล้านบาท."
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_w85usayz",
+        "type": "function",
+        "function": {
+          "name": "mcp_quant_get_evidence",
+          "arguments": "{\"section\": \"macro\"}"
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "call_w85usayz",
+    "name": "mcp_quant_get_evidence",
+    "content": "{\"status\": \"ok\", \"data\": {\"section\": \"macro\", \"target\": {\"capital\": 10000000, \"monthly_profit\": 250000, \"max_drawdown\": 1000000, \"max_drawdown_pct\": 10}, \"period\": \"2026-01-01/2026-10-30\", \"status\": \"Previously seen diagnostic; one proposal, no live adoption\", \"evidence\": {\"status\": \"Price proxies only; no vintage macro data\", \"proxies\": {\"SPY\": {\"asof\": \"2025-12-31\", \"momentum20\": 0.0035288297597402263, \"above_sma60\": true, \"realized_vol20\": 0.0893066443868193}, \"QQQ\": {\"asof\": \"2025-12-31\", \"momentum20\": -0.011090889552497818, \"above_sma60\": true, \"realized_vol20\": 0.13227291937264524}, \"GLD\": {\"asof\": \"2025-12-31\", \"momentum20\": 0.02342218663606821, \"above_sma60\": true, \"realized_vol20\": 0.2011536629255313}, \"TLT\": {\"asof\": \"2025-12-31\", \"momentum20\": -0.014759371690516221, \"above_sma60\": false, \"realized_vol20\": 0.0705795485008516}, \"DBC\": {\"asof\": \"2025-12-31\", \"momentum20\": 0.004020336176225436, \"above_sma60\": true, \"realized_vol20\": 0.13022005799424013}}}}, \"server\": \"quant\", \"remote_tool\": \"get_evidence\", \"tool\": \"mcp_quant_get_evidence\"}"
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "selected": "cash-0-carry",
+  "eligible": [],
+  "criterion": "Both costs positive P&L, historical risk and capacity screen pass; maximize base net P&L, then stress net P&L, lower drawdown, ID",
+  "created_at": "2026-11-03T05:39:27.760619+00:00",
+  "development_sha256": "9881f77422fd599744ba02fbc0662b9c9ad4c38c6fe3214adbf89ef13157092a",
+  "data_sha256": "cdcc422a8d6d76dd071e478421f0e4cb5bdd451b04fa21881f74961b7b431f89",
+  "frozen_sha256": "811b3b803c4ba9a321b5610a46facdc1d678db681899988e100a783c4dbdcd46"
+}

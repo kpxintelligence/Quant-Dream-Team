@@ -1,0 +1,99 @@
+{
+  "frozen_at": "2026-11-03T03:52:58.011641+00:00",
+  "code_sha256": {
+    "quant_core/kronos_research.py": "db33fdb636de3918159e010f463714f2411b40442fdf9ef468e2f4ba7f507731",
+    "quant_core/recovery_research.py": "a7af121847d6212a435980b0ecd9906b1ab23109806e0629d067f20e2b657ecd",
+    "quant_core/diversified_research.py": "98fa8697fa39fbc72f9351e86a56af62abe32fad36495950ed13dbec84e463b8",
+    "scripts/run_kronos_research.py": "5b50325acad7a93ca06e3c8b0539f594c57abae5796acd7ff809cfb8bda80550",
+    "scripts/predict_kronos_research.py": "730785cb5aadc1518eff4616e14c641ed875baf99768ebd5d570ce2a0f1975bf",
+    "docs/kronos-research-protocol.md": "d357e9d34349ebac8bb66d49ef1b475765c223453f1094c44bbbdfb8ff152bb2",
+    "requirements/kronos.lock": "182e770886ef005dfb5fc0c17bf667462b5709d46158de88c12b8dd3ea986e12",
+    "vendor/kronos/model/__init__.py": "fd7bb571b7b3904d0b683194f79a2b5dc982da13bffc448d171ed953ad767a00",
+    "vendor/kronos/model/kronos.py": "9136a827832f2c1543f9a2f51d1fadd799435fe379411b088dfb35ab780b2e71",
+    "vendor/kronos/model/module.py": "a4df669998fa8115ac219b06687abaff2fac0fce9da762007dd142038949eee5",
+    "vendor/kronos/UPSTREAM.json": "0df7379889aa8a7bcaf213e1712cedf45597342619b728536dd08153dbd3edd9"
+  },
+  "data_sha256": "7e54a5ae777888e4837548d4afbf3b4633c64aa3749b694997973eefaff34686",
+  "inputs_sha256": "dc12568571ead2b0871d19d943cefebe7a3ec7d9117da70bdecf5fd4258ce615",
+  "models": {
+    "Kronos-small": {
+      "revision": "901c26c1332695a2a8f243eb2f37243a37bea320",
+      "files": {
+        "model.safetensors": "b082dfcbd8e8c142a725c8bbb99781802f38fec81210e13479effb32b3c3e020",
+        "config.json": "5e0f6a605d5f81b5c9b559fe5cf716a1acb041c744e6f41bd05b097b7a685396",
+        "README.md": "33ba1550110c020dc30da869c91a65749009af7671dff0dce98fc0a914f3fc04"
+      }
+    },
+    "Kronos-Tokenizer-base": {
+      "revision": "0e0117387f39004a9016484a186a908917e22426",
+      "files": {
+        "model.safetensors": "59d85f6af76a2c3b8240ea06cb21db4213b4eeca053f246b23e29cf832fc6bee",
+        "config.json": "2366e7ccfec76cbc19cf3c4c1b9c5d901be336ca1e83f2d2292c9bff381b77a2",
+        "README.md": "24d59758e911d355a79608b6686610a14f649270d6d852f3d86b2a1e8232ce89"
+      }
+    }
+  },
+  "modes": [
+    "momentum",
+    "kronos_gate",
+    "kronos_top1"
+  ],
+  "fractions": [
+    0.5,
+    0.75,
+    0.99
+  ],
+  "forecast_dates": [
+    "2026-01-02",
+    "2026-01-05",
+    "2026-01-12",
+    "2026-01-20",
+    "2026-01-26",
+    "2026-02-02",
+    "2026-02-09",
+    "2026-02-17",
+    "2026-02-23",
+    "2026-03-02",
+    "2026-03-09",
+    "2026-03-16",
+    "2026-03-23",
+    "2026-03-30",
+    "2026-04-01",
+    "2026-04-06",
+    "2026-04-13",
+    "2026-04-20",
+    "2026-04-27",
+    "2026-05-01",
+    "2026-05-04",
+    "2026-05-11",
+    "2026-05-18",
+    "2026-05-26",
+    "2026-06-01",
+    "2026-06-08",
+    "2026-06-15",
+    "2026-06-22",
+    "2026-06-29",
+    "2026-07-01",
+    "2026-07-06",
+    "2026-07-13",
+    "2026-07-20",
+    "2026-07-27",
+    "2026-08-03",
+    "2026-08-10",
+    "2026-08-17",
+    "2026-08-24",
+    "2026-08-31",
+    "2026-09-01",
+    "2026-09-08",
+    "2026-09-14",
+    "2026-09-21",
+    "2026-09-28",
+    "2026-10-01",
+    "2026-10-05",
+    "2026-10-12",
+    "2026-10-19",
+    "2026-10-26"
+  ],
+  "period": "2026-01-01/2026-10-30",
+  "status": "All periods previously seen: diagnostic, no strategy selection or live activation"
+}

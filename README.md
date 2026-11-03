@@ -32,6 +32,8 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 
 **กลับเข้าเทรดหลังหยุด ช่วยรายได้หรือไม่:** [ผลและกราฟ ม.ค.–ต.ค. 2026](docs/reports/recovery-risk-2026/index.html) · [12 แบบและวิธีรันซ้ำ](docs/reports/recovery-risk-2026/README.md) · [กติกา](docs/recovery-risk-protocol.md) — ตรึง ETF เดิม แล้วคัดกฎลงทุนจากงบขาดทุนที่เหลือบนบัญชีต่อเนื่องปี 2022–2025 โดยไม่ reset HWM ข้ามปี ได้ `cushion-6-wait-5` (ไม่มี leverage) ผลปี 2026 แบบกลับเทรดกำไร **370,493.31 บาท / 10 เดือน**, เฉลี่ย **37,049.33 บาท/เดือน**, ถึงเป้า **1/10 เดือน**, adverse drawdown **800,362.28 บาท** ต่ำกว่าแบบ sizing เดียวกันแต่หยุดถาวร **255,274.19 บาท** จึง **ยังไม่เลือกใช้กฎใหม่** และ gap stress 20% ยังทำให้ loss เกิน 1 ล้านบาท ม.ค.–ก.ย. เคยดูแล้วจึงเป็น diagnostic; ตุลาคมดึงเฉพาะ ETF หลังตรึงค่าและต่อบัญชีจากกันยายนครบ 22 sessions ไม่มีการถอนเงินหรือเปลี่ยน live policy
 
+**ลอง Kronos กับกลยุทธ์เดียวและเพิ่มเงินเข้าตลาด:** [คู่มือติดตั้ง/หลักการทำงาน](docs/kronos-integration.md) · [กราฟและผล 18 กรณี](docs/reports/kronos-concentration-2026/index.html) · [สรุปบน GitHub](docs/reports/kronos-concentration-2026/README.md) — นำแกน inference จาก `shiyu-coder/Kronos` มาใช้จริงใน optional Python 3.12 environment พร้อม pinned safetensors/รุ่นโค้ด รัน 245 forecasts บน CPU ทดลอง Momentum, Kronos gate และ Kronos เลือกหนึ่ง ETF ด้วยสัดส่วนทุน 50/75/99% กรณี top-1 ที่ 50% กำไร **972,590.60 บาท / 10 เดือน**, เฉลี่ย **97,259.06 บาท/เดือน**, ถึงเป้า **2/10 เดือน**, adverse DD **776,651.60 บาท**; เมื่อ fee/slippage เท่าตัวเหลือกำไร **235,949.65 บาท** และ DD เกิน 1 ล้านบาท จึง **ยังไม่เลือกใช้เงินจริงและยังไม่ผ่านเป้ารายได้** ปี 2026 ชุดนี้เคยเห็นแล้วทั้งหมด เป็น diagnostic ไม่ใช่ unseen/forward paper ไม่มีการ fine-tune หรือเชื่อม Kronos สั่ง Hummingbot
+
 | เครื่องมือ Day Trader | ทำอะไรในกระบวนการ |
 |---|---|
 | Scanner | คัดหุ้นที่ราคาทะลุกรอบหรือเข้าเงื่อนไข → watchlist |
@@ -66,6 +68,7 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 14. [Repository และกลไกรายได้ พร้อมภาพประกอบ](docs/repositories-and-income-th.md)
 15. [Growth Portfolio: ทุน 1–5 ล้านบาท บัญชีรวม และ day-trader-skill](docs/growth-portfolio.md)
 16. [Day Trader 11 เครื่องมือใน Quant: วิธีใช้ การทำงานแต่ละตัว และผลทดสอบ](docs/day-trader-skills.md)
+17. [Kronos: โมเดลพยากรณ์ การติดตั้ง และผลทดลองใช้ทุน 50/75/99%](docs/kronos-integration.md)
 
 <a id="architecture"></a>
 ## 1. ภาพรวมและองค์ประกอบ

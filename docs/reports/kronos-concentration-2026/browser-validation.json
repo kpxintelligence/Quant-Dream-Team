@@ -1,0 +1,41 @@
+[
+  {
+    "width": 320,
+    "charts_visible": 2,
+    "no_page_overflow": true,
+    "page_errors": [],
+    "row_counts": {
+      "base": 9,
+      "cost-stress": 9,
+      "monthly": 10,
+      "forecast": 5
+    },
+    "local_links_resolve": true
+  },
+  {
+    "width": 768,
+    "charts_visible": 2,
+    "no_page_overflow": true,
+    "page_errors": [],
+    "row_counts": {
+      "base": 9,
+      "cost-stress": 9,
+      "monthly": 10,
+      "forecast": 5
+    },
+    "local_links_resolve": true
+  },
+  {
+    "width": 1440,
+    "charts_visible": 2,
+    "no_page_overflow": true,
+    "page_errors": [],
+    "row_counts": {
+      "base": 9,
+      "cost-stress": 9,
+      "monthly": 10,
+      "forecast": 5
+    },
+    "local_links_resolve": true
+  }
+]

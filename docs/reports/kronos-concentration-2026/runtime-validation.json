@@ -1,0 +1,16 @@
+{
+  "device": "cpu",
+  "checks": [
+    {
+      "name": "upstream_greedy_regression_256",
+      "passed": true,
+      "max_relative_error": 1.1007954299202538e-06
+    },
+    {
+      "name": "upstream_greedy_regression_512",
+      "passed": true,
+      "max_relative_error": 7.02944873864908e-07
+    }
+  ],
+  "note": "Numerical compatibility checks, not profit validation"
+}

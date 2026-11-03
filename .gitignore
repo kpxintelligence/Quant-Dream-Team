@@ -11,6 +11,7 @@
 # Virtual environments & caches
 .venv/
 .venv-freqtrade/
+.venv-kronos/
 venv/
 __pycache__/
 *.pyc

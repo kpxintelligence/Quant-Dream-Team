@@ -1,0 +1,507 @@
+{
+  "created_at": "2026-11-03T07:27:19.896537+00:00",
+  "code_sha256": {
+    "quant_core/capital_liquidity_research.py": "a8e27b8cfc72d6ba203800d351e4518229719b09668e5e4c0d3e4fd27b63c404",
+    "scripts/run_capital_liquidity_research.py": "27d7d058cfbfec991fbf5e4d7e175d33254729105b3ff430a7238903df0c1a31",
+    "scripts/validate_capital_liquidity_research.py": "d272c2999fe2a5a5e2a1d7641e0d459470fbca563c87e0a06df7adf10641ffe6",
+    "docs/capital-liquidity-research-protocol.md": "8ce63bec19bf9643b977841dfa5a49b347f71d3b1ad1df5ee5b33cb337a5d694",
+    "quant_core/capital_research.py": "6361564ce748858793f3821f778c434f25c4cf53dd800e6ae479fde821582d33",
+    "scripts/run_capital_research.py": "cfe7f78cbd91fbda31fe1db01c2c5c431528eee1fb7782b1d29f7b5b8386723f",
+    "scripts/validate_capital_research.py": "de84334b4d6b1594e4c4b2ab7e4c40b8115277585bab08de03d067619f0b92f3",
+    "docs/capital-research-protocol.md": "832162c5330d574da083d0aff2672dfd18101c15125360e5957d78fe0eb39354",
+    "quant_core/etf_research.py": "feff781774a7397bd5d99238c1fece3d55475a24d91e90580ba34c299a1ce108",
+    "quant_core/recovery_research.py": "a7af121847d6212a435980b0ecd9906b1ab23109806e0629d067f20e2b657ecd",
+    "quant_core/diversified_research.py": "98fa8697fa39fbc72f9351e86a56af62abe32fad36495950ed13dbec84e463b8",
+    "quant_core/kronos_research.py": "db33fdb636de3918159e010f463714f2411b40442fdf9ef468e2f4ba7f507731",
+    "scripts/fetch_etf_history.py": "6ae2d2d9e50c16fe66d2037062a3d8f2b9b946183fa8e93e2c12e94c6b259914",
+    "scripts/fetch_dream_team_history.py": "8c462211786314a914a70471368b7d89ffa92d4f493f212e0ee7a1e62d5276ba",
+    "requirements/test.lock": "7a088b084aa8fbbddf3d71b373115e31a7bf6f17965bb42c3bdf4b1ef4088b80"
+  },
+  "data_sha256": "cdcc422a8d6d76dd071e478421f0e4cb5bdd451b04fa21881f74961b7b431f89",
+  "holding_adv_fraction": 0.009,
+  "predecessor_development_sha256": "9881f77422fd599744ba02fbc0662b9c9ad4c38c6fe3214adbf89ef13157092a",
+  "budget": {
+    "capital": 50000000,
+    "loss_budget_thb": 5000000,
+    "fx": 35,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "monthly_opex_thb": 5000
+  },
+  "grid": [
+    {
+      "rule": "spy",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "spy",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "jepi",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "balanced",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "multi-126-2",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-1",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-63-3",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-1",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "sector-126-3",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.1,
+      "mode": "carry"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.1,
+      "mode": "monthly"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.25,
+      "mode": "carry"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.25,
+      "mode": "monthly"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.5,
+      "mode": "carry"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.5,
+      "mode": "monthly"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.75,
+      "mode": "carry"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.75,
+      "mode": "monthly"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.99,
+      "mode": "carry"
+    },
+    {
+      "rule": "qqq",
+      "fraction": 0.99,
+      "mode": "monthly"
+    },
+    {
+      "rule": "sgov",
+      "fraction": 0,
+      "mode": "carry"
+    },
+    {
+      "rule": "sgov",
+      "fraction": 0,
+      "mode": "monthly"
+    },
+    {
+      "rule": "cash",
+      "fraction": 0,
+      "mode": "carry"
+    }
+  ],
+  "costs": {
+    "base": 0.0005,
+    "double_cost": 0.001
+  },
+  "development": "2022-01-01/2025-12-31 continuous 48 months",
+  "diagnostic": "2026-01-01/2026-10-30 fresh capital, previously seen data",
+  "objective": "Maximum net profit among risk-eligible candidates; no monthly income constraint",
+  "risk_basis": "Absolute THB1m retained unless user explicitly changes it; no approval inferred from capital",
+  "status": "Offline study; fixed USD/THB 35; no tax, FX hedge, withdrawals, live orders or new AI inference"
+}

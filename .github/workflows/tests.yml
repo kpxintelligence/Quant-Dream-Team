@@ -27,6 +27,7 @@ jobs:
       - run: python tests/test_vibe_report_browser.py
       - run: python tests/test_etf_report_browser.py
       - run: python tests/test_capital_report_browser.py
+      - run: python tests/test_capital_report_browser.py --report-directory docs/reports/capital-50m-risk5m-2026
   freqtrade-compatibility:
     runs-on: ubuntu-latest
     steps:

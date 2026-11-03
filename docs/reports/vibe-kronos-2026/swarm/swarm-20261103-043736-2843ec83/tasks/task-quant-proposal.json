@@ -1,0 +1,18 @@
+{
+  "id": "quant-proposal",
+  "agent_id": "quant",
+  "prompt_template": "Read quant evidence, then submit one complete frozen hypothesis for {objective}.",
+  "depends_on": [],
+  "blocked_by": [],
+  "input_from": {},
+  "status": "completed",
+  "summary": "The hypothesis is to test a strategy with a minimum forecast return of 1%, holding for at least 10 sessions, using a 60-day Simple Moving Average (SMA) trend filter, and no margin switch. This approach aims to lower turnover and confirm trends, potentially improving cost robustness. The fraction is fixed at 0.5, and no parameter revision is planned post-observation.",
+  "artifacts": [
+    "artifacts/quant/quant-proposal/messages.json",
+    "artifacts/quant/quant-proposal/summary.md"
+  ],
+  "error": null,
+  "started_at": "2026-11-03T04:37:36.101131+00:00",
+  "completed_at": "2026-11-03T04:38:23.190896+00:00",
+  "worker_iterations": 3
+}

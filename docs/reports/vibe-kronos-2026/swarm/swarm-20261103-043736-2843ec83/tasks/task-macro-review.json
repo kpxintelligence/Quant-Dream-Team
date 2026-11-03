@@ -1,0 +1,18 @@
+{
+  "id": "macro-review",
+  "agent_id": "macro",
+  "prompt_template": "Read the macro evidence and report its scope for {objective}.",
+  "depends_on": [],
+  "blocked_by": [],
+  "input_from": {},
+  "status": "completed",
+  "summary": "The macro evidence provided includes price-regime proxies for the period from 2026-01-01 to 2026-10-30. These proxies are based on the performance metrics of SPY, QQQ, GLD, TLT, and DBC as of 2025-12-31, such as 20-period momentum, whether they are above a 60-period simple moving average, and realized volatility over 20 periods. These proxies are not vintage GDP/CPI observations but rather current market conditions. There is no live macro data available for this period.",
+  "artifacts": [
+    "artifacts/macro/macro-review/messages.json",
+    "artifacts/macro/macro-review/summary.md"
+  ],
+  "error": null,
+  "started_at": "2026-11-03T04:37:36.100137+00:00",
+  "completed_at": "2026-11-03T04:38:23.187966+00:00",
+  "worker_iterations": 2
+}

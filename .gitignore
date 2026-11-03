@@ -12,6 +12,7 @@
 .venv/
 .venv-freqtrade/
 .venv-kronos/
+.venv-vibe/
 venv/
 __pycache__/
 *.pyc
@@ -39,3 +40,7 @@ auth-bootstrap.csv
 
 # Private day-trader workspace, separate from the pinned vendor/ source.
 /trader/
+
+# Local research runtime state; retain shareable agent traces and reports.
+/docs/reports/vibe-kronos-2026/*.lock
+/docs/reports/vibe-kronos-2026/runtime/

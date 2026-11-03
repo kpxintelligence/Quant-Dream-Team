@@ -1,0 +1,41 @@
+{
+  "checked_at": "2026-11-03T04:46:57.953080+00:00",
+  "checks": {
+    "baseline-base": {
+      "events": 158,
+      "marks": 836,
+      "decisions": 111,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "proposal-base": {
+      "events": 124,
+      "marks": 836,
+      "decisions": 96,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "baseline-double_cost": {
+      "events": 140,
+      "marks": 836,
+      "decisions": 92,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "proposal-double_cost": {
+      "events": 124,
+      "marks": 836,
+      "decisions": 96,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    }
+  },
+  "baseline_reproduced_exactly": true,
+  "same_signal_plans_in_cost_stress": true,
+  "run_card_sha256": "dca0090e376f05e4cc7e9f9d6ba66c6ae3bd216ad226986a85dffd2cdb580cdc",
+  "validator_sha256": "23c0d8c0a0e0ab0c4bbde95459f27591186d5a14b56a3baca4048cff9370970b"
+}

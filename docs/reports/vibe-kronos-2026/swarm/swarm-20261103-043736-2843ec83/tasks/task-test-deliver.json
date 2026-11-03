@@ -1,0 +1,22 @@
+{
+  "id": "test-deliver",
+  "agent_id": "pm",
+  "prompt_template": "Call the frozen backtest and summarize the measured result for {objective}.",
+  "depends_on": [
+    "risk-review"
+  ],
+  "blocked_by": [],
+  "input_from": {
+    "risk": "risk-review"
+  },
+  "status": "completed",
+  "summary": "The backtest results for the hypothesis versus the baseline, with both cost levels, are as follows:\n\n- **Baseline (Base Cost)**:\n  - Total P&L: 972,590.59 THB\n  - Average Monthly P&L: 97,259.06 THB\n  - Hits: 2\n  - Adverse Drawdown: 776,651.60 THB\n  - Fees: 186,764.90 THB\n  - Slippage: 186,767.10 THB\n  - Risk Pass: True\n\n- **Proposal (Base Cost)**:\n  - Total P&L: 531,897.57 THB\n  - Average Monthly P&L: 53,189.76 THB\n  - Hits: 2\n  - Adverse Drawdown: 565,131.92 THB\n  - Fees: 131,749.10 THB\n  - Slippage: 131,749.84 THB\n  - Risk Pass: True\n\n- **Baseline (Double Cost)**:\n  - Total P&L: 235,949.65 THB\n  - Average Monthly P&L: 23,594.97 THB\n  - Hits: 2\n  - Adverse Drawdown: 1,001,908.14 THB\n  - Fees: 333,489.45 THB\n  - Slippage: 333,488.83 THB\n  - Risk Pass: False\n\n- **Proposal (Double Cost)**:\n  - Total P&L: 270,492.93 THB\n  - Average Monthly P&L: 27,049.29 THB\n  - Hits: 2\n  - Adverse Drawdown: 744,942.64 THB\n  - Fees: 260,219.75 THB\n  - Slippage: 260,220.70 THB\n  - Risk Pass: True\n\nThe goal_pass is false for both the proposal and baseline at base cost levels. The hypothesis does not meet the monthly profit target of 250,000 THB consistently.",
+  "artifacts": [
+    "artifacts/pm/test-deliver/messages.json",
+    "artifacts/pm/test-deliver/summary.md"
+  ],
+  "error": null,
+  "started_at": "2026-11-03T04:38:40.772741+00:00",
+  "completed_at": "2026-11-03T04:39:21.056173+00:00",
+  "worker_iterations": 2
+}

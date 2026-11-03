@@ -1,0 +1,22 @@
+{
+  "checked_at": "2026-11-03T04:48:52.229539+00:00",
+  "python": "3.12.13",
+  "package": "0.1.18",
+  "command": "uv pip install --python .venv-vibe/bin/python -r requirements/vibe.lock",
+  "origin": {
+    "url": "https://github.com/HKUDS/Vibe-Trading.git",
+    "vcs_info": {
+      "vcs": "git",
+      "commit_id": "2ac20879389f0e0104b59ad2f2076db75cd41fb2",
+      "requested_revision": "2ac20879389f0e0104b59ad2f2076db75cd41fb2"
+    }
+  },
+  "verified_upstream_files": {
+    "agent/src/swarm/runtime.py": "4aeae38d4914ce1b47269277f898aed2fa5c6bc38393da46e79e157a320c6049",
+    "agent/src/swarm/worker.py": "4e2d38722f591cfa9b2d23ca97f627c478cf0561cb672eb1febbcc19ceccadcd",
+    "agent/src/swarm/presets.py": "dcc0ea1419f77faf4b7ec97477279e7b14bce985edacafea1fee6e15050e063b",
+    "agent/src/providers/chat.py": "2e84a8da6c2a2f4afd951ea17ff2bbcf6ef391819150a65143e5223dda9f8235",
+    "agent/src/providers/llm.py": "43fc3d78acc968f64457ebfdb725cd5d52722e052d51a6d70939cc63fb2b1bee",
+    "agent/src/tools/mcp.py": "0683b8e7d7f2ad859f8134c046c90b83b855ce6a0db2c88161876a02db920ced"
+  }
+}

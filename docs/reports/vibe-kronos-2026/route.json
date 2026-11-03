@@ -1,0 +1,139 @@
+{
+  "name": "quant_kronos_lab",
+  "title": "Quant Kronos research committee",
+  "description": "One evidence-grounded hypothesis, frozen backtest and cost/risk review.",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "variables": [
+    "objective"
+  ],
+  "used_variables": [
+    "objective"
+  ],
+  "agents": [
+    {
+      "id": "macro",
+      "role": "Macro evidence reviewer",
+      "tools": [
+        "mcp_quant_get_evidence"
+      ],
+      "skills": [
+        "qdt_snapshot_only"
+      ]
+    },
+    {
+      "id": "catalyst",
+      "role": "Catalyst evidence reviewer",
+      "tools": [
+        "mcp_quant_get_evidence"
+      ],
+      "skills": [
+        "qdt_snapshot_only"
+      ]
+    },
+    {
+      "id": "quant",
+      "role": "Quant hypothesis designer",
+      "tools": [
+        "mcp_quant_get_evidence",
+        "mcp_quant_submit_policy"
+      ],
+      "skills": [
+        "qdt_snapshot_only"
+      ]
+    },
+    {
+      "id": "risk",
+      "role": "Independent risk reviewer",
+      "tools": [
+        "mcp_quant_get_evidence"
+      ],
+      "skills": [
+        "qdt_snapshot_only"
+      ]
+    },
+    {
+      "id": "pm",
+      "role": "Research test and delivery lead",
+      "tools": [
+        "mcp_quant_run_backtest"
+      ],
+      "skills": [
+        "qdt_snapshot_only"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "macro-review",
+      "agent_id": "macro",
+      "depends_on": [],
+      "input_from": {}
+    },
+    {
+      "id": "catalyst-review",
+      "agent_id": "catalyst",
+      "depends_on": [],
+      "input_from": {}
+    },
+    {
+      "id": "quant-proposal",
+      "agent_id": "quant",
+      "depends_on": [],
+      "input_from": {}
+    },
+    {
+      "id": "risk-review",
+      "agent_id": "risk",
+      "depends_on": [
+        "macro-review",
+        "catalyst-review",
+        "quant-proposal"
+      ],
+      "input_from": {
+        "macro": "macro-review",
+        "catalyst": "catalyst-review",
+        "quant": "quant-proposal"
+      }
+    },
+    {
+      "id": "test-deliver",
+      "agent_id": "pm",
+      "depends_on": [
+        "risk-review"
+      ],
+      "input_from": {
+        "risk": "risk-review"
+      }
+    }
+  ],
+  "layers": [
+    [
+      {
+        "task_id": "macro-review",
+        "agent_id": "macro"
+      },
+      {
+        "task_id": "catalyst-review",
+        "agent_id": "catalyst"
+      },
+      {
+        "task_id": "quant-proposal",
+        "agent_id": "quant"
+      }
+    ],
+    [
+      {
+        "task_id": "risk-review",
+        "agent_id": "risk"
+      }
+    ],
+    [
+      {
+        "task_id": "test-deliver",
+        "agent_id": "pm"
+      }
+    ]
+  ]
+}

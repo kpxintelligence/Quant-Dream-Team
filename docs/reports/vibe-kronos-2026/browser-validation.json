@@ -1,0 +1,44 @@
+[
+  {
+    "width": 320,
+    "chart_visible": true,
+    "no_page_overflow": true,
+    "row_counts": {
+      "cases": 4,
+      "monthly": 10,
+      "costs": 4,
+      "gaps": 4,
+      "roles": 5
+    },
+    "page_errors": [],
+    "local_links_resolve": true
+  },
+  {
+    "width": 768,
+    "chart_visible": true,
+    "no_page_overflow": true,
+    "row_counts": {
+      "cases": 4,
+      "monthly": 10,
+      "costs": 4,
+      "gaps": 4,
+      "roles": 5
+    },
+    "page_errors": [],
+    "local_links_resolve": true
+  },
+  {
+    "width": 1440,
+    "chart_visible": true,
+    "no_page_overflow": true,
+    "row_counts": {
+      "cases": 4,
+      "monthly": 10,
+      "costs": 4,
+      "gaps": 4,
+      "roles": 5
+    },
+    "page_errors": [],
+    "local_links_resolve": true
+  }
+]

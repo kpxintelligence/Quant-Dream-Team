@@ -1,0 +1,26 @@
+{
+  "id": "risk-review",
+  "agent_id": "risk",
+  "prompt_template": "Read risk evidence and review the frozen hypothesis for {objective}.",
+  "depends_on": [
+    "macro-review",
+    "catalyst-review",
+    "quant-proposal"
+  ],
+  "blocked_by": [],
+  "input_from": {
+    "macro": "macro-review",
+    "catalyst": "catalyst-review",
+    "quant": "quant-proposal"
+  },
+  "status": "completed",
+  "summary": "The risk evidence for the hypothesis with a target of 10 million Thai Baht capital, a monthly profit target of 250,000 Thai Baht, and a maximum drawdown of 1,000,000 Thai Baht is as follows:\n\n- **Frozen Proposal**: \n  - Minimum forecast return: 1%\n  - Minimum holding sessions: 10\n  - Trend filter: 60-day Simple Moving Average (SMA)\n  - Margin switch: No\n\n- **Fixed Parameters**:\n  - Fraction: 0.5\n  - Max drawdown (THB): 1,000,000\n  - Max drawdown (pct): 10%\n  - Monthly profit target: 250,000 THB\n  - Leverage: No\n  - Fee: 0.05%\n  - Slippage: 0.05%\n  - Stress multiplier: 2\n  - Operational expenses (THB/month): 5,000\n  - FX rate: 35\n  - Withdrawals: No\n\n- **Limitations**:\n  - Stops do not cap gap losses.\n  - No taxes, real FX, order-book impact, or live fills.\n\nThis hypothesis is a research proposal and not a live order. The evidence is based on the period from 2026-01-01 to 2026-10-30. The hypothesis needs backtesting, cost stress testing, and new data to validate its live suitability. Catalyst evidence is unavailable due to the absence of a point-in-time historical news/events archive.",
+  "artifacts": [
+    "artifacts/risk/risk-review/messages.json",
+    "artifacts/risk/risk-review/summary.md"
+  ],
+  "error": null,
+  "started_at": "2026-11-03T04:38:23.192284+00:00",
+  "completed_at": "2026-11-03T04:38:40.769538+00:00",
+  "worker_iterations": 2
+}

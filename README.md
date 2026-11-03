@@ -34,6 +34,8 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 
 **ลอง Kronos กับกลยุทธ์เดียวและเพิ่มเงินเข้าตลาด:** [คู่มือติดตั้ง/หลักการทำงาน](docs/kronos-integration.md) · [กราฟและผล 18 กรณี](docs/reports/kronos-concentration-2026/index.html) · [สรุปบน GitHub](docs/reports/kronos-concentration-2026/README.md) — นำแกน inference จาก `shiyu-coder/Kronos` มาใช้จริงใน optional Python 3.12 environment พร้อม pinned safetensors/รุ่นโค้ด รัน 245 forecasts บน CPU ทดลอง Momentum, Kronos gate และ Kronos เลือกหนึ่ง ETF ด้วยสัดส่วนทุน 50/75/99% กรณี top-1 ที่ 50% กำไร **972,590.60 บาท / 10 เดือน**, เฉลี่ย **97,259.06 บาท/เดือน**, ถึงเป้า **2/10 เดือน**, adverse DD **776,651.60 บาท**; เมื่อ fee/slippage เท่าตัวเหลือกำไร **235,949.65 บาท** และ DD เกิน 1 ล้านบาท จึง **ยังไม่เลือกใช้เงินจริงและยังไม่ผ่านเป้ารายได้** ปี 2026 ชุดนี้เคยเห็นแล้วทั้งหมด เป็น diagnostic ไม่ใช่ unseen/forward paper ไม่มีการ fine-tune หรือเชื่อม Kronos สั่ง Hummingbot
 
+**ทดลอง Vibe-Trading + Kronos ตามแนวทางทีมวิจัย:** [ติดตั้งและบทบาททั้ง 5](docs/vibe-kronos-integration.md) · [รายงานพร้อมกราฟ](docs/reports/vibe-kronos-2026/index.html) · [สรุปบน GitHub](docs/reports/vibe-kronos-2026/README.md) — รัน SwarmRuntime ของ HKUDS/Vibe-Trading จริงผ่าน Qwen 2.5 7B ในเครื่อง ให้ Quant เสนอกฎหนึ่งชุดแล้วตรึงก่อนทดสอบ ใช้ Kronos forecasts เดิม 245 ชุด กฎ forecast >1% + SMA60 + จำกัดการสลับ 10 sessions ทำกำไร **531,897.57 บาท / 10 เดือน**, เฉลี่ย **53,189.76 บาท/เดือน**, ถึงเป้า **2/10 เดือน**, adverse DD **565,131.92 บาท**; ต้นทุนเท่าตัวเฉลี่ย **27,049.29 บาท/เดือน**, DD **744,942.64 บาท** ลดความเสี่ยงย้อนหลังแต่กำไรปกติต่ำกว่าเดิม ยังไม่ผ่านเป้ารายได้ และ gap stress ยังเกินกรอบ 1 ล้านบาทได้ ข้อมูลปี 2026 เคยเห็นแล้ว ไม่ใช่ unseen/forward paper ห้าบทบาทใช้โมเดลเดียวกัน ไม่ใช่การทดสอบทุกตลาด/Web UI/Shadow Account หรือส่งคำสั่งเงินจริง
+
 | เครื่องมือ Day Trader | ทำอะไรในกระบวนการ |
 |---|---|
 | Scanner | คัดหุ้นที่ราคาทะลุกรอบหรือเข้าเงื่อนไข → watchlist |
@@ -69,6 +71,7 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 15. [Growth Portfolio: ทุน 1–5 ล้านบาท บัญชีรวม และ day-trader-skill](docs/growth-portfolio.md)
 16. [Day Trader 11 เครื่องมือใน Quant: วิธีใช้ การทำงานแต่ละตัว และผลทดสอบ](docs/day-trader-skills.md)
 17. [Kronos: โมเดลพยากรณ์ การติดตั้ง และผลทดลองใช้ทุน 50/75/99%](docs/kronos-integration.md)
+18. [Vibe-Trading + Kronos: ทีมวิจัยในเครื่อง หลักฐาน และผลเทียบกลยุทธ์เดิม](docs/vibe-kronos-integration.md)
 
 <a id="architecture"></a>
 ## 1. ภาพรวมและองค์ประกอบ

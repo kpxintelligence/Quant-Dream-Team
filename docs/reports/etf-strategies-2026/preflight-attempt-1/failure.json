@@ -1,0 +1,18 @@
+{
+  "stage": "Data validation before any strategy evaluation",
+  "error": "Invalid adjusted OHLCV",
+  "cause": "Two inherited warmup bars have machine-roundoff bound differences",
+  "rows": [
+    {
+      "symbol": "TLT",
+      "date": "2021-07-02",
+      "relative_error": 1.176403178087977e-16
+    },
+    {
+      "symbol": "DBC",
+      "date": "2021-03-08",
+      "relative_error": 1.1917488328527726e-16
+    }
+  ],
+  "resolution": "Retain original prices; document a relative 1e-12 validation tolerance. Refreeze before fetching/evaluation; no strategy parameters changed."
+}

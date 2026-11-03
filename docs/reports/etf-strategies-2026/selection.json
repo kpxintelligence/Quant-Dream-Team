@@ -1,0 +1,130 @@
+{
+  "frozen_at": "2026-11-03T05:05:49.368529+00:00",
+  "selected": "multi-126-2-50",
+  "diagnostic": "multi-126-2-50",
+  "eligible": [
+    "multi-126-2-50"
+  ],
+  "ranking": [
+    "multi-126-2-50",
+    "sector-126-1-75",
+    "multi-126-2-75",
+    "multi-126-2-99",
+    "sector-63-1-75",
+    "spy-99",
+    "sector-126-3-75",
+    "balanced-50",
+    "sector-126-3-50",
+    "sector-63-1-50",
+    "sector-63-3-50",
+    "sector-63-3-75",
+    "balanced-99",
+    "sector-126-1-50",
+    "jepi-50",
+    "balanced-75",
+    "spy-75",
+    "sector-126-3-99",
+    "spy-50",
+    "jepi-99",
+    "sector-63-3-99",
+    "sector-126-1-99",
+    "sector-63-1-99",
+    "jepi-75"
+  ],
+  "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID",
+  "family_picks": {
+    "spy": {
+      "selected": "CASH",
+      "diagnostic": "spy-99",
+      "eligible": [],
+      "ranking": [
+        "spy-99",
+        "spy-75",
+        "spy-50"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    },
+    "jepi": {
+      "selected": "CASH",
+      "diagnostic": "jepi-50",
+      "eligible": [],
+      "ranking": [
+        "jepi-50",
+        "jepi-99",
+        "jepi-75"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    },
+    "balanced": {
+      "selected": "CASH",
+      "diagnostic": "balanced-50",
+      "eligible": [],
+      "ranking": [
+        "balanced-50",
+        "balanced-99",
+        "balanced-75"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    },
+    "multi-126-2": {
+      "selected": "multi-126-2-50",
+      "diagnostic": "multi-126-2-50",
+      "eligible": [
+        "multi-126-2-50"
+      ],
+      "ranking": [
+        "multi-126-2-50",
+        "multi-126-2-75",
+        "multi-126-2-99"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    },
+    "sector-63-1": {
+      "selected": "CASH",
+      "diagnostic": "sector-63-1-75",
+      "eligible": [],
+      "ranking": [
+        "sector-63-1-75",
+        "sector-63-1-50",
+        "sector-63-1-99"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    },
+    "sector-63-3": {
+      "selected": "CASH",
+      "diagnostic": "sector-63-3-50",
+      "eligible": [],
+      "ranking": [
+        "sector-63-3-50",
+        "sector-63-3-75",
+        "sector-63-3-99"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    },
+    "sector-126-1": {
+      "selected": "CASH",
+      "diagnostic": "sector-126-1-75",
+      "eligible": [],
+      "ranking": [
+        "sector-126-1-75",
+        "sector-126-1-50",
+        "sector-126-1-99"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    },
+    "sector-126-3": {
+      "selected": "CASH",
+      "diagnostic": "sector-126-3-75",
+      "eligible": [],
+      "ranking": [
+        "sector-126-3-75",
+        "sector-126-3-50",
+        "sector-126-3-99"
+      ],
+      "criterion": "Both costs: risk pass, positive P&L; then worst-cost hits, P&L, ID"
+    }
+  },
+  "development_sha256": "8859dc2e828fc7518dd79a9b854d476bfead2d9122dd5e4b2201ac2307684eaa",
+  "data_sha256": "cdcc422a8d6d76dd071e478421f0e4cb5bdd451b04fa21881f74961b7b431f89",
+  "frozen_sha256": "1aa1464523d05400c8b2f87a81bd8fb0b580ad0984a97729b94eca79611c17e8"
+}

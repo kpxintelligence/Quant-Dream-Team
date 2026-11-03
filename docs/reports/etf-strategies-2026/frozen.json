@@ -1,0 +1,98 @@
+{
+  "frozen_at": "2026-11-03T05:05:34.403731+00:00",
+  "code_sha256": {
+    "quant_core/etf_research.py": "feff781774a7397bd5d99238c1fece3d55475a24d91e90580ba34c299a1ce108",
+    "scripts/run_etf_research.py": "2614390aa4d1541edfeebbf59db70e0dac39bca9c1e52bd525ae02dfbdbad67f",
+    "scripts/fetch_etf_history.py": "6ae2d2d9e50c16fe66d2037062a3d8f2b9b946183fa8e93e2c12e94c6b259914",
+    "scripts/validate_etf_research.py": "6a3ff81faf1004d6588ddca7e5768236b7fe63892f27c2684a01b93f3b9ea086",
+    "docs/etf-research-protocol.md": "9197235bc0cfec376ad78f7bd36bff128f0c6e215fb02db873ada1c0f3221f02",
+    "quant_core/kronos_research.py": "db33fdb636de3918159e010f463714f2411b40442fdf9ef468e2f4ba7f507731",
+    "quant_core/recovery_research.py": "a7af121847d6212a435980b0ecd9906b1ab23109806e0629d067f20e2b657ecd",
+    "quant_core/diversified_research.py": "98fa8697fa39fbc72f9351e86a56af62abe32fad36495950ed13dbec84e463b8",
+    "scripts/validate_kronos_research.py": "23c0d8c0a0e0ab0c4bbde95459f27591186d5a14b56a3baca4048cff9370970b",
+    "scripts/fetch_dream_team_history.py": "8c462211786314a914a70471368b7d89ffa92d4f493f212e0ee7a1e62d5276ba",
+    "requirements/test.lock": "7a088b084aa8fbbddf3d71b373115e31a7bf6f17965bb42c3bdf4b1ef4088b80"
+  },
+  "base_data_sha256": "7e54a5ae777888e4837548d4afbf3b4633c64aa3749b694997973eefaff34686",
+  "universe": [
+    "SPY",
+    "QQQ",
+    "GLD",
+    "TLT",
+    "DBC",
+    "SGOV",
+    "XLB",
+    "XLC",
+    "XLE",
+    "XLF",
+    "XLI",
+    "XLK",
+    "XLP",
+    "XLRE",
+    "XLU",
+    "XLV",
+    "XLY",
+    "IWM",
+    "JEPI"
+  ],
+  "strategies": [
+    {
+      "family": "spy",
+      "window": 0,
+      "count": 0
+    },
+    {
+      "family": "jepi",
+      "window": 0,
+      "count": 0
+    },
+    {
+      "family": "balanced",
+      "window": 0,
+      "count": 0
+    },
+    {
+      "family": "multi",
+      "window": 126,
+      "count": 2
+    },
+    {
+      "family": "sector",
+      "window": 63,
+      "count": 1
+    },
+    {
+      "family": "sector",
+      "window": 63,
+      "count": 3
+    },
+    {
+      "family": "sector",
+      "window": 126,
+      "count": 1
+    },
+    {
+      "family": "sector",
+      "window": 126,
+      "count": 3
+    }
+  ],
+  "fractions": [
+    0.5,
+    0.75,
+    0.99
+  ],
+  "costs": {
+    "base": 0.0005,
+    "double_cost": 0.001
+  },
+  "development": "2022-01-01/2025-12-31 continuous",
+  "diagnostic": "2026-01-01/2026-10-30 fresh account",
+  "target": {
+    "capital": 10000000,
+    "monthly_profit": 250000,
+    "max_drawdown": 1000000,
+    "max_drawdown_pct": 10
+  },
+  "status": "Previously seen 2026; no live orders or withdrawals"
+}

@@ -36,6 +36,8 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 
 **ทดลอง Vibe-Trading + Kronos ตามแนวทางทีมวิจัย:** [ติดตั้งและบทบาททั้ง 5](docs/vibe-kronos-integration.md) · [รายงานพร้อมกราฟ](docs/reports/vibe-kronos-2026/index.html) · [สรุปบน GitHub](docs/reports/vibe-kronos-2026/README.md) — รัน SwarmRuntime ของ HKUDS/Vibe-Trading จริงผ่าน Qwen 2.5 7B ในเครื่อง ให้ Quant เสนอกฎหนึ่งชุดแล้วตรึงก่อนทดสอบ ใช้ Kronos forecasts เดิม 245 ชุด กฎ forecast >1% + SMA60 + จำกัดการสลับ 10 sessions ทำกำไร **531,897.57 บาท / 10 เดือน**, เฉลี่ย **53,189.76 บาท/เดือน**, ถึงเป้า **2/10 เดือน**, adverse DD **565,131.92 บาท**; ต้นทุนเท่าตัวเฉลี่ย **27,049.29 บาท/เดือน**, DD **744,942.64 บาท** ลดความเสี่ยงย้อนหลังแต่กำไรปกติต่ำกว่าเดิม ยังไม่ผ่านเป้ารายได้ และ gap stress ยังเกินกรอบ 1 ล้านบาทได้ ข้อมูลปี 2026 เคยเห็นแล้ว ไม่ใช่ unseen/forward paper ห้าบทบาทใช้โมเดลเดียวกัน ไม่ใช่การทดสอบทุกตลาด/Web UI/Shadow Account หรือส่งคำสั่งเงินจริง
 
+**ลอง ETF เพิ่ม 19 กอง / 24 configurations:** [หลักการทำงานและรันซ้ำ](docs/etf-strategies.md) · [รายงานพร้อมกราฟ](docs/reports/etf-strategies-2026/index.html) · [สรุปบน GitHub](docs/reports/etf-strategies-2026/README.md) — เปรียบเทียบ SPY, JEPI, พอร์ตผสม, multi-asset และ 11-sector rotation ที่ cap 50/75/99% ตัวที่คัดจากบัญชีต่อเนื่องปี 2022–2025 (`multi-126-2-50`) ขาดทุน **216,330.12 บาท** ใน ม.ค.–ต.ค. 2026 และ DD **1,018,649.71 บาท** จน hard halt ส่วนตัวเด่นเมื่อเลือกหลังเห็นปี 2026 (`sector-63-3-99`) กำไรรวม **1,204,585.96 บาท**, เฉลี่ย **120,458.60 บาท/เดือน**, ถึงเป้า **3/10 เดือน**; ต้นทุนเท่าตัวเฉลี่ย **94,791.81 บาท/เดือน** แต่ตัวนี้ไม่ผ่านช่วงพัฒนาเดิม จึงยังไม่เปลี่ยน selection หรือใช้เงินจริง **ไม่มีแบบใดผ่านเป้ากำไรทุกเดือน** ผลเป็น total return ไม่ใช่เงินปันผล/เงินถอนจริง และปี 2026 เป็น diagnostic ที่เคยเห็นแล้ว
+
 | เครื่องมือ Day Trader | ทำอะไรในกระบวนการ |
 |---|---|
 | Scanner | คัดหุ้นที่ราคาทะลุกรอบหรือเข้าเงื่อนไข → watchlist |
@@ -72,6 +74,7 @@ Quant Dream Team ใช้แนวคิด **Barbell**: แยกการเ�
 16. [Day Trader 11 เครื่องมือใน Quant: วิธีใช้ การทำงานแต่ละตัว และผลทดสอบ](docs/day-trader-skills.md)
 17. [Kronos: โมเดลพยากรณ์ การติดตั้ง และผลทดลองใช้ทุน 50/75/99%](docs/kronos-integration.md)
 18. [Vibe-Trading + Kronos: ทีมวิจัยในเครื่อง หลักฐาน และผลเทียบกลยุทธ์เดิม](docs/vibe-kronos-integration.md)
+19. [ETF 19 กอง: sector rotation, พอร์ตผสม, SPY/JEPI และผล 24 configurations](docs/etf-strategies.md)
 
 <a id="architecture"></a>
 ## 1. ภาพรวมและองค์ประกอบ

@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/shiyu-coder/Kronos",
+  "revision": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+  "license": "MIT",
+  "scope": "Inference model files only; no example downloaders, web UI, training scripts or broker code",
+  "patches": [
+    "Normalize CRLF and trailing whitespace",
+    "Use relative .module import to avoid generic top-level model collisions"
+  ],
+  "files": {
+    "LICENSE": {
+      "upstream_sha256": "acb2d194d378204e5f2be4dcd24d39ecac437903620c790c3315a96dab388fdc",
+      "vendored_sha256": "acb2d194d378204e5f2be4dcd24d39ecac437903620c790c3315a96dab388fdc"
+    },
+    "model/__init__.py": {
+      "upstream_sha256": "f8f856ca3fedadcaac97e196be23d1aeda1c3c9ffe8903d66d43ea3bcac6240c",
+      "vendored_sha256": "fd7bb571b7b3904d0b683194f79a2b5dc982da13bffc448d171ed953ad767a00"
+    },
+    "model/kronos.py": {
+      "upstream_sha256": "0a5f90282e2039c2de0771473419715c845def154896dbd0f5747837e6241032",
+      "vendored_sha256": "9136a827832f2c1543f9a2f51d1fadd799435fe379411b088dfb35ab780b2e71"
+    },
+    "model/module.py": {
+      "upstream_sha256": "a07edbadc0e96804c8158c021bbc6063bb7cc43b34d7fc470d5c8ff2005a409f",
+      "vendored_sha256": "a4df669998fa8115ac219b06687abaff2fac0fce9da762007dd142038949eee5"
+    }
+  }
+}

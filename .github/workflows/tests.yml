@@ -23,6 +23,7 @@ jobs:
       - run: python tests/test_growth_browser.py
       - run: python tests/test_day_trader_browser.py
       - run: python tests/test_recovery_report_browser.py
+      - run: python tests/test_kronos_report_browser.py
   freqtrade-compatibility:
     runs-on: ubuntu-latest
     steps:

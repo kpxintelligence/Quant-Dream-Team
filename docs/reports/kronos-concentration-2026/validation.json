@@ -1,0 +1,155 @@
+{
+  "checks": {
+    "momentum-50-base": {
+      "events": 140,
+      "marks": 836,
+      "decisions": 54,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "momentum-75-base": {
+      "events": 112,
+      "marks": 836,
+      "decisions": 44,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "momentum-99-base": {
+      "events": 66,
+      "marks": 836,
+      "decisions": 23,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_gate-50-base": {
+      "events": 130,
+      "marks": 836,
+      "decisions": 54,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_gate-75-base": {
+      "events": 110,
+      "marks": 836,
+      "decisions": 42,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_gate-99-base": {
+      "events": 94,
+      "marks": 836,
+      "decisions": 35,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_top1-50-base": {
+      "events": 158,
+      "marks": 836,
+      "decisions": 111,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_top1-75-base": {
+      "events": 144,
+      "marks": 836,
+      "decisions": 88,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_top1-99-base": {
+      "events": 45,
+      "marks": 836,
+      "decisions": 19,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "momentum-50-double_cost": {
+      "events": 138,
+      "marks": 836,
+      "decisions": 53,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "momentum-75-double_cost": {
+      "events": 108,
+      "marks": 836,
+      "decisions": 42,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "momentum-99-double_cost": {
+      "events": 54,
+      "marks": 836,
+      "decisions": 18,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_gate-50-double_cost": {
+      "events": 130,
+      "marks": 836,
+      "decisions": 54,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_gate-75-double_cost": {
+      "events": 108,
+      "marks": 836,
+      "decisions": 44,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_gate-99-double_cost": {
+      "events": 89,
+      "marks": 836,
+      "decisions": 34,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_top1-50-double_cost": {
+      "events": 140,
+      "marks": 836,
+      "decisions": 92,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_top1-75-double_cost": {
+      "events": 145,
+      "marks": 836,
+      "decisions": 88,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    },
+    "kronos_top1-99-double_cost": {
+      "events": 42,
+      "marks": 836,
+      "decisions": 17,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true
+    }
+  },
+  "source_and_model_fingerprints_frozen": true,
+  "past_only_input_bundle_verified": true,
+  "forecast_inputs": 245,
+  "signal_plans_rebuilt": true,
+  "same_signal_plans_in_cost_stress": true,
+  "forecast_metrics_rebuilt": true,
+  "validator_sha256": "23c0d8c0a0e0ab0c4bbde95459f27591186d5a14b56a3baca4048cff9370970b"
+}

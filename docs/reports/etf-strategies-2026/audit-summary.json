@@ -1,0 +1,10 @@
+{
+  "accounts": 96,
+  "counts": {
+    "events": 19912,
+    "marks": 232704,
+    "decisions": 6681,
+    "signal_days_independently_rebuilt": 58176
+  },
+  "all_account_and_signal_checks_passed": true
+}

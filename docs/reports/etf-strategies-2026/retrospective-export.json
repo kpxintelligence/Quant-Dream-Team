@@ -1,0 +1,27 @@
+{
+  "exported_at": "2026-11-03T05:08:01.851470+00:00",
+  "case": "sector-63-3-99",
+  "checks": {
+    "sector-63-3-99-base": {
+      "events": 234,
+      "marks": 836,
+      "decisions": 60,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true,
+      "signal_days_independently_rebuilt": 209
+    },
+    "sector-63-3-99-double_cost": {
+      "events": 234,
+      "marks": 836,
+      "decisions": 60,
+      "months": 10,
+      "cash_positions_costs_monthly_risk_reconciled": true,
+      "gap_snapshots_reconciled": true,
+      "signal_days_independently_rebuilt": 209
+    }
+  },
+  "report_sha256": "11e97292a85a85070c881d47e972cdbcf2d160f5b2c4f2502ae809693a8abae1",
+  "ledger_sha256": "0e253c0c3e8a271cc4c113049bdc8a39d510dd5d987b338789806f6bddb3bf3f",
+  "status": "Post-result evidence export only; no parameter or selection changes"
+}

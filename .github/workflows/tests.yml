@@ -25,6 +25,7 @@ jobs:
       - run: python tests/test_recovery_report_browser.py
       - run: python tests/test_kronos_report_browser.py
       - run: python tests/test_vibe_report_browser.py
+      - run: python tests/test_etf_report_browser.py
   freqtrade-compatibility:
     runs-on: ubuntu-latest
     steps:
